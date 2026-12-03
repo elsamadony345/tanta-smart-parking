@@ -6,7 +6,7 @@ Two PIC16F877A boards (20 MHz) running a 3D-printed Hot Wheels parking lot: RFID
 
 ## Downloads
 
-**Tanta Burners** (our K150 PIC programmer app) → [Releases](../../releases/latest)
+**Tanta Burners K-150 PIC Programmer software** (our K150 app for Windows and Mac) → [elsamadony345/tanta-burners](https://github.com/elsamadony345/tanta-burners) · [Download](https://github.com/elsamadony345/tanta-burners/releases/latest)
 
 - **Windows:** download `Tanta-Burners-win64.zip`, extract it, double-click `Tanta Burners.bat` (or run `Create shortcut.bat` for a desktop icon). No Python install needed.
 - **macOS (Apple Silicon):** download `Tanta-Burners-macOS.zip`, unzip, drag to Applications. First launch: right-click → **Open** (the app is not notarised).
@@ -18,7 +18,7 @@ Two PIC16F877A boards (20 MHz) running a 3D-printed Hot Wheels parking lot: RFID
 | [`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md) | **Start here.** Pinout, full netlists for both boards, power plan, breadboard layout, build order, risks |
 | [`HANDOFF-DETAILS.md`](HANDOFF-DETAILS.md) | Firmware internals: timers, state machines, link protocol, EEPROM maps, config word `0x3F72` |
 | [`SmartParking-XC8/`](SmartParking-XC8/) | Firmware (XC8 + EasyPIC-XC8): `board1/`, `board2/`, `common/`, host tests |
-| [`k150-gui/`](k150-gui/) | Tanta Burners source (PySide6 + picpro), tests, build scripts |
+| [`k150-gui/`](k150-gui/) | Tanta Burners source (also published standalone at [tanta-burners](https://github.com/elsamadony345/tanta-burners)) |
 | [`datasheets/`](datasheets/) | Datasheets for every module, one folder each |
 
 ## Flashing a board
