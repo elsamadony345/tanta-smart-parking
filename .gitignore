@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+k150-gui/.venv/
+k150-gui/build/
+k150-gui/dist/
