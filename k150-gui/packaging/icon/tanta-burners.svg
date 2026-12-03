@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="case" x2=".6" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#40383a"/><stop offset="1" stop-color="#181617"/></linearGradient>
+    <linearGradient id="ember" x1=".3" y1="0" x2=".7" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffda7a"/><stop offset=".46" stop-color="#ff9c44"/><stop offset=".76" stop-color="#ff693c"/><stop offset="1" stop-color="#e84334"/></linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="55" fill="url(#case)" stroke="#534641" stroke-width="4"/>
+  <path d="M50 133h22m-22 26h22m-22 26h22m112-52h22m-22 26h22m-22 26h22" stroke="#ffb363" stroke-width="11" stroke-linecap="round"/>
+  <path fill="url(#ember)" d="M86 204q-19 0-19-20v-53q0-14 14-21 23-13 28-39 11 6 13 21 18-20 13-55 43 29 32 75 10-4 17-18 12 23 7 48v42q0 20-20 20z"/>
+  <path fill="#302326" d="M110 184c-19-11-15-31-2-44 0 11 5 15 9 16 11-11 17-26 16-44 27 23 29 58 9 72z"/>
+  <circle cx="85" cy="185" r="4" fill="#392628"/>
+</svg>
