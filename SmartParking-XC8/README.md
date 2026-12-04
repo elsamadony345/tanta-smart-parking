@@ -46,6 +46,8 @@ Notes:
 
 ## 2. Pin maps
 ### Board 1
+By name below; by physical pin number (1–40) in [Board 1 – physical pin table](#board-1--physical-pin-table).
+
 | Pin | Goes to |
 |---|---|
 | RC3 / RC4 / RC5 | RC522 SCK / MISO / MOSI |
@@ -91,26 +93,109 @@ Connect the **GND of both boards together** (the link needs it).
 | RC522 reset | RB1 (pin 34) | RC522 RST |
 | PIC TX → R307 RX | RC6/TX (pin 25) | R307 pin 4 (RXD) |
 
-**SN74LS245N housekeeping pins**
-| LS245 pin | Connect to | Why |
-|---|---|---|
-| 20 VCC | +5 V, with a 100 nF ceramic to GND right at the pin | LS-TTL draws current spikes when it switches |
-| 10 GND | common GND | one ground for PIC, AMS1117, R307, RC522 |
-| 19 /OE | GND | always enabled |
-| 1 DIR | +5 V | A → B (module side → PIC side) |
-| 4–9 (A3–A8) | GND | unused inputs; a floating LS input reads high and picks up noise |
-| 11–16 (B8–B3) | not connected | unused outputs |
-
-R307 pin 5 (TOUCH) is not used by the firmware (it polls with GenImg): leave it unconnected. RC522 IRQ: not connected.
-
-**Power**
-| Rail | Source | Feeds |
-|---|---|---|
-| +5 V | board supply | PIC, LS245 VCC, R307 pin 1 (VCC, 4.2–6 V, ~50 mA typ / 80 mA peak), the 2.2 kΩ pull-ups |
-| +3.3 V | AMS1117-3.3 module, from 5 V | RC522 VCC, R307 pin 6 (3.3 V touch-detect supply only) |
-| GND | common | everything |
+The SN74LS245N's own pins (DIR, /OE, unused A3–A8, VCC decoupling) and the power wiring are listed pin by pin in [Board 1 – physical pin table](#board-1--physical-pin-table) below.
 
 Don't use the PIC's internal weak pull-ups for RC7/RC4: only PORTB has them. Parts: see [`../docs/bom.md`](../docs/bom.md). Printable wiring sheet: [`../docs/board1-wiring-checklist.md`](../docs/board1-wiring-checklist.md).
+
+### Board 1 – physical pin table
+Design, not yet measured. The code is the source of truth for the pin assignments (`board1/main.c`, `board1/rfid.h`, `mikroC/board1_mikroC.c`); the level shifting is described in the section above.
+
+**Orientation:** with the notch at the top, pin 1 is top-left. Pins 1–20 run down the left side and pins 21–40 run up the right side, so pin 20 is bottom-left, pin 21 is bottom-right and pin 40 is top-right.
+
+| Pin | Name | Board 1 use | Connects to |
+|---|---|---|---|
+| 1 | MCLR/VPP | Reset / programming | 10 kΩ to +5 V, and the ICSP header MCLR |
+| 2 | RA0 | unused | leave unconnected |
+| 3 | RA1 | unused | leave unconnected |
+| 4 | RA2 | unused | leave unconnected |
+| 5 | RA3 | unused | leave unconnected |
+| 6 | RA4 | unused | leave unconnected (open-drain pin) |
+| 7 | RA5 | unused | leave unconnected |
+| 8 | RE0 | unused | leave unconnected |
+| 9 | RE1 | unused | leave unconnected |
+| 10 | RE2 | unused | leave unconnected |
+| 11 | VDD | Power | +5 V, with a 100 nF ceramic to pin 12, right at the pins |
+| 12 | VSS | Ground | GND |
+| 13 | OSC1 | Crystal | 20 MHz crystal leg 1, plus 22 pF to GND |
+| 14 | OSC2 | Crystal | 20 MHz crystal leg 2, plus 22 pF to GND |
+| 15 | RC0 | unused | leave unconnected |
+| 16 | RC1 | unused | leave unconnected |
+| 17 | RC2 | unused | leave unconnected |
+| 18 | RC3/SCK | SPI clock to RC522 | 2.2 kΩ → RC522 SCK, with 3.3 kΩ from RC522 SCK to GND |
+| 19 | RD0 | Green LED (access granted) | 330 Ω → green LED (+), LED (−) → GND |
+| 20 | RD1 | Red LED (access denied) | 330 Ω → red LED (+), LED (−) → GND |
+| 21 | RD2 | Yellow LED (admin mode) | 330 Ω → yellow LED (+), LED (−) → GND |
+| 22 | RD3 | unused | leave unconnected |
+| 23 | RC4/SDI | SPI data in from RC522 | SN74LS245 pin 17 (B2), plus a 2.2 kΩ pull-up to +5 V |
+| 24 | RC5/SDO | SPI data out to RC522 | 2.2 kΩ → RC522 MOSI, with 3.3 kΩ from RC522 MOSI to GND |
+| 25 | RC6/TX | UART to R307 (57600) | 2.2 kΩ → R307 RXD, with 3.3 kΩ from R307 RXD to GND |
+| 26 | RC7/RX | UART from R307 | SN74LS245 pin 18 (B1), plus a 2.2 kΩ pull-up to +5 V |
+| 27 | RD4 | unused | leave unconnected |
+| 28 | RD5 | unused | leave unconnected |
+| 29 | RD6 | Soft-UART RX (set up by the mikroC library, not used) | leave unconnected |
+| 30 | RD7 | Link TX to Board 2 (9600) | Board 2 pin 26 (RC7/RX), plus a shared GND wire between the boards |
+| 31 | VSS | Ground | GND |
+| 32 | VDD | Power | +5 V, with a 100 nF ceramic to pin 31, right at the pins |
+| 33 | RB0 | RC522 chip select (SDA/NSS) | 2.2 kΩ → RC522 SDA, with 3.3 kΩ from RC522 SDA to GND |
+| 34 | RB1 | RC522 reset | 2.2 kΩ → RC522 RST, with 3.3 kΩ from RC522 RST to GND |
+| 35 | RB2 | ENROL button | button leg 1; button leg 2 → GND (internal pull-up, no resistor needed) |
+| 36 | RB3/PGM | unused (LVP is OFF) | leave unconnected |
+| 37 | RB4 | DELETE button | button leg 1; button leg 2 → GND (internal pull-up, no resistor needed) |
+| 38 | RB5 | unused | leave unconnected |
+| 39 | RB6/PGC | ICSP clock | ICSP header PGC only. Don't connect anything else. |
+| 40 | RB7/PGD | ICSP data | ICSP header PGD only. Don't connect anything else. |
+
+**Count check:** 3 LEDs + 2 buttons + 5 RC522 lines + 2 R307 lines + 1 link line + 2 crystal + 4 power + 3 ICSP (pins 1, 39, 40) + 18 unused (pins 2–10, 15–17, 22, 27, 28, 29, 36, 38) = **40**.
+
+**SN74LS245N (20-pin DIP), the up-shifter**
+| LS245 pin | Name | Connects to |
+|---|---|---|
+| 1 | DIR | +5 V |
+| 2 | A1 | R307 TXD |
+| 3 | A2 | RC522 MISO |
+| 4–9 | A3–A8 | GND (unused inputs) |
+| 10 | GND | GND |
+| 11–16 | B8–B3 | leave unconnected |
+| 17 | B2 | PIC pin 23 (RC4), plus 2.2 kΩ to +5 V |
+| 18 | B1 | PIC pin 26 (RC7), plus 2.2 kΩ to +5 V |
+| 19 | /OE | GND |
+| 20 | VCC | +5 V, with a 100 nF ceramic to GND at the pin |
+
+**RC522 module (3.3 V only!)** Use the labels printed on the module; the usual header order is given, but check it against your board.
+| RC522 label | Usual header position | Connects to |
+|---|---|---|
+| SDA | 1 | divider from PIC pin 33 |
+| SCK | 2 | divider from PIC pin 18 |
+| MOSI | 3 | divider from PIC pin 24 |
+| MISO | 4 | SN74LS245 pin 3 (A2) |
+| IRQ | 5 | leave unconnected |
+| GND | 6 | GND |
+| RST | 7 | divider from PIC pin 34 |
+| 3.3V | 8 | AMS1117 3.3 V output. Never connect it to 5 V. |
+
+**R307 fingerprint sensor.** Use the R307's own pin labels and the datasheet, not the wire colours: colours vary between batches.
+| R307 pin | Name | Connects to |
+|---|---|---|
+| 1 | VCC (4.2–6 V) | +5 V, with a ~100 µF electrolytic to GND right at the connector (+ to 5 V) |
+| 2 | GND | GND |
+| 3 | TXD | SN74LS245 pin 2 (A1) |
+| 4 | RXD | divider from PIC pin 25 |
+| 5 | TOUCH | leave unconnected (the firmware doesn't use it) |
+| 6 | 3.3V (touch-detect supply) | AMS1117 3.3 V output |
+
+**Power**
+| Item | Connects to |
+|---|---|
+| +5 V supply | PIC pins 11 + 32, LS245 pin 20, R307 pin 1, AMS1117 IN, the pull-ups, MCLR's 10 kΩ |
+| AMS1117 3.3 V output | RC522 3.3V, R307 pin 6 |
+| GND (common to everything) | PIC pins 12 + 31, LS245 pin 10, RC522 GND, R307 pin 2, AMS1117 GND, the LED cathodes, the buttons, and Board 2's GND |
+| Bulk capacitor | one 10–100 µF electrolytic where 5 V enters Board 1 |
+
+**Board 1 ↔ Board 2**
+| Board 1 | Board 2 | Note |
+|---|---|---|
+| Pin 30 (RD7) | Pin 26 (RC7/RX) | One-way link, 9600 baud |
+| GND | GND | Required. Without a shared ground, the link doesn't work. |
 
 ### Board 1 bring-up
 Do these in order, with the modules unplugged until the step that needs them. Stop at the first failure.
