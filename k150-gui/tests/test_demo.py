@@ -16,11 +16,14 @@ class DemoTests(TestCase):
 
     def test_all_demo_states_and_controls_stay_off_hardware(self):
         with patch("app.PortScan.start") as scan, patch("app.Job") as job:
-            for state in ("searching", "connected", "hex", "programming", "success", "error", "run"):
+            for state in ("searching", "connected", "hex", "icsp", "programming", "success", "error", "run"):
                 with self.subTest(state=state):
                     window = Window(demo=state)
                     window.refresh_ports()
                     self.assertFalse(window.scan_timer.isActive())
+                    if state == "icsp":
+                        self.assertEqual(window.socket_mode, "ICSP")
+                        self.assertFalse(window.actions["Program"].isEnabled())
                     if state == "programming":
                         self.assertEqual(window.id_state, "match")
                         self.assertEqual(window.progress.steps[window.progress.index], "Write")

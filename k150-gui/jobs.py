@@ -19,9 +19,10 @@ class Job(QObject):
     device_id = Signal(int)
     done = Signal(str, str)
 
-    def __init__(self, action, port, chip, firmware=None, destination=None, memory="rom", parent=None):
+    def __init__(self, action, port, chip, firmware=None, destination=None, memory="rom", parent=None, *, socket_mode="ZIF"):
         super().__init__(parent)
         self.port = port
+        self.socket_mode = socket_mode
         self.action = action
         self.chip = chip
         self.firmware = firmware
@@ -80,9 +81,10 @@ class Job(QObject):
                                         and self.steps[self.index].args[0] in ("program", "erase"))
             for line in reversed(self.transcript.splitlines()):
                 if line.startswith("Refused: "):
-                    self._end("Failed", line.removeprefix("Refused: "))
+                    reason = line.removeprefix("Refused: ")
+                    self._end("Failed", self.target_error(reason))
                     return
-            self._end("Failed", f"picpro exited with code {code}. " + failure_hint(self.transcript, self.action))
+            self._end("Failed", f"picpro exited with code {code}. " + failure_hint(self.transcript, self.action, self.socket_mode))
             return
         step = self.steps[self.index]
         try:
@@ -111,7 +113,7 @@ class Job(QObject):
         except (OSError, ValueError) as error:
             if isinstance(error, DeviceIdMismatch):
                 self.device_id.emit(error.actual)
-            self._end("Failed", str(error))
+            self._end("Failed", self.target_error(str(error)))
             return
         self.index += 1
         if self.index == len(self.steps):
@@ -121,6 +123,13 @@ class Job(QObject):
         else:
             self.proc.deleteLater()
             self.start()
+
+    def target_error(self, message):
+        if message.startswith("Read chip ID") and self.socket_mode == "ZIF":
+            return message + " Check the chip and ZIF position."
+        if self.socket_mode == "ICSP" and any(term in message.lower() for term in ("chip id", "verif", "mismatch")):
+            return message + " " + failure_hint(message, self.action, self.socket_mode)
+        return message
 
     def cancel(self):
         if not self.proc or self.cancelled:

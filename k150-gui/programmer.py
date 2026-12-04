@@ -87,13 +87,25 @@ def probe_port(device):
     return reply.returncode == 0
 
 
-def failure_hint(output, action):
+ICSP_HINT = ("Follow the K150 silkscreen and recheck VPP, VDD, GND, PGD and PGC. Use leads under "
+             "about 15 cm and unload RB6/RB7. Turn off board power and unplug servo power. "
+             "Check the MCLR isolation diode or disconnect the 10 kΩ pull-up from +5 V. "
+             "The crystal is unnecessary for programming.")
+
+
+def failure_hint(output, action, socket_mode="ZIF"):
     text = output.lower()
     if any(term in text for term in ("open serial", "could not open", "permission", "access is denied", "no such file")):
         return "Refresh ports, replug the K150, and close serial monitors or other programmer apps."
+    if socket_mode == "ICSP" and action != "Detect" and (
+            action == "Verify" or any(term in text for term in
+            ("verif", "mismatch", "chip id", "response", "0x0000", "0x3fff"))):
+        return ICSP_HINT
     if action == "Detect" or any(term in text for term in ("timeout", "timed out", "protocol", "unable to connect")):
         return "Try a direct USB port and another cable. Older firmware needs Windows Microbrn (see Windows help)."
-    if any(term in text for term in ("verif", "chip id", "response", "0x0000")):
+    if any(term in text for term in ("verif", "chip id", "response", "0x0000", "0x3fff")):
         return ("Check the ZIF position, notch toward lever, all pins seated, lever locked. "
                 "Disconnect ICSP and use direct USB power. Read protection can also block verification.")
+    if socket_mode == "ICSP":
+        return ICSP_HINT
     return "Check the command output and selected PIC. See Hardware help for socket and power checks."

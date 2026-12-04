@@ -1,4 +1,4 @@
-"""Tanta Burners · native K150 ZIF programmer."""
+"""Tanta Burners · native K150 PIC programmer."""
 import argparse
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ from serial.tools.list_ports import comports
 
 from ember import DARK, LIGHT, STAGES, setup_application, style, tint
 from firmware import CHIP_IDS, decode, inspect
-from help_text import HARDWARE, WINDOWS
+from help_text import HARDWARE, ICSP_FINISH, WINDOWS
 from jobs import Job
 from programmer import port_score, probe_port
 from workbench import build, label
@@ -62,6 +62,9 @@ class Window(QMainWindow):
         self.demo = demo
         self.theme = theme
         self.settings = QSettings("Tanta University", "Tanta Burners")
+        self.socket_mode = "ZIF"
+        if demo == "icsp" or (not demo and self.settings.value("socket_mode") == "ICSP"):
+            self.socket_mode = "ICSP"
         if not demo and not self.settings.contains("last_hex"):
             previous = QSettings("K150 Programmer", "K150 Programmer").value("last_hex", "", str)
             if previous:
@@ -158,7 +161,32 @@ class Window(QMainWindow):
         QMessageBox.about(self, "About Tanta Burners", "Tanta Burners\nK150 PIC Programmer · Tanta University"
                           "\n\nNative PIC16F87xA programmer for the K150 P18A. Powered by Qt and picpro.")
 
+    def set_socket_mode(self, mode):
+        if self.job or mode == self.socket_mode:
+            return
+        self.socket_mode = mode
+        if not self.demo:
+            self.settings.setValue("socket_mode", mode)
+        self.reset_checks()
+        self.update_id(None)
+        self.status.setText("Ready")
+        self.status.setStyleSheet("")
+        self.sync()
+
+    def reset_checks(self):
+        for check in self.checks.values():
+            check.setChecked(False)
+
+    def checklist_ready(self, action):
+        if self.socket_mode == "ZIF" or action == "Detect":
+            return True
+        if action in WRITE_ACTIONS:
+            return all(check.isChecked() for check in self.checks.values())
+        return self.checks["cable"].isChecked()
+
     def chip_changed(self):
+        self.icsp_diagram.set_chip(self.chip.currentText())
+        self.reset_checks()
         self.update_id(None)
         self.load_firmware()
 
@@ -197,6 +225,7 @@ class Window(QMainWindow):
         key = (state,device,title)
         if self.connection_key == key:
             return
+        self.reset_checks()
         self.connection_key = key
         self.update_id(None)
         self.connection.setText(title)
@@ -216,6 +245,8 @@ class Window(QMainWindow):
     def refresh_ports(self, force=False):
         if self.demo or self.scanning or self.job or self.close_pending or QApplication.activeModalWidget():
             return
+        if force:
+            self.reset_checks()
         self.port_scan.force = force
         self.port_scan.selected = self.port.currentData()
         self.scanning = True
@@ -271,14 +302,19 @@ class Window(QMainWindow):
     def sync(self):
         idle = self.job is None
         port = bool(self.port.currentData()) and not self.scanning
-        for w in (self.chip, self.browse, self.memory):
+        icsp = self.socket_mode == "ICSP"
+        self.socket.setVisible(not icsp)
+        for widget in (self.icsp_diagram, self.header_note, self.mclr_note, self.checklist):
+            widget.setVisible(icsp)
+        for w in (self.chip, self.browse, self.memory, self.checklist, *self.socket_buttons.buttons()):
             w.setEnabled(idle)
         self.port.setEnabled(idle)
         self.refresh.setEnabled(idle and not self.scanning)
         self.detect.setEnabled(idle and port)
         for name, item in self.actions.items():
             identified = name not in WRITE_ACTIONS or self.port.currentData() in self.confirmed
-            item.setEnabled(idle and port and identified and (self.firmware is not None or name in ("Read", "Erase")))
+            has_input = self.firmware is not None or name in ("Read", "Erase")
+            item.setEnabled(idle and port and identified and has_input and self.checklist_ready(name))
         self.cancel.setEnabled(not idle and not self.job.cancelled)
 
 
@@ -352,6 +388,8 @@ class Window(QMainWindow):
             event.acceptProposedAction()
 
     def start_job(self, action):
+        if not self.checklist_ready(action):
+            return
         if self.demo:
             from demo import start_simulation
             start_simulation(self, action)
@@ -397,7 +435,7 @@ class Window(QMainWindow):
                 self.status.setText("Choose a dump destination different from the loaded firmware.")
                 return
         try:
-            self.job = Job(action, port, chip, image, destination, memory, parent=self)
+            self.job = Job(action, port, chip, image, destination, memory, parent=self, socket_mode=self.socket_mode)
         except OSError as error:
             self.status.setText(f"Cannot prepare operation. {error}")
             return
@@ -445,6 +483,9 @@ class Window(QMainWindow):
                 self.confirmed.discard(device)
             self.port.setItemText(self.port.findData(device), device + PORT_LABELS[ok])
             self.update_connection()
+        if status == "Success" and self.socket_mode == "ICSP" and self.job.action in WRITE_ACTIONS:
+            message += " Disconnect the ICSP cable. " + ICSP_FINISH
+            self.reset_checks()
         self.status.setText(f"{status} · {message}")
         self.append_log(f"{status} · {message}\n")
         if status == "Success":
@@ -524,7 +565,7 @@ class Window(QMainWindow):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Tanta Burners")
-    parser.add_argument("--demo", choices=("idle","searching","connected","hex","programming","success","error","run"),
+    parser.add_argument("--demo", choices=("idle","searching","connected","hex","icsp","programming","success","error","run"),
                         help=argparse.SUPPRESS)
     args, qt_args = parser.parse_known_args()
     app = QApplication([sys.argv[0], *qt_args])

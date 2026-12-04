@@ -24,6 +24,8 @@ def capture_frame(window):
 def open_demo(theme,state):
     window = Window(demo=state, theme=theme)
     window.resize(1440,900)
+    if state == "icsp":
+        window.toggle_log()
     window.show()
     QApplication.processEvents()
     return window
@@ -35,7 +37,7 @@ def main():
     media = ROOT / "media"
     media.mkdir(exist_ok=True)
     for theme in ("dark","light"):
-        for state in ("searching","connected","hex","programming","success","error"):
+        for state in ("searching","connected","hex","icsp","programming","success","error"):
             w = open_demo(theme,state)
             QTest.qWait(300)
             assert capture_frame(w).save(str(media / f"{theme}-{state}.png"))

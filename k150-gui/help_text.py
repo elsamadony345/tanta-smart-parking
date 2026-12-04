@@ -1,10 +1,24 @@
-HARDWARE = """Connect the K150 directly to a USB port and disconnect the ICSP cable for ZIF operation. Place pin 1 (notch end) toward the lever and lock it down. A 40-pin PIC fills the socket. Use the K150 placement diagram for smaller chips.
+ICSP_FINISH = "Plug the MCLR 10 kΩ pull-up back into +5 V if you removed it, then power the board."
+
+HARDWARE = """ZIF socket
+
+Connect the K150 directly to a USB port and disconnect the ICSP cable for ZIF operation. Place pin 1 (notch end) toward the lever and lock it down. A 40-pin PIC fills the socket. Use the K150 placement diagram for smaller chips.
 
 Detect queries the programmer firmware and protocol. The chip selector identifies the target you intend to use. Before programming or erasing, this app reads the device ID and checks it against that selection.
 
 If the port is missing, replug and refresh. On macOS, a cu.usbserial port generally uses the built-in driver. If USB System Information lists a PL2303 or CH340 but no port appears, check the Prolific PL2303 Serial or WCH CH34xVCPDriver and its approval in System Settings.
 
-For ID 0x0000 or verify failures, check all pins, ZIF alignment and USB power. During a chip read, MCLR/VPP (pin 1 on 16F877A) should reach about 12.5–13.5 V relative to VSS (pin 12). With a valid ID, all-zero ROM can also indicate code protection.
+In ZIF mode, for ID 0x0000, 0x3FFF or verify failures, check all pins, ZIF alignment and USB power. During a chip read, MCLR/VPP (pin 1 on 16F877A) should reach about 12.5–13.5 V relative to VSS (pin 12). With a valid ID, all-zero ROM can also indicate code protection.
+
+ICSP (on board)
+
+Select the exact DIP part and follow the wiring diagram under Target chip. Wire one PIC at a time with the K150 disconnected from USB. Follow the K150 silkscreen because header order varies. Leave PGM/NC open. Keep leads under about 15 cm and keep RB6/PGC and RB7/PGD free of other modules.
+
+Prepare the board for reads and verification as well as writes. Empty the ZIF socket, turn off the board’s own 5 V supply and unplug servo power. Isolate the target PIC’s supply from the second PIC and peripheral loads. The K150 supplies VDD and drives programming voltage on MCLR.
+
+Without a diode, unplug the +5 V end of the 10 kΩ MCLR pull-up. Alternatively, fit a 1N4148 or 1N4007 with its anode on +5 V and its cathode (banded end) connected through the 10 kΩ resistor to MCLR. Reconnect USB after wiring. Tick the cable item for Read or Verify, and every item for Program or Erase.
+
+For ID 0x0000, 0x3FFF or failed verification in ICSP mode, recheck the silkscreen, wire length, RB6/RB7 loads, board power and MCLR isolation. The crystal is unnecessary for programming. When finished, disconnect the ICSP cable. """ + ICSP_FINISH + """
 
 Programming erases existing contents. Save any wanted ROM, EEPROM and config using Read before writing. The Fuses block printed during Program describes the chip before programming. Use Program + Verify or Verify for masked fuse readback."""
 

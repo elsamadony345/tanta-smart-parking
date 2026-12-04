@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from programmer import launch, plan, port_score, probe_port
+from programmer import failure_hint, launch, plan, port_score, probe_port
 
 
 class CommandTests(unittest.TestCase):
@@ -33,6 +33,15 @@ class CommandTests(unittest.TestCase):
         for memory in ("rom", "eeprom", "config"):
             self.assertEqual(plan("Read", port, chip, output=out, memory=memory)[0].args,
                              ["dump", memory, *target, "-o", str(out)])
+
+    def test_target_failure_hints_follow_socket_mode(self):
+        for error in ("ID 0x0000", "ID 0x3FFF", "ROM verification failed"):
+            self.assertIn("ZIF", failure_hint(error, "Program"))
+            hint = failure_hint(error, "Program", "ICSP")
+            for word in ("silkscreen", "15 cm", "RB6/RB7", "board power", "diode", "crystal"):
+                self.assertIn(word, hint)
+            self.assertNotIn("ZIF", hint)
+        self.assertEqual(failure_hint("timeout", "Detect"), failure_hint("timeout", "Detect", "ICSP"))
 
     def test_port_priority(self):
         def adapter(device, vid=None):
