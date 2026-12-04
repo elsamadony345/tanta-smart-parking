@@ -82,7 +82,8 @@ A smart parking lot built on **two PIC16F877A boards at 20 MHz**, inside a 3D-pr
 | R307 GND | — | GND | |
 | R307 RXD (pin 4) | divider 2.2k/3.3k | RC6/TX (25) | 57600 baud |
 | R307 TXD (pin 3) | SN74LS245N A1 (pin 2) → B1 (pin 18) + 2.2 kΩ pull-up to 5 V | RC7/RX (26) | RC7 is a Schmitt input, needs ~4 V |
-| R307 Touch/3V3 wires | — | not connected | |
+| R307 pin 5 TOUCH | — | not connected | firmware polls with GenImg |
+| R307 pin 6 3.3V (touch-detect supply only) | — | AMS1117 3.3 V rail | not the main supply |
 | SN74LS245N power/control | — | pin 20 VCC = 5 V (+100 nF), pin 10 GND, pin 19 /OE = GND, pin 1 DIR = 5 V (A→B) | unused A3–A8 (pins 4–9) to GND, B3–B8 (pins 11–16) open. Must run at 5 V (4.75–5.25 V) |
 | ENROL button | button to GND | RB2 (35) | internal pull-ups |
 | DELETE button | button to GND | RB4 (37) | hold both 3 s = clear all |
