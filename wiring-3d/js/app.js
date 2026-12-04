@@ -18,6 +18,7 @@
     stepMode: false,
     stepIndex: 0,             // index into BUILD_STEPS
     programmingMode: false,
+    showICSP: false,
     searchQuery: '',
     hoveredWireId: null,
     selectedWireId: null,
@@ -278,9 +279,47 @@
     });
   }
 
+  // Floating ICSP callout labels for the 10 kΩ MCLR +5 V leg (shown when "Show ICSP" is active)
+  const ICSP_CALLOUTS = {};
+  if (registry.icspOverlay && registry.icspOverlay.anchors) {
+    registry.icspOverlay.anchors.forEach((an) => {
+      ICSP_CALLOUTS[an.id] = an;
+      const el = document.createElement('div');
+      el.className = 'pin-label icsp-callout';
+      el.textContent = an.text;
+      el.dataset.moduleId = an.id;
+      el.style.display = 'none';
+      el.addEventListener('mouseenter', (e) => {
+        const rect = viewport.getBoundingClientRect();
+        tooltip.style.left = `${Math.min(rect.width - 300, Math.max(12, e.clientX - rect.left + 14))}px`;
+        tooltip.style.top = `${Math.max(64, e.clientY - rect.top - 10)}px`;
+        tooltip.innerHTML = `
+          <div class="tt-title">10 kΩ MCLR Pull-Up (+5 V leg · ${an.board})</div>
+          <div class="tt-sub">Unplug this leg from +5 V before ICSP programming; plug it back after. (No protection diode — prevents K150 ~13 V VPP back-feeding +5 V.)</div>
+        `;
+        tooltip.style.display = 'block';
+        state.hoveredWireId = an.board === 'Board 2' ? 'B2-MIN-MCLR' : 'B1-MIN-MCLR';
+        refreshSceneVisuals();
+      });
+      el.addEventListener('mouseleave', () => {
+        tooltip.style.display = 'none';
+        if (state.hoveredWireId === 'B1-MIN-MCLR' || state.hoveredWireId === 'B2-MIN-MCLR') {
+          state.hoveredWireId = null;
+          refreshSceneVisuals();
+        }
+      });
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectWire(an.board === 'Board 2' ? 'B2-MIN-MCLR' : 'B1-MIN-MCLR', true);
+      });
+      labelsLayer.appendChild(el);
+      labelEls.set(an.id, el);
+    });
+  }
+
   const projVec = new THREE.Vector3();
   function updateFloatingLabels() {
-    if (!state.showLabels) {
+    if (!state.showLabels && !state.showICSP) {
       labelsLayer.style.display = 'none';
       leadersSvg.style.display = 'none';
       return;
@@ -291,12 +330,23 @@
     const h = viewport.clientHeight;
     const activeStep = state.stepMode ? BUILD_STEPS[state.stepIndex].step : 99;
     const topSafe = (toolbarEl ? toolbarEl.offsetTop + toolbarEl.offsetHeight : 96) + 28;
-    const botSafe = h - (state.stepMode ? 110 : state.programmingMode ? 245 : 48);
+    const botSafe = h - (state.stepMode ? 110 : state.programmingMode ? 310 : 48);
     const items = [];
 
     labelEls.forEach((el, modId) => {
       let anchor = null;
-      if (STATION_LABELS[modId]) {
+      if (ICSP_CALLOUTS[modId]) {
+        const an = ICSP_CALLOUTS[modId];
+        const boardOk = state.boardFilter === 'all' || an.board === state.boardFilter;
+        if (!state.showICSP || !boardOk) {
+          el.style.display = 'none';
+          return;
+        }
+        anchor = an.pos;
+      } else if (!state.showLabels) {
+        el.style.display = 'none';
+        return;
+      } else if (STATION_LABELS[modId]) {
         anchor = programming && programming.anchors[modId];
         if (!anchor) {
           el.style.display = 'none';
@@ -443,6 +493,19 @@
 
   function getHighlightedWireIds() {
     const set = new Set();
+    if (state.showICSP && !state.selectedWireId && !state.selectedModuleId) {
+      NETLIST.forEach((entry) => {
+        if (
+          entry.id.includes('-ICSP-') ||
+          entry.id.includes('-MIN-MCLR') ||
+          entry.id.includes('-MIN-VDD') ||
+          entry.id.includes('-MIN-VSS')
+        ) {
+          set.add(entry.id);
+        }
+      });
+      return set;
+    }
     if (state.hoveredWireId) {
       set.add(state.hoveredWireId);
       return set;
@@ -865,6 +928,21 @@
         return;
       }
 
+      if (obj.userData.customTooltip) {
+        const ct = obj.userData.customTooltip;
+        const targetWire = obj.userData.hoverWireId || null;
+        if (state.hoveredWireId !== targetWire) {
+          state.hoveredWireId = targetWire;
+          refreshSceneVisuals();
+        }
+        tooltip.innerHTML = `
+          <div class="tt-title">${ct.title}</div>
+          <div class="tt-sub">${ct.sub}</div>
+        `;
+        tooltip.style.display = 'block';
+        return;
+      }
+
       if (obj.userData.moduleId) {
         if (obj.userData.moduleId === 'K150' || obj.userData.moduleId === 'LAPTOP') {
           if (state.hoveredWireId) {
@@ -1001,6 +1079,31 @@
   const progCard = document.getElementById('programming-card');
   const progBtn = document.getElementById('btn-program-pics');
   const progStatusEl = document.getElementById('prog-status');
+  const btnShowIcsp = document.getElementById('btn-show-icsp');
+
+  function setShowICSP(enabled, skipCam) {
+    state.showICSP = !!enabled;
+    if (registry.icspOverlay) {
+      registry.icspOverlay.group.visible = state.showICSP;
+    }
+    if (btnShowIcsp) {
+      btnShowIcsp.classList.toggle('active', state.showICSP);
+      btnShowIcsp.textContent = state.showICSP ? 'Hide ICSP' : 'Show ICSP';
+    }
+    if (state.showICSP && !skipCam) {
+      if (state.garageMode === 'solid') setGarageModeUI('xray');
+      if (state.boardFilter === 'Board 2') {
+        animateCameraTo([218, 122, 165], [134, 12, 68], 650);
+      } else {
+        animateCameraTo([-218, 122, 165], [-134, 12, 72], 650);
+      }
+    }
+    refreshSceneVisuals();
+  }
+
+  if (btnShowIcsp) {
+    btnShowIcsp.addEventListener('click', () => setShowICSP(!state.showICSP));
+  }
 
   function updateProgStatus(text, phase) {
     if (!progStatusEl) return;
@@ -1031,6 +1134,7 @@
       document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
       animateCameraTo(programming.CAM_PRESET.pos, programming.CAM_PRESET.target, 750);
     } else {
+      setShowICSP(false, true);
       programming.resetToZIF(true);
       refreshSceneVisuals();
     }
@@ -1119,6 +1223,7 @@
   function updateStepUI() {
     if (state.stepMode && state.programmingMode) {
       state.programmingMode = false;
+      setShowICSP(false, true);
       if (progCard) progCard.classList.remove('visible');
       if (progBtn) progBtn.classList.remove('prog-active');
       if (programming) programming.resetToZIF(true);
@@ -1172,6 +1277,7 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       clearSelection();
+      if (state.showICSP) setShowICSP(false, true);
       if (state.programmingMode) setProgrammingMode(false);
     }
     if (state.stepMode && e.key === 'ArrowRight' && state.stepIndex < BUILD_STEPS.length - 1) {
@@ -1215,6 +1321,9 @@
     if (programming) {
       programming.update(now, elapsed);
     }
+    if (registry.icspOverlay) {
+      registry.icspOverlay.update(elapsed);
+    }
 
     controls.update();
     wires.updateBeacons(getHighlightedWireIds(), elapsed);
@@ -1233,6 +1342,11 @@
     animateCameraTo,
     programming,
     setProgrammingMode,
-    triggerChipMove
+    setShowICSP,
+    triggerChipMove,
+    camera,
+    controls,
+    registry,
+    bbs
   };
 })(window);

@@ -91,7 +91,7 @@
       step: 3,
       briefStep: 3,
       title: 'Step 3 · Board 1 & Board 2 Minimum Systems',
-      desc: 'Place both PIC16F877A chips (20 MHz crystal + 2×22 pF, 2×100 nF decoupling, 10 kΩ MCLR pull-up, 5-pin K150 ICSP header). Flash blink test (config 0x3F72: HS, WDT off, PWRTE on, BOR on, LVP off).'
+      desc: 'Place both PIC16F877A chips (20 MHz crystal + 2×22 pF, 2×100 nF decoupling, 10 kΩ MCLR pull-up — no diode: unplug +5 V leg before ICSP & plug back after, 5-pin K150 ICSP header). First flash in K150 ZIF socket (config 0x3F72: HS, WDT off, PWRTE on, BOR on, LVP off).'
     },
     {
       step: 4,
@@ -133,7 +133,7 @@
       step: 10,
       briefStep: 10,
       title: 'Step 10 · DFPlayer Mini & Speaker',
-      desc: 'Wire DFPlayer Mini on Board 2 (RC6/TX → 1 kΩ series → RX pin 2, 5 V/GND) and speaker on SPK_1/SPK_2 beside Board 2. Verify audio clips play (note cmd 0x12 /MP3/0001.mp3 fix).'
+      desc: 'Wire DFPlayer Mini on Board 2 (RC6/TX → 1 kΩ series → RX pin 2, 5 V/GND), add 470 µF / 16 V electrolytic decoupling cap right at DFPlayer VCC/GND (absorbs audio start spikes; prevents pops/PIC resets), and connect speaker on SPK_1/SPK_2 beside Board 2. Verify clips play (note cmd 0x12 /MP3/0001.mp3 fix).'
     },
     {
       step: 11,
@@ -206,7 +206,7 @@
       board: 'Board 1',
       step: 3,
       size: '5-pin 2.54 mm male header',
-      desc: 'In-Circuit Serial Programming header for K150 (VPP, VDD, GND, PGD, PGC). LVP is off (config 0x3F72).',
+      desc: 'In-Circuit Serial Programming header for K150 (VPP→MCLR pin 1, VDD→pins 11/32, GND→pins 12/31, PGD→RB7 pin 40, PGC→RB6 pin 39; LVP off, config 0x3F72). No MCLR diode: unplug the 10 kΩ pull-up’s +5 V leg before ICSP and plug it back after; keep board 5 V OFF and servo PSU unplugged. First flash in K150 ZIF socket.',
       assumptions: ['ASSUMPTION: 5-pin header order (VPP, VDD, GND, PGD, PGC) — verify against physical K150 cable before plugging in!']
     },
     ICSP2: {
@@ -216,7 +216,7 @@
       board: 'Board 2',
       step: 3,
       size: '5-pin 2.54 mm male header',
-      desc: 'In-Circuit Serial Programming header for PIC2 on BB2 (VPP, VDD, GND, PGD, PGC).',
+      desc: 'In-Circuit Serial Programming header for PIC2 on BB2 (VPP→MCLR pin 1, VDD→pins 11/32, GND→pins 12/31, PGD→RB7 pin 40, PGC→RB6 pin 39). No MCLR diode: unplug the 10 kΩ pull-up’s +5 V leg before ICSP and plug it back after; keep board 5 V OFF and servo PSU unplugged. First flash in K150 ZIF socket.',
       assumptions: ['ASSUMPTION: 5-pin header order (VPP, VDD, GND, PGD, PGC) — verify against physical K150 cable before plugging in!']
     },
     PSU_5V: {
@@ -335,12 +335,12 @@
     },
     DFPLAYER: {
       id: 'DFPLAYER',
-      name: 'DFPlayer Mini MP3 + Speaker',
+      name: 'DFPlayer Mini MP3 + 470 µF Cap + Speaker',
       shortName: 'DFPlayer + Spk',
       board: 'Board 2',
       step: 10,
-      size: '20.5 × 20.5 mm (0.7" pitch) + Speaker beside BB2',
-      desc: 'Serial MP3 voice module (9600 baud) on BB2 cols 52–59 with 4–8 Ω ≤3 W speaker placed beside Board 2. RX (pin 2) fed from PIC2 RC6/TX via 1 kΩ series resistor.',
+      size: '20.5 × 20.5 mm (0.7" pitch) + 470 µF / 16 V cap + Speaker beside BB2',
+      desc: 'Serial MP3 voice module (9600 baud) on BB2 cols 52–59 with 4–8 Ω ≤3 W speaker placed beside Board 2 and a 470 µF / 16 V electrolytic decoupling capacitor right at the module (BB2 cols 61–62, + to +5 V logic / DFPlayer VCC, − white stripe to GND — absorbs current spikes when audio starts; prevents pops/PIC resets). RX (pin 2) fed from PIC2 RC6/TX via 1 kΩ series resistor.',
       assumptions: [],
       extraPins: [
         { pin: '3 (TX)', target: 'Not connected', note: 'Brief Sec 5: DF TX not connected (PIC2 RX used for Board 1 link)' },
@@ -605,9 +605,9 @@
     },
     {
       id: 'B1-MIN-MCLR', section: 'sec2', board: 'Board 1', category: 'power', step: 3,
-      module: 'PIC1', moduleLabel: 'PIC1 MinSys', modulePin: 'MCLR pull-up',
-      via: '10 kΩ to +5 V', picBoard: 'PIC1', picPinName: 'MCLR/VPP', picPinNum: 1,
-      color: 'red', note: '10 kΩ pull-up resistor from MCLR (pin 1) to +5 V rail.',
+      module: 'PIC1', moduleLabel: 'PIC1 MinSys', modulePin: 'MCLR pull-up (+5 V leg)',
+      via: '10 kΩ to +5 V (no diode)', picBoard: 'PIC1', picPinName: 'MCLR/VPP', picPinNum: 1,
+      color: 'red', note: '10 kΩ pull-up from MCLR (pin 1) to +5 V (no protection diode). Unplug this leg from +5 V before ICSP programming; plug it back after.',
       assumption: false,
       segments: [[hole('BB1', 'a', 14), rail('BB1', 'top+', 14), 20]]
     },
@@ -689,9 +689,9 @@
     },
     {
       id: 'B2-MIN-MCLR', section: 'sec2', board: 'Board 2', category: 'power', step: 3,
-      module: 'PIC2', moduleLabel: 'PIC2 MinSys', modulePin: 'MCLR pull-up',
-      via: '10 kΩ to +5 V', picBoard: 'PIC2', picPinName: 'MCLR/VPP', picPinNum: 1,
-      color: 'red', note: '10 kΩ pull-up resistor from MCLR (pin 1) to BB2 Logic +5 V rail (top+).',
+      module: 'PIC2', moduleLabel: 'PIC2 MinSys', modulePin: 'MCLR pull-up (+5 V leg)',
+      via: '10 kΩ to +5 V (no diode)', picBoard: 'PIC2', picPinName: 'MCLR/VPP', picPinNum: 1,
+      color: 'red', note: '10 kΩ pull-up from MCLR (pin 1) to BB2 Logic +5 V rail (no protection diode). Unplug this leg from +5 V before ICSP programming; plug it back after.',
       assumption: false,
       segments: [[hole('BB2', 'a', 12), rail('BB2', 'top+', 12), 20]]
     },
@@ -1069,6 +1069,22 @@
       segments: [[hole('BB2', 'a', 58), rail('BB2', 'bot-', 58), 10]]
     },
     {
+      id: 'B2-DFP-CAP-VCC', section: 'sec5', board: 'Board 2', category: 'power', step: 10,
+      module: 'DFPLAYER', moduleLabel: '470 µF Decoupling Cap', modulePin: 'Anode (+) → DFPlayer VCC',
+      via: '470 µF / 16 V electrolytic', picBoard: null, picPinName: 'BB2 +5V Logic rail (DFPlayer VCC)', picPinNum: null,
+      color: 'red', note: 'DFPlayer supply decoupling: absorbs current spikes when audio starts; prevents pops/PIC resets (+ leg at BB2 g61 → top+ logic +5 V rail).',
+      assumption: false,
+      segments: [[hole('BB2', 'j', 61), rail('BB2', 'top+', 61), 10]]
+    },
+    {
+      id: 'B2-DFP-CAP-GND', section: 'sec5', board: 'Board 2', category: 'power', step: 10,
+      module: 'DFPLAYER', moduleLabel: '470 µF Decoupling Cap', modulePin: 'Cathode (−, white stripe) → GND',
+      via: '470 µF / 16 V electrolytic', picBoard: null, picPinName: 'BB2 GND rail', picPinNum: null,
+      color: 'black', note: 'DFPlayer supply decoupling: absorbs current spikes when audio starts; prevents pops/PIC resets (− white-stripe leg at BB2 g62 → top- GND rail).',
+      assumption: false,
+      segments: [[hole('BB2', 'j', 62), rail('BB2', 'top-', 59), 13]]
+    },
+    {
       id: 'B2-DFP-SPK1', section: 'sec5', board: 'Board 2', category: 'signal', step: 10,
       module: 'DFPLAYER', moduleLabel: 'DFPlayer Mini', modulePin: 'SPK_1 (pin 6)',
       via: '—', picBoard: null, picPinName: 'Speaker (+)', picPinNum: null,
@@ -1318,11 +1334,11 @@
 
   const EXPECTED_COUNTS = {
     sec4Total: 21,       // 19 Board-1 + 2 Inter-Board (Link TX + Common GND)
-    sec5Total: 64,       // 62 Board-2 + 2 Inter-Board (Link RX + Common GND)
-    sec4And5Unique: 83,  // 19 + 62 + 2 shared inter-board = 83 unique wires
+    sec5Total: 66,       // 64 Board-2 (incl. 470 µF DFPlayer decoupling cap) + 2 Inter-Board (Link RX + Common GND)
+    sec4And5Unique: 85,  // 19 + 64 + 2 shared inter-board = 85 unique wires
     sec2MinSys: 20,      // 10 per PIC × 2 boards
     sec3Power: 12,       // Power supply feeds, rail bridges, AMS1117, Servo PSU (2-breadboard plan)
-    totalWires: 115      // 83 + 20 + 12
+    totalWires: 117      // 85 + 20 + 12
   };
 
   function runNetlistSelfCheck(renderedCount) {

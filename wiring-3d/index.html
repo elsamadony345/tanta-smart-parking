@@ -115,6 +115,17 @@
           </div>
         </div>
 
+        <div class="prog-icsp-box">
+          <div class="prog-icsp-hdr">
+            <span class="prog-icsp-title">ICSP Note (No MCLR Diode)</span>
+            <button class="prog-pill prog-icsp-toggle" id="btn-show-icsp" title="Highlight ICSP pins (1, 11, 12, 31, 32, 39, 40) and the 10 kΩ MCLR +5 V leg on both boards">Show ICSP</button>
+          </div>
+          <div class="prog-icsp-body">
+            <div><strong>K150 ICSP header:</strong> <span class="prog-mono">VPP→MCLR(1) · VDD→11/32 · GND→12/31 · PGD→RB7(40) · PGC→RB6(39)</span></div>
+            <div><strong>Before ICSP:</strong> Unplug the <strong>10 kΩ MCLR leg from +5 V</strong> (plug it back after). Keep <strong>board 5 V OFF</strong> and <strong>servo supply unplugged</strong> during ICSP. First flash in the <strong>ZIF socket</strong>.</div>
+          </div>
+        </div>
+
         <div class="prog-status" id="prog-status">
           PIC16F877A seated in K150 ZIF (Pin 1 at lever end, notch visible).
         </div>

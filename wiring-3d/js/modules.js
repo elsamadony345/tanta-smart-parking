@@ -34,6 +34,17 @@
     });
   }
 
+  function setCustomTooltip(group, title, sub, extraData) {
+    group.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData.customTooltip = { title, sub };
+        if (extraData) {
+          Object.assign(obj.userData, extraData);
+        }
+      }
+    });
+  }
+
   function makeCanvasTex(w, h, drawFn) {
     const c = document.createElement('canvas');
     c.width = w;
@@ -382,11 +393,13 @@
     return group;
   }
 
-  function buildElectrolyticCap(pPos, pNeg, label, isLarge, moduleId) {
+  function buildElectrolyticCap(pPos, pNeg, label, sizeOpt, moduleId, customTooltip) {
     const group = new THREE.Group();
     const mid = new THREE.Vector3().addVectors(pPos, pNeg).multiplyScalar(0.5);
-    const rad = isLarge ? 5.0 : 3.1;
-    const h = isLarge ? 15.5 : 10.2;
+    const isLarge = sizeOpt === true || sizeOpt === 'large';
+    const isMedium = sizeOpt === 'medium';
+    const rad = isLarge ? 5.0 : isMedium ? 3.8 : 3.1;
+    const h = isLarge ? 15.5 : isMedium ? 12.2 : 10.2;
 
     [pPos, pNeg].forEach((pt) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.5, 8), MAT.silverMetal);
@@ -395,24 +408,28 @@
     });
 
     const sideTex = makeCanvasTex(256, 128, (ctx, W, H) => {
-      ctx.fillStyle = isLarge ? '#111827' : '#1e3a8a';
+      ctx.fillStyle = isLarge ? '#111827' : isMedium ? '#172554' : '#1e3a8a';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#e5e7eb';
+      // White negative stripe centered at x = 228 (u = 228/256)
+      ctx.fillStyle = '#f1f5f9';
       ctx.fillRect(W - 44, 0, 32, H);
-      ctx.fillStyle = '#111827';
+      ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 26px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('−', W - 28, 36);
       ctx.fillText('−', W - 28, 76);
       ctx.fillText('−', W - 28, 112);
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(label, 14, 54);
-      ctx.font = '18px monospace';
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillText('16V', 14, 88);
+      // Draw crisp label on two faces so capacitance is legible from every angle
+      [44, 146].forEach((cx) => {
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, 54);
+        ctx.font = 'bold 17px monospace';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('16V', cx, 86);
+      });
     });
 
     const cyl = new THREE.Mesh(
@@ -424,9 +441,168 @@
       ]
     );
     cyl.position.set(mid.x, pPos.y + 2.2 + h / 2, mid.z);
+    // Align the white '−' stripe (canvas u = 228/256) directly onto the negative (pNeg) leg side
+    const targetTheta = Math.atan2(pNeg.x - pPos.x, pNeg.z - pPos.z);
+    const stripeTheta = (228 / 256) * Math.PI * 2;
+    cyl.rotation.y = targetTheta - stripeTheta;
     group.add(cyl);
     if (moduleId) tagModule(group, moduleId);
+    if (customTooltip) setCustomTooltip(group, customTooltip.title, customTooltip.sub, customTooltip.extra);
     return group;
+  }
+
+  function buildMCLRPullup(bb, mclrCol, vccCol, moduleId, boardLabel, wireId) {
+    const group = new THREE.Group();
+    const pMclr = bb.getHoleLocal('b', mclrCol);
+    const pVcc = bb.getHoleLocal('b', vccCol);
+
+    // Keep the exact 10 kΩ pull-up resistor (brown-black-orange-gold) from MCLR pin 1 to +5 V leg
+    const res = buildResistor(pMclr, pVcc, ['brown', 'black', 'orange', 'gold'], moduleId, 3.6);
+    group.add(res);
+
+    // Visually identifiable amber sleeve + pull-tab flag on the +5 V leg (unplug before ICSP!)
+    const amberMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
+      metalness: 0.1
+    });
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.2, 14), amberMat);
+    sleeve.position.set(pVcc.x, pVcc.y + 1.8, pVcc.z);
+    group.add(sleeve);
+
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.32, 10, 20), amberMat);
+    collarRing.rotation.x = Math.PI / 2;
+    collarRing.position.set(pVcc.x, pVcc.y + 3.6, pVcc.z);
+    group.add(collarRing);
+
+    // Compact flag tag offset slightly toward the empty adjacent column (col-1) so the MCLR jumper never clips it
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4.8, 8), amberMat);
+    stem.position.set(pVcc.x - 1.1, pVcc.y + 5.7, pVcc.z);
+    stem.rotation.z = 0.44;
+    group.add(stem);
+
+    const flagTex = makeCanvasTex(256, 96, (ctx, W, H) => {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, W - 6, H - 6);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 26px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('10k +5V LEG', W / 2, 36);
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('UNPLUG FOR ICSP', W / 2, 72);
+    });
+    const flagMat = new THREE.MeshBasicMaterial({ map: flagTex, side: THREE.DoubleSide });
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 4.4), flagMat);
+    flag.position.set(pVcc.x - 3.6, pVcc.y + 9.2, pVcc.z + 1.8);
+    flag.rotation.y = Math.PI * 0.36;
+    group.add(flag);
+
+    tagModule(group, moduleId);
+    setCustomTooltip(
+      group,
+      `10 kΩ MCLR Pull-Up (+5 V leg · ${boardLabel})`,
+      'Unplug this leg from +5 V before ICSP programming; plug it back after. (No protection diode — prevents K150 ~13 V VPP back-feeding +5 V.)',
+      { hoverWireId: wireId, isMclrLeg: true }
+    );
+    return group;
+  }
+
+  function buildICSPHighlightOverlay(scene, bbs) {
+    const group = new THREE.Group();
+    group.name = 'ICSP_Highlight_Overlay';
+    group.visible = false;
+
+    const pulseItems = [];
+    const anchors = [];
+
+    const PIN_SPECS = [
+      { pin: 1,  label: '1: MCLR/VPP', side: 'd', offset: 0,  color: 0xe879f9 },
+      { pin: 11, label: '11: VDD',     side: 'd', offset: 10, color: 0xef4444 },
+      { pin: 12, label: '12: VSS/GND', side: 'd', offset: 11, color: 0x38bdf8 },
+      { pin: 31, label: '31: VSS/GND', side: 'h', offset: 9,  color: 0x38bdf8 },
+      { pin: 32, label: '32: VDD',     side: 'h', offset: 8,  color: 0xef4444 },
+      { pin: 39, label: '39: RB6/PGC', side: 'h', offset: 1,  color: 0x22c55e },
+      { pin: 40, label: '40: RB7/PGD', side: 'h', offset: 0,  color: 0xeab308 }
+    ];
+
+    const boards = [
+      { bb: bbs.BB1, startCol: 16, vccCol: 14, tag: 'B1', board: 'Board 1' },
+      { bb: bbs.BB2, startCol: 14, vccCol: 12, tag: 'B2', board: 'Board 2' }
+    ];
+
+    boards.forEach(({ bb, startCol, vccCol, tag, board }) => {
+      PIN_SPECS.forEach((sp) => {
+        const pos = bb.getHoleWorld(sp.side, startCol + sp.offset);
+        const marker = new THREE.Group();
+        marker.position.set(pos.x, pos.y + 4.4, pos.z);
+
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(1.55, 14, 10),
+          new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.95, depthTest: false })
+        );
+        dot.renderOrder = 995;
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.9, 3.0, 20),
+          new THREE.MeshBasicMaterial({ color: sp.color, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthTest: false })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.renderOrder = 995;
+
+        marker.add(dot, ring);
+        group.add(marker);
+        pulseItems.push({ obj: marker, baseScale: 1.0, phase: sp.pin * 0.4 });
+      });
+
+      // Highlight the 10 kΩ MCLR pull-up's +5 V leg prominently!
+      const legPos = bb.getHoleWorld('b', vccCol);
+      const legBeacon = new THREE.Group();
+      legBeacon.position.set(legPos.x, legPos.y + 4.2, legPos.z);
+
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(2.3, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.96, depthTest: false })
+      );
+      core.renderOrder = 998;
+
+      const outerRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.2, 4.9, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthTest: false })
+      );
+      outerRing.rotation.x = -Math.PI / 2;
+      outerRing.renderOrder = 998;
+
+      legBeacon.add(core, outerRing);
+      group.add(legBeacon);
+      pulseItems.push({ obj: legBeacon, baseScale: 1.05, phase: 0 });
+
+      anchors.push({
+        id: `ICSP_LEG_${tag}`,
+        board,
+        text: `⚠ ${tag} 10k +5V leg (Unplug for ICSP)`,
+        pos: new THREE.Vector3(legPos.x, legPos.y + 13.5, legPos.z)
+      });
+    });
+
+    scene.add(group);
+    return {
+      group,
+      anchors,
+      update(elapsedSec) {
+        if (!group.visible) return;
+        for (let i = 0; i < pulseItems.length; i++) {
+          const it = pulseItems[i];
+          const s = it.baseScale * (1 + 0.18 * Math.sin(elapsedSec * 5.2 + it.phase));
+          it.obj.scale.setScalar(s);
+        }
+      }
+    };
   }
 
   function buildLED(pAnode, pCathode, colorHex, moduleId) {
@@ -1263,17 +1439,26 @@
     register('AMS1117', ams.group, 2, 'Board 1', ams.anchor);
 
     // Bulk electrolytic caps across breadboard rails
-    register('PSU_5V', buildElectrolyticCap(BB1.getRailWorld('top+', 4), BB1.getRailWorld('top-', 4), '100µF', false, 'PSU_5V'), 2, 'Board 1', null);
-    register('PSU_5V', buildElectrolyticCap(BB2.getRailWorld('top+', 4), BB2.getRailWorld('top-', 4), '100µF', false, 'PSU_5V'), 2, 'Board 2', null);
+    register('PSU_5V', buildElectrolyticCap(
+      BB1.getRailWorld('top+', 4), BB1.getRailWorld('top-', 4), '100µF', false, 'PSU_5V',
+      { title: '100 µF / 16 V Logic Rail Bulk Cap (Board 1)', sub: 'Decouples Board 1 +5 V logic rail (+ to top+, − stripe to top-).' }
+    ), 2, 'Board 1', null);
+    register('PSU_5V', buildElectrolyticCap(
+      BB2.getRailWorld('top+', 4), BB2.getRailWorld('top-', 4), '100µF', false, 'PSU_5V',
+      { title: '100 µF / 16 V Logic Rail Bulk Cap (Board 2)', sub: 'Decouples Board 2 +5 V logic rail (+ to top+, − stripe to top-).' }
+    ), 2, 'Board 2', null);
     // Large 1000 µF servo rail bulk cap on BB2 isolated bottom rail!
-    register('PSU_SERVO', buildElectrolyticCap(BB2.getRailWorld('bot+', 56), BB2.getRailWorld('bot-', 56), '1000µF', true, 'PSU_SERVO'), 2, 'Board 2', null);
+    register('PSU_SERVO', buildElectrolyticCap(
+      BB2.getRailWorld('bot+', 56), BB2.getRailWorld('bot-', 56), '1000µF', true, 'PSU_SERVO',
+      { title: '1000 µF / 16 V Servo Bulk Capacitor', sub: 'Servo supply bulk capacitor — supplies servo start-up current so the rail doesn’t sag' }
+    ), 2, 'Board 2', null);
 
     // --- Step 3: Board 1 & Board 2 Minimum Systems (PIC1 + PIC2) ---
     const pic1 = buildPIC16F877A(BB1, 16, 'PIC1', 'BOARD 1 (AUTH)');
     register('PIC1', pic1.group, 3, 'Board 1', pic1.anchor);
 
     const pic1Min = makeBBAttachedGroup(BB1, 'PIC1_MinSys');
-    pic1Min.add(buildResistor(BB1.getHoleLocal('b', 16), BB1.getHoleLocal('b', 14), ['brown', 'black', 'orange', 'gold'], 'PIC1'));
+    pic1Min.add(buildMCLRPullup(BB1, 16, 14, 'PIC1', 'Board 1', 'B1-MIN-MCLR'));
     pic1Min.add(buildCeramicCap(BB1.getHoleLocal('c', 26), BB1.getHoleLocal('c', 27), true, 'PIC1'));
     pic1Min.add(buildCeramicCap(BB1.getHoleLocal('i', 24), BB1.getHoleLocal('i', 25), true, 'PIC1'));
     pic1Min.add(buildCrystal20MHz(BB1.getHoleLocal('c', 28), BB1.getHoleLocal('c', 29), 'PIC1'));
@@ -1288,7 +1473,7 @@
     register('PIC2', pic2.group, 3, 'Board 2', pic2.anchor);
 
     const pic2Min = makeBBAttachedGroup(BB2, 'PIC2_MinSys');
-    pic2Min.add(buildResistor(BB2.getHoleLocal('b', 14), BB2.getHoleLocal('b', 12), ['brown', 'black', 'orange', 'gold'], 'PIC2'));
+    pic2Min.add(buildMCLRPullup(BB2, 14, 12, 'PIC2', 'Board 2', 'B2-MIN-MCLR'));
     pic2Min.add(buildCeramicCap(BB2.getHoleLocal('c', 24), BB2.getHoleLocal('c', 25), true, 'PIC2'));
     pic2Min.add(buildCeramicCap(BB2.getHoleLocal('i', 22), BB2.getHoleLocal('i', 23), true, 'PIC2'));
     pic2Min.add(buildCrystal20MHz(BB2.getHoleLocal('c', 26), BB2.getHoleLocal('c', 27), 'PIC2'));
@@ -1368,9 +1553,22 @@
     const r307 = buildR307InTower(0.0, 32.5, 106.5, registry.pins, 'R307');
     register('R307', r307.group, 9, 'Board 1', r307.anchor);
 
-    // --- Step 10: DFPlayer Mini + 1 kΩ RX Resistor + Speaker beside Board 2 ---
+    // --- Step 10: DFPlayer Mini + 470 µF Decoupling Cap + 1 kΩ RX Resistor + Speaker beside Board 2 ---
     const dfp = buildDFPlayerMini(BB2, 52, 'DFPLAYER');
     register('DFPLAYER', dfp.group, 10, 'Board 2', dfp.anchor);
+
+    const dfpCap = buildElectrolyticCap(
+      BB2.getHoleWorld('g', 61),
+      BB2.getHoleWorld('g', 62),
+      '470µF',
+      'medium',
+      'DFPLAYER',
+      {
+        title: '470 µF / 16 V DFPlayer Decoupling Capacitor',
+        sub: 'DFPlayer supply decoupling: absorbs current spikes when audio starts; prevents pops/PIC resets (+ to +5 V logic / DFPlayer VCC, − white stripe to GND)'
+      }
+    );
+    register('DFPLAYER', dfpCap, 10, 'Board 2', null);
 
     const dfpResWrap = makeBBAttachedGroup(BB2, 'DFP_RX_Res');
     dfpResWrap.add(buildResistor(BB2.getHoleLocal('f', 49), BB2.getHoleLocal('e', 49), ['brown', 'black', 'red', 'gold'], 'DFPLAYER'));
@@ -1399,6 +1597,9 @@
       board: 'Inter-Board',
       anchor: new THREE.Vector3(0, 14, 82)
     };
+
+    // Toggleable ICSP pin & 10 kΩ MCLR +5 V leg highlight overlay (for both boards)
+    registry.icspOverlay = buildICSPHighlightOverlay(scene, bbs);
 
     return registry;
   }
