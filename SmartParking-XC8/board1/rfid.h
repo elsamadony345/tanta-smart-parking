@@ -159,8 +159,9 @@ static unsigned char RFID_Init(void) {
     RC522_CS = 1;
     RC522_RST = 0; Delay_ms(50);         /* hardware reset */
     RC522_RST = 1; Delay_ms(50);
-    /* 1.25 MHz: safe through level shifters and jumper wires (review fix) */
-    SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV16, _SPI_DATA_SAMPLE_MIDDLE,
+    /* 312 kHz (Fosc/64): the BSS138 level shifter's 10 kOhm pull-ups need ~0.7 us to
+       rise; at 1.25 MHz a clock HIGH lasts only 0.4 us. The RC522 doesn't need speed. */
+    SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV64, _SPI_DATA_SAMPLE_MIDDLE,
                        _SPI_CLK_IDLE_LOW, _SPI_ACTIVE_2_IDLE);
     RC522_Init();
     rfid_present = 0;
