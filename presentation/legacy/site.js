@@ -478,7 +478,7 @@
       ${table(['Build','Flash used','RAM used','Warning 1393'],[['Board 1','________','________','Absent required'],['Board 2','________','________','Absent required']])}
       <p>Recorded host results are 10/10 and 22/22. XC8 totals are unmeasured. The host-reviewed worst path is 7 of 8 stack levels on each PIC, including the PIC2 interrupt. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
     if (step.n === 3) {
-      const { title, steps, configWord, fuseSettings } = ParkingProgramming;
+      const { title, steps, configWord, fuseSettings, firstFlash } = ParkingProgramming;
       const deckSlide = new URL("../index.html#programming-pics", assets).href;
       return `<section id="programming-pics" aria-labelledby="programming-guide-heading">
         <h3 id="programming-guide-heading">${esc(title)}</h3>
@@ -487,7 +487,10 @@
           <div id="programming-guide-steps"></div>
         </div>
         <div class="programming-print">
+          <p>${esc(firstFlash)}</p>
+          <h4>ZIF</h4>
           <ol>${steps.map(step => `<li><strong>${esc(step.title)}</strong> · ${esc(step.description)}</li>`).join('')}</ol>
+          <div id="programming-print-icsp"></div>
           <p>Required configuration <code>${configWord}</code> · ${esc(fuseSettings.join(' · '))}</p>
         </div>
         <p><a href="${deckSlide}">Open this walkthrough in the slide deck ↗</a></p>
@@ -598,6 +601,7 @@
     toggle.addEventListener('click',()=>toggleToc(toggle.getAttribute('aria-expanded') === 'false'));
     toc.addEventListener('click',event=>{ if (event.target.closest('a')) toggleToc(false); });
     new ParkingProgramming.Walkthrough($('#programming-guide-media'), $('#programming-guide-steps'));
+    ParkingProgramming.printIcsp($('#programming-print-icsp'));
     const tocLinks = $$('#toc a');
     const targets = tocLinks.map(link=>$(link.hash));
     let scrollFrame = 0;

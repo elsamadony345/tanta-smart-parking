@@ -116,7 +116,7 @@
       "actions": [
         "On each breadboard seat the PIC across the trench with the notch toward lower row numbers. Pin 1 goes at E6 and pin 40 at F6.",
         "Place the crystal in strips 18 and 19. Connect the 22 pF capacitors and both 100 nF decouplers using the placement table. Connect both VDD/VSS pairs and the 10 kΩ MCLR pull-up.",
-        "Use Tanta Burners and the K150 ZIF socket to flash and verify both chips. Check for configuration 0x3F72 and return each labelled PIC to its matching breadboard.",
+        "Flash both PICs in the K150 ZIF socket first. Verify configuration 0x3F72 and return each labelled PIC to its matching breadboard. For later updates, use Tanta Burners v1.1.0 in ICSP mode as shown below.",
         "Assumption – confirm: use a temporary RD0 blink circuit if you need a standalone clock check. Remove the temporary LED branch after each blink test. PIC2 RD0 becomes a spot input."
       ],
       "summary": [
