@@ -9,10 +9,9 @@ static volatile unsigned int  clk_frames;        /* 20 ms frames since start-up 
 static volatile unsigned char clk_sub, clk_s, clk_m, clk_h, clk_day;
 
 static void Clock_Init(void) {
-    const char *t = __TIME__;                    /* "hh:mm:ss" */
-    clk_h = (unsigned char)((t[0] - '0') * 10 + (t[1] - '0'));
-    clk_m = (unsigned char)((t[3] - '0') * 10 + (t[4] - '0'));
-    clk_s = (unsigned char)((t[6] - '0') * 10 + (t[7] - '0'));
+    clk_h = (unsigned char)((__TIME__[0] - '0') * 10 + (__TIME__[1] - '0'));
+    clk_m = (unsigned char)((__TIME__[3] - '0') * 10 + (__TIME__[4] - '0'));
+    clk_s = (unsigned char)((__TIME__[6] - '0') * 10 + (__TIME__[7] - '0'));
     clk_day = 0; clk_sub = 0; clk_frames = 0;
 }
 

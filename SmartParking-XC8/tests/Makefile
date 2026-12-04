@@ -1,8 +1,8 @@
 # Host logic tests for both boards (gcc; no PIC, no XC8). Run:  make -C tests
 # EP = path to the EasyPIC-XC8 repo (default: ~/MPLABXProjects/EasyPIC-XC8)
 EP ?= $(HOME)/MPLABXProjects/EasyPIC-XC8
-CFLAGS = -std=c11 -w -I mock -I $(EP)/include
-LIB_DEPS = $(wildcard $(EP)/include/*.h $(EP)/include/*/*.h) $(EP)/tests/host/mock_defs.c mock/xc.h
+CFLAGS = -std=c11 -w -I $(EP)/tests/host/mock -I $(EP)/include
+LIB_DEPS = $(wildcard $(EP)/include/*.h $(EP)/include/*/*.h $(EP)/include/easypic/detail/*) $(EP)/tests/host/mock_defs.c $(EP)/tests/host/mock/xc.h
 test: test_board1 test_board2
 	./test_board1
 	./test_board2

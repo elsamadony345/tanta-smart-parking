@@ -11,9 +11,7 @@
 #ifndef LINK_PROTOCOL_H
 #define LINK_PROTOCOL_H
 
-#define LINK_BAUD        9600
-#define LINK_START       0xAA
-#define LINK_CHECK(t, a) ((unsigned char)((t) ^ (a) ^ 0x55u))
+#include "easypic/link.h"     /* Link framing and checksum */
 
 /* ---- message types ---- */
 #define MSG_AUTH         'A'   /* arg = user ID 1..MAX_USERS, card or finger recognised   */

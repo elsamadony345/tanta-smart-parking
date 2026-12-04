@@ -18,7 +18,7 @@ board2/  main.c             gates, spots, LCD, voice, log
          ir_spots.h         IR module   Spots_Update countFree
          servo.h            Role 6      entry_open entry_close exit_open exit_close
          lcd_display.h      Role 5      LCD_Init_Display LCD_ShowNormalStatus LCD_ShowWelcome ...
-         dfplayer.h         Role 9      DF_Init DF_PlayTrack DF_Task DF_SetVolume
+         dfplayer.h         Role 9      DF_Init DF_PlayMp3Folder DF_Task DF_SetVolume
          ultrasonic.h       NEW         HC-SR04: Sonar_Update carAtEntry carAtExit
          soft_clock.h       NEW         Clock_Get (ticks with the servo frames)
          logbook.h          NEW         AT24C256: Log_Write Log_Read
@@ -42,7 +42,7 @@ Repeat with `board2/main.c` for Board 2.
 
 Notes:
 - **Don't** write `#pragma config`. EasyPIC sets HS oscillator, WDT off, LVP off and PWRT on from `_XTAL_FREQ`.
-- You need **EasyPIC-XC8 v0.4.0** or later, which adds EEPROM, SPI, I2C and Soft UART.
+- Use **EasyPIC-XC8 v0.6.0**. Both boards select their modules explicitly to fit the PIC16F877A.
 
 ## 2. Pin maps
 ### Board 1
@@ -160,23 +160,22 @@ Two kinds: **fingerprint users = IDs 1–8** (have names) and **guest cards = ID
 - **Optional hard-coded guest cards:** tap the card while unregistered, copy the UID shown on the LCD into `board1/users_seed.h`, rebuild Board 1.
 
 ## 5. SD card (DFPlayer)
-FAT32, files in the root, named with 4 digits first:
+Create an `MP3` folder at the root of the FAT32 card. Both XC8 and mikroC send command `0x12` to select the four-digit filename.
 
 | File | When |
 |---|---|
-| `0001.mp3` | generic welcome |
-| `0002.mp3` | access denied |
-| `0001.mp3` | generic welcome (all guests) |
-| `0011.mp3` … `0018.mp3` | personal welcome of fingerprint user 1 … 8 (user n = 10 + n) |
-| `0100.mp3` | parking full |
-| `0101.mp3` | goodbye |
+| `/MP3/0002.mp3` | access denied |
+| `/MP3/0001.mp3` | generic welcome (all guests) |
+| `/MP3/0011.mp3` … `/MP3/0018.mp3` | personal welcome of fingerprint user 1 … 8 (user n = 10 + n) |
+| `/MP3/0100.mp3` | parking full |
+| `/MP3/0101.mp3` | goodbye |
 
 ## 6. Calibrate on the real hardware
 | What | Where | Default |
 |---|---|---|
 | Servo closed / open pulse | `board2/servo.h` `CLOSED_US`, `OPEN_US` | 1443 / 2000 µs (from Proteus) |
 | FC-51 polarity | `board2/ir_spots.h` `CAR_PRESENT` | 0 (LOW = car) |
-| Car detection margin | `board2/ultrasonic.h` `SONAR_MARGIN_MM` | 15 mm below the empty-floor reading |
+| Car detection margin | `board2/main.c` `SONAR_MARGIN_MM` | 15 mm below the empty-floor reading |
 | Volume | `board2/main.c` `DF_VOLUME` | 20 (0..30) |
 
 The HC-SR04s measure the **empty floor at power-up**, so start Board 2 with no cars under the beams.
@@ -201,20 +200,24 @@ The HC-SR04s measure the **empty floor at power-up**, so start Board 2 with no c
 | AT24C256 | 4096 events × 8 B: day, h, m, s, event, user, free, 0x5A |
 
 ## 8b. Call-stack budget (important on the PIC16F877A)
-The PIC16 return stack is only **8 levels** and it overflows silently (the program jumps to a wrong address). The code is laid out to stay inside it, with one level spare for XC8's hidden `*` / `/` helper calls:
+The PIC16F877A has eight hardware return addresses. The linked XC8 4.00 listings give the same worst paths at `-O0` and `-O2`, including compiler helpers and flash-table calls. Startup jumps to `main`.
 
-| Board | Deepest chain | Interrupt | Total |
-|---|---|---|---|
-| 1 | 7: `main -> AddUser_Mode -> FP_Enroll -> fp_wait_remove -> fp_gen_img -> fp_command -> fp_flush -> UART1_Read` | none | 7 / 8 |
-| 2 | 6: `main -> on_auth -> LCD_ShowCarExiting -> LCD_ShowMessage -> Lcd_Chr_Cp -> ep_lcd_byte -> ep_lcd_nibble` | 1 (servo, clock and link RX are macros) | 7 / 8 |
+| Board | One deepest foreground path from `main` | Foreground | Interrupt | Total |
+|---|---|---:|---:|---:|
+| 1 | `AddUser_Mode → FP_Enroll → ep_fp_capture → ep_fp_touch → ep_fp_exec → ep_fp_flush` | 6 | 0 | 6/8 |
+| 2 | `LCD_ShowNormalStatus → LCD_ShowParkingFull → LCD_ShowMessage → lcd_line → Lcd_Chr_Cp → ep_lcd_byte` | 6 | 1 | 7/8 |
 
-If you add code: don't call the admin modes or `on_auth` from deeper inside helpers, don't call functions from the ISR, and don't wrap `LCD_ShowMessage` in another layer. After every XC8 build, check the output has **no warning (1393) "possible hardware stack overflow"**.
+Board 2 uses one return address on interrupt entry. The servo, software clock and link RX paths in the ISR issue zero calls.
 
 ## 9. Verification status
-- ✅ **Host logic tests** (gcc + EasyPIC mock), `make -C tests`:
-  - Board 1: 24/24 (guest cards + fingerprint users: add/known/full/timeout, delete by card or finger, clear all, with fake R307/RC522).
-  - Board 2: 26/26 (incl. guest names + generic voice); (servo frame timing in timer ticks, clock rollover, gate state machine, arm never closes on a car, transit, full lot, first-come lane choice, link parser resync, DFPlayer frame bytes match the teammate's verified frame, sonar maths).
-- ✅ Both `main.c` compile cleanly with gcc `-Wall -Wextra` against the EasyPIC headers.
-- ⏳ **Not yet built with XC8.** Build both projects in MPLAB X and run `bash tools/mac_verify.sh` in EasyPIC-XC8. Report any warning or error.
+
+| XC8 4.00 firmware | Flash words at `-O0` / `-O2` (8192 available) | RAM bytes at `-O0` / `-O2` (368 available) |
+|---|---:|---:|
+| Board 1 | 3982 / 3350 | 98 / 98 |
+| Board 2 | 7914 / 6904 | 233 / 233 |
+
+- Both boards linked at both optimization levels with zero warnings and `-Werror=1393`. EasyPIC's `tools/xc8_usage.py --function _main` reads the linked `.lst` and `.map` files. Use `--function _isr` on Board 2 to check the interrupt path.
+- `make -C SmartParking-XC8/tests` from the repository root passed **24/24** Board 1 and **26/26** Board 2 host checks. Board 1 uses fake readers and PIC EEPROM for enrol/delete. Board 2 exercises gate decisions, named guest/user audio frames, link recovery, aligned servo pulses and the software clock.
+- The unchanged mikroC host suites passed **22/22** on Board 1 and **54/54** on Board 2.
 - ⏳ **Board 1 level shifting** (SN74LS245N up + 2.2k/3.3k dividers down) is designed, **not yet measured** on the real board. See "Board 1 bring-up" in section 2.
 - ⏳ Not yet run on hardware or SimulIDE. Test each part on its own first: LCD, servo, one HC-SR04, link, then everything together.

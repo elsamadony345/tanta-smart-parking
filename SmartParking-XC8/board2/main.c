@@ -10,7 +10,7 @@
  *    ir_spots.h     IR module   Spots_Update, countFree
  *    servo.h        Role 6      entry_open/close, exit_open/close (Timer1 ISR)
  *    lcd_display.h  Role 5      LCD_Init_Display, LCD_ShowNormalStatus, LCD_ShowWelcome ...
- *    dfplayer.h     Role 9      DF_Init, DF_PlayTrack, DF_Task
+ *    dfplayer.h     Role 9      DF_Init, DF_PlayMp3Folder, DF_Task
  *    ultrasonic.h*  HC-SR04     Sonar_Update, carAtEntry, carAtExit (Timer0)
  *    soft_clock.h*  clock       Clock_Get (ticks with the servo frames)
  *    logbook.h*     AT24C256    Log_Write, Log_Read
@@ -44,7 +44,37 @@
 #define LCD_D6_Direction TRISA2_bit
 #define LCD_D7_Direction TRISA3_bit
 
+#define LINK_MODE               LINK_UART_RX    /* RC7, shared with DFPlayer TX on RC6 */
+#define AT24C_KBIT              256
+#define AT24C_ADDRESS           0x50u
+
+#define SERVO_COUNT             2
+#define SERVO_ALIGNED                           /* both gates pulse at the frame start */
+#define SERVO_PIN1              RC2_bit
+#define SERVO_PIN1_Direction    TRISC2_bit
+#define SERVO_PIN2              RC1_bit
+#define SERVO_PIN2_Direction    TRISC1_bit
+
+#define SONAR_COUNT             2
+#define SONAR_TRIG1             RB0_bit
+#define SONAR_TRIG1_Direction   TRISB0_bit
+#define SONAR_ECHO1             RB1_bit
+#define SONAR_ECHO1_Direction   TRISB1_bit
+#define SONAR_TRIG2             RB2_bit
+#define SONAR_TRIG2_Direction   TRISB2_bit
+#define SONAR_ECHO2             RB3_bit
+#define SONAR_ECHO2_Direction   TRISB3_bit
+#define SONAR_MARGIN_MM         15u
+#define SONAR_ECHO_TIMEOUT_US   6500UL          /* eight Timer0 wraps at 20 MHz */
+#define SONAR_TRUNCATE_MM                       /* original floor(ticks * 35 / 64) */
+
+#define EASYPIC_CORE_ONLY
 #include "EasyPIC.h"
+#include "easypic/conversions.h"
+#include "easypic/lcd.h"
+#include "easypic/uart.h"
+#include "easypic/i2c.h"
+#include "easypic/eeprom.h"
 #include "soft_clock.h"
 #include "servo.h"
 #include "ir_spots.h"
@@ -121,14 +151,14 @@ static void on_auth(unsigned char id) {
     if (lane == LANE_ENTRY) {
         if (freeAvailable() == 0u) {
             LCD_ShowParkingFull();
-            DF_PlayTrack(DF_TRACK_LOT_FULL);
+            DF_PlayMp3Folder(DF_TRACK_LOT_FULL);
             Log_Write(EV_FULL, id, 0);
             hold_message();
             return;                                     /* stays waiting until it leaves */
         }
         entry_open();
         LCD_ShowWelcome(id);
-        DF_PlayTrack(id >= GUEST_ID_BASE ? DF_TRACK_WELCOME : DF_TRACK_USER(id));   /* guests: generic */
+        DF_PlayMp3Folder(id >= GUEST_ID_BASE ? DF_TRACK_WELCOME : DF_TRACK_USER(id));   /* guests: generic */
         User_SetInside(id, 1);
         carsInTransit++;
         transitSince = now();
@@ -136,7 +166,7 @@ static void on_auth(unsigned char id) {
     } else {
         exit_open();
         LCD_ShowCarExiting(id);
-        DF_PlayTrack(DF_TRACK_GOODBYE);
+        DF_PlayMp3Folder(DF_TRACK_GOODBYE);
         User_SetInside(id, 0);
         Log_Write(EV_OUT, id, freeAvailable());
     }
@@ -157,7 +187,7 @@ static void on_link(unsigned char type, unsigned char arg) {
         case MSG_DENIED:
             uidCount = 0;
             LCD_ShowDenied(arg);
-            DF_PlayTrack(DF_TRACK_DENIED);
+            DF_PlayMp3Folder(DF_TRACK_DENIED);
             Log_Write(EV_DENIED, 0, freeAvailable());
             hold_message();
             break;
@@ -182,8 +212,8 @@ static void on_link(unsigned char type, unsigned char arg) {
             break;
         case MSG_HELLO:
             LCD_ShowMessage("BOARD 1 READY", "Users stored:");
-            Lcd_Chr(2, 15, (char)('0' + arg / 10u));
-            Lcd_Chr_Cp((char)('0' + arg % 10u));
+            Lcd_Cmd(_LCD_SECOND_ROW + 14u);
+            lcd_2digits(arg);
             hold_message();
             break;
         default:
@@ -246,11 +276,11 @@ static void log_viewer(void) {
 
 /* ---------- interrupts: servo frames (Timer1) + link bytes (UART RX) ---------- */
 void __interrupt() isr(void) {
-    if (PIR1bits.TMR1IF && PIE1bits.TMR1IE) {
+    if (EP_PIR1.F0 && EP_PIE1.F0) {
         servo_isr();                                     /* macros: no stack used */
         if (servoFrameStart) Clock_Tick();
     }
-    if (PIR1bits.RCIF && PIE1bits.RCIE) Link_RxIsr();
+    Link_RxIsr();                         /* checks the UART interrupt flag and enable */
 }
 
 void main(void) {
@@ -259,10 +289,11 @@ void main(void) {
     unsigned char sonarDiv = 0;
 
     EasyPIC_AllDigital();                 /* PORTA / PORTE digital (LCD) */
+    OPTION_REG_F7 = 0;                    /* PORTB weak pull-up for the LOG button */
     TRISB4_bit = 1;
     Clock_Init();
     Spots_Init();
-    Sonar_Init();                         /* also turns PORTB pull-ups on (RB4 button) */
+    Sonar_Init();
     LCD_Init_Display();
     LCD_ShowMessage("SMART PARKING", "Starting...");
 

@@ -40,18 +40,11 @@ static unsigned char fp_delete(unsigned int id) { r307_deleted = (int)id; return
 static unsigned char fp_delete_all(void) { r307_cleared = 1; return FP_OK; }
 static unsigned char fp_identify(unsigned int *id) { return fp_search_lib(1, id); }
 
-/* ---- capture link messages ---- */
-static unsigned char sent[64][2]; static int nsent;
-#define Soft_UART_Init(b) ((void)0)
 #define main board1_main
 #include "main.c"
 #undef main
-volatile mock_PIR1bits_t PIR1bits; volatile mock_PIE1bits_t PIE1bits; volatile mock_RCSTAbits_t RCSTAbits;
 static int fails, checks;
 #define CHECK(c, m) do { checks++; if (!(c)) { fails++; printf("FAIL: %s\n", m); } } while (0)
-
-/* Soft_UART_Write mock is in EasyPIC (writes a pin); capture at Link_Send level instead. */
-static int last_is(unsigned char t, unsigned char a) { return nsent && sent[nsent-1][0] == t && sent[nsent-1][1] == a; }
 
 int main(void) {
     unsigned char a[4] = {1,2,3,4}, b[4] = {9,8,7,6}, c[4] = {5,5,5,5}, d[4] = {7,7,7,7}, e[4] = {8,8,8,8};
@@ -112,7 +105,6 @@ int main(void) {
     CHECK(User_Count() == 0, "out-of-range IDs ignored");
     CHECK(LINK_CHECK('A', 7) == ('A' ^ 7 ^ 0x55), "link check byte");
     CHECK(GUEST_ID_BASE == 9 && MAX_ID == 12, "ID ranges 1..8 + 9..12");
-    (void)sent; (void)nsent; (void)last_is;
     printf("%d/%d board-1 logic checks passed\n", checks - fails, checks);
     return fails != 0;
 }

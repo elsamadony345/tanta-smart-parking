@@ -34,16 +34,9 @@ static void lcd_hex(unsigned char v) {
     Lcd_Chr_Cp(h[v & 0x0Fu]);
 }
 
-/* Both rows, padded. Written out (not via lcd_line) to save a call level: the PIC16
-   return stack is only 8 deep and these screens are drawn from deep inside main(). */
 static void LCD_ShowMessage(const char *line1, const char *line2) {
-    unsigned char row, col;
-    const char *t;
-    for (row = 0; row < 2u; row++) {
-        Lcd_Cmd(row == 0u ? _LCD_FIRST_ROW : _LCD_SECOND_ROW);
-        t = (row == 0u) ? line1 : line2;
-        for (col = 0; col < 16u; col++) Lcd_Chr_Cp(*t ? *t++ : ' ');
-    }
+    lcd_line(1, line1);
+    lcd_line(2, line2);
 }
 
 static void LCD_Init_Display(void) {
@@ -65,10 +58,10 @@ static void LCD_ShowNormalStatus(unsigned char freeSpots) {
     Clock_Get(&d, &h, &m, &s);
     lcd_line(1, "SMART PARKING");
     lcd_line(2, "FREE: ");
-    Lcd_Chr(2, 7, (char)('0' + freeSpots / 10u));
-    Lcd_Chr_Cp((char)('0' + freeSpots % 10u));
-    Lcd_Chr(2, 12, (char)('0' + h / 10u));
-    Lcd_Chr_Cp((char)('0' + h % 10u));
+    Lcd_Cmd(_LCD_SECOND_ROW + 6u);
+    lcd_2digits(freeSpots);
+    Lcd_Cmd(_LCD_SECOND_ROW + 11u);
+    lcd_2digits(h);
     Lcd_Chr_Cp(':');
     lcd_2digits(m);
 }
@@ -102,27 +95,29 @@ static void LCD_ShowUid(const unsigned char *uid) {   /* for copying into users_
 
 /* Admin / enrol prompts sent by Board 1 (MSG_STATUS). */
 static void LCD_ShowAdmin(unsigned char code) {
-    switch (code) {
-        case ST_ENROL_SCAN:    LCD_ShowMessage("ADD USER", "Scan card..."); break;
-        case ST_PLACE_FINGER:  LCD_ShowMessage("ADD USER", "Place finger"); break;
-        case ST_REMOVE_FINGER: LCD_ShowMessage("ADD USER", "Remove finger"); break;
-        case ST_AGAIN:         LCD_ShowMessage("ADD USER", "Same finger agn"); break;
-        case ST_FAILED:        LCD_ShowMessage("ADD USER", "Finger failed"); break;
-        case ST_TIMEOUT:       LCD_ShowMessage("ADMIN", "Timeout"); break;
-        case ST_LIST_FULL:     LCD_ShowMessage("ADD USER", "Users full (8)"); break;
-        case ST_DELETE_SCAN:   LCD_ShowMessage("DELETE USER", "Scan card..."); break;
-        case ST_UNKNOWN_CARD:  LCD_ShowMessage("DELETE USER", "Unknown card"); break;
-        case ST_FINGER_USED:   LCD_ShowMessage("ADD USER", "Finger used"); break;
-        case ST_CLEARING:      LCD_ShowMessage("CLEAR ALL", "Clearing..."); break;
-        case ST_ALL_DELETED:   LCD_ShowMessage("CLEAR ALL", "All deleted"); break;
-        case ST_REENROL:       LCD_ShowMessage("Known card", "New finger..."); break;
-        case ST_ENROL_ANY:     LCD_ShowMessage("ADD USER/GUEST", "Card or finger"); break;
-        case ST_DELETE_ANY:    LCD_ShowMessage("DELETE", "Card or finger"); break;
-        case ST_UNKNOWN_FINGER:LCD_ShowMessage("DELETE USER", "Unknown finger"); break;
-        case ST_CARD_KNOWN:    LCD_ShowMessage("ADD GUEST", "Card already in"); break;
-        case ST_GUESTS_FULL:   LCD_ShowMessage("ADD GUEST", "Guests full (4)"); break;
-        default:               LCD_ShowMessage("ADMIN", "?"); break;
-    }
+    static const struct { const char *title, *prompt; } messages[] = {
+        [ST_ENROL_SCAN] = { "ADD USER", "Scan card..." },
+        [ST_PLACE_FINGER] = { "ADD USER", "Place finger" },
+        [ST_REMOVE_FINGER] = { "ADD USER", "Remove finger" },
+        [ST_AGAIN] = { "ADD USER", "Same finger agn" },
+        [ST_FAILED] = { "ADD USER", "Finger failed" },
+        [ST_TIMEOUT] = { "ADMIN", "Timeout" },
+        [ST_LIST_FULL] = { "ADD USER", "Users full (8)" },
+        [ST_DELETE_SCAN] = { "DELETE USER", "Scan card..." },
+        [ST_UNKNOWN_CARD] = { "DELETE USER", "Unknown card" },
+        [ST_FINGER_USED] = { "ADD USER", "Finger used" },
+        [ST_CLEARING] = { "CLEAR ALL", "Clearing..." },
+        [ST_ALL_DELETED] = { "CLEAR ALL", "All deleted" },
+        [ST_REENROL] = { "Known card", "New finger..." },
+        [ST_ENROL_ANY] = { "ADD USER/GUEST", "Card or finger" },
+        [ST_DELETE_ANY] = { "DELETE", "Card or finger" },
+        [ST_UNKNOWN_FINGER] = { "DELETE USER", "Unknown finger" },
+        [ST_CARD_KNOWN] = { "ADD GUEST", "Card already in" },
+        [ST_GUESTS_FULL] = { "ADD GUEST", "Guests full (4)" },
+        [0] = { "ADMIN", "?" },
+    };
+    if (code >= sizeof(messages) / sizeof(messages[0])) code = 0;
+    LCD_ShowMessage(messages[code].title, messages[code].prompt);
 }
 
 static void LCD_ShowError(unsigned char code) {
