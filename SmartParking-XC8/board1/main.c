@@ -12,16 +12,17 @@
  *    link_tx.h       link to Board 2             Link_SendAuth, Link_Status, ...
  *    users_seed.h    hard-coded team cards
  *
- *  PIN MAP - BOARD 1
- *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 CS  RB1 RST ... RC522 (3.3 V only!)
+ *  PIN MAP - BOARD 1   (physical DIP-40 pin numbers; full table: README "Board 1 - physical pin table")
+ *    RC3 SCK (18)  RC4 MISO (23)  RC5 MOSI (24)  RB0 CS (33)  RB1 RST (34) ... RC522 (3.3 V only!)
  *        MISO -> SN74LS245 A2->B2 + 2.2k pull-up -> RC4; SCK/MOSI/CS/RST via 2.2k/3.3k dividers
- *    RC6 TX  RC7 RX ................................. R307 (57600 baud)
+ *    RC6 TX (25)  RC7 RX (26) ....................... R307 (57600 baud)
  *        R307 TXD -> SN74LS245 A1->B1 + 2.2k pull-up -> RC7; RC6 -> 2.2k/3.3k divider -> R307 RXD
- *    RD7 ............................................ link TX -> Board 2 RC7 (9600)
- *    RB2 ............................................ ENROL button  (to GND, internal pull-up)
- *    RB4 ............................................ DELETE button (to GND, internal pull-up)
- *    RD0 / RD1 / RD2 ................................ LED green / red / yellow (330 R to GND)
- *    RB6 RB7 MCLR ................................... ICSP (keep free)
+ *    RD7 (30) ....................................... link TX -> Board 2 RC7 (pin 26) (9600) + shared GND
+ *    RB2 (35) ....................................... ENROL button  (to GND, internal pull-up)
+ *    RB4 (37) ....................................... DELETE button (to GND, internal pull-up)
+ *    RD0 (19) / RD1 (20) / RD2 (21) ................. LED green / red / yellow (330 R to GND)
+ *    MCLR (1)  RB6 PGC (39)  RB7 PGD (40) ........... ICSP (keep RB6/RB7 free)
+ *    OSC1 (13) / OSC2 (14) 20 MHz + 22 pF; VDD 11/32, VSS 12/31 (100 nF per pair); all other pins unused
  *  Users: fingerprint users = IDs 1..8 (R307 slot = ID), guest cards = IDs 9..12.
  *  Admin (one-shot, yellow LED on while it runs):
  *         ENROL  then tap a card = new guest,      or place a finger = new user
