@@ -93,51 +93,75 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, trenchTop, W, trenchBot - trenchTop);
 
-    const xStart = toPxX(colToX(2));
-    const xEnd = toPxX(colToX(62));
+    const xHalfAStart = toPxX(colToX(2.2));
+    const xHalfAEnd   = toPxX(colToX(31.5));
+    const xHalfBStart = toPxX(colToX(32.5));
+    const xHalfBEnd   = toPxX(colToX(61.8));
 
-    const drawStripe = (mmZ, color, dashed) => {
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 5;
-      if (dashed) ctx.setLineDash([14, 7]);
-      ctx.beginPath();
-      ctx.moveTo(xStart, toPxY(mmZ));
-      ctx.lineTo(xEnd, toPxY(mmZ));
-      ctx.stroke();
-      ctx.restore();
+    const drawSplitStripe = (mmZ, colorA, dashedA, colorB, dashedB) => {
+      const segs = [
+        [xHalfAStart, xHalfAEnd, colorA, dashedA],
+        [xHalfBStart, xHalfBEnd, colorB || colorA, dashedB !== undefined ? dashedB : dashedA]
+      ];
+      segs.forEach(([xa, xb, col, dashed]) => {
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 5;
+        if (dashed) ctx.setLineDash([14, 7]);
+        ctx.beginPath();
+        ctx.moveTo(xa, toPxY(mmZ));
+        ctx.lineTo(xb, toPxY(mmZ));
+        ctx.stroke();
+        ctx.restore();
+      });
     };
 
-    // Top rails
-    drawStripe(-25.1, '#2563eb', false);
-    drawStripe(-18.1, '#dc2626', false);
+    // Top rails (split between col 31 & col 33 like real MB-102 830-pt breadboards)
+    drawSplitStripe(-25.1, '#2563eb', false);
+    drawSplitStripe(-18.1, '#dc2626', false);
 
-    // Bottom rails (orange for 3.3V on BB1; purple/red dashed for Separate Servo 5V on BB2)
+    // Bottom rails (orange for 3.3V on BB1; isolated/muted Half A + purple dashed Servo 5V Half B on BB2)
     const botPlusColor = opts.botRailColor || '#dc2626';
-    drawStripe(18.1, botPlusColor, !!opts.botRailDashed);
-    drawStripe(25.1, '#2563eb', false);
+    const botPlusColorA = opts.botRailColorA || botPlusColor;
+    drawSplitStripe(18.1, botPlusColorA, !!opts.botRailDashed, botPlusColor, !!opts.botRailDashed);
+    drawSplitStripe(25.1, '#2563eb', false);
+
+    // Subtle "SPLIT" marker at col 32 on power rails so bridge jumpers at 31↔33 make immediate sense
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#6b7280';
+    ctx.fillText('│', toPxX(colToX(32)), toPxY(-21.6));
+    ctx.fillText('│', toPxX(colToX(32)), toPxY(21.6));
 
     // + and - markings
     ctx.font = 'bold 20px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    [colToX(1.1), colToX(62.9)].forEach((xm) => {
+    [colToX(1.1), colToX(62.9)].forEach((xm, endIdx) => {
       ctx.fillStyle = '#2563eb';
       ctx.fillText('−', toPxX(xm), toPxY(-22.86));
       ctx.fillText('−', toPxX(xm), toPxY(22.86));
       ctx.fillStyle = '#dc2626';
       ctx.fillText('+', toPxX(xm), toPxY(-20.32));
-      ctx.fillStyle = botPlusColor;
+      ctx.fillStyle = endIdx === 0 ? botPlusColorA : botPlusColor;
       ctx.fillText('+', toPxX(xm), toPxY(20.32));
     });
 
-    // Rail voltage labels
-    ctx.font = 'bold 14px sans-serif';
+    // Rail voltage labels printed clearly on BOTH Half A (cols 3-31) and Half B (cols 33-61)
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'left';
+    const topLabelA = opts.topRailLabelA || opts.topRailLabel || '+5V LOGIC / GND';
+    const topLabelB = opts.topRailLabelB || opts.topRailLabel || '+5V LOGIC / GND';
+    const botLabelA = opts.botRailLabelA || opts.botRailLabel || '+5V / GND';
+    const botLabelB = opts.botRailLabelB || opts.botRailLabel || '+5V / GND';
     ctx.fillStyle = '#b91c1c';
-    ctx.fillText(opts.topRailLabel || '+5V LOGIC / GND', toPxX(-76), toPxY(-16.1));
+    ctx.fillText(topLabelA, toPxX(colToX(5)), toPxY(-16.0));
+    ctx.fillText(topLabelB, toPxX(colToX(36)), toPxY(-16.0));
+    ctx.fillStyle = botPlusColorA;
+    ctx.fillText(botLabelA, toPxX(colToX(5)), toPxY(16.0));
     ctx.fillStyle = botPlusColor;
-    ctx.fillText(opts.botRailLabel || '+5V / GND', toPxX(-76), toPxY(16.1));
+    ctx.fillText(botLabelB, toPxX(colToX(36)), toPxY(16.0));
 
     // Board title in center trench
     ctx.font = 'bold 16px sans-serif';
@@ -195,6 +219,40 @@
     tex.anisotropy = 8;
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(72, 10.8),
+      new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  }
+
+  function makeRailEdgeStrip(text, accent, subText) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 768;
+    canvas.height = 72;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, canvas.width, 10);
+    ctx.fillRect(0, canvas.height - 6, canvas.width, 6);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, canvas.width / 2, subText ? 28 : 38);
+
+    if (subText) {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 18px monospace';
+      ctx.fillText(subText, canvas.width / 2, 54);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 8;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(94, 7.6),
       new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     );
     mesh.rotation.x = -Math.PI / 2;
@@ -275,6 +333,21 @@
       plaque.position.set(0, 0.5, BB_WID / 2 + 7.5);
     }
     group.add(plaque);
+
+    // 3D colour-coded rail edge strips right beside each power rail so feeds & voltages are unmistakable
+    const edgeRotZ = opts.edgeTextFlip ? Math.PI : 0;
+    if (opts.topEdgeTag) {
+      const stripTop = makeRailEdgeStrip(opts.topEdgeTag, opts.topEdgeColor || '#dc2626', opts.topEdgeSub || '');
+      stripTop.position.set(0, 0.55, -(BB_WID / 2 + 4.8));
+      stripTop.rotation.z = edgeRotZ;
+      group.add(stripTop);
+    }
+    if (opts.botEdgeTag) {
+      const stripBot = makeRailEdgeStrip(opts.botEdgeTag, opts.botEdgeColor || '#ea580c', opts.botEdgeSub || '');
+      stripBot.position.set(0, 0.55, BB_WID / 2 + 4.8);
+      stripBot.rotation.z = edgeRotZ;
+      group.add(stripBot);
+    }
 
     const cosR = Math.cos(rotY);
     const sinR = Math.sin(rotY);

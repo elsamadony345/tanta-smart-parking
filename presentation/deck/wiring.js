@@ -22,7 +22,7 @@
     link: [uart],
     idle: [bays, lcd],
     arrive: [/^B2-US-ENTRY-(TRIG|ECHO)$/, lcd],
-    authenticate: ["RC522"],
+    authenticate: ["RC522", "R307"],
     transmit: [uart],
     welcome: ["B2-SERVO-ENTRY-SIG", "DFPLAYER", lcd],
     pass: ["B2-SERVO-ENTRY-SIG", "B2-US-ENTRY-ECHO"],
@@ -50,11 +50,11 @@
     { key: "servo", label: "5 V servo", color: "#a38ec7" }
   ];
   const busProfiles = {
-    RC522: ["lv", "ground"], R307: ["logic", "ground"], LCD1602: ["logic", "ground"],
+    RC522: ["lv", "ground"], R307: ["logic", "ground", "lv"], LCD1602: ["logic", "ground"],
     DFPLAYER: ["logic", "ground"], AT24C256: ["logic", "ground"],
     HCSR04_ENTRY: ["logic", "ground"], HCSR04_EXIT: ["logic", "ground"],
     SERVO_ENTRY: ["servo", "ground"], SERVO_EXIT: ["servo", "ground"],
-    ICSP1: ["logic", "ground"], ICSP2: ["logic", "ground"], BSS138: ["lv", "logic", "ground"],
+    ICSP1: ["logic", "ground"], ICSP2: ["logic", "ground"],
     AMS1117: ["logic", "lv", "ground"]
   };
   const powerNodes = {
@@ -62,12 +62,12 @@
       ["5 V logic supply", "+5 V · return", ["logic", "ground"]],
       ["AMS1117-3.3", "VIN · GND · VOUT", busProfiles.AMS1117],
       ["RC522", "3.3 V · GND", busProfiles.RC522],
-      ["BSS138", "LV 3.3 V · HV 5 V · GND", busProfiles.BSS138]
+      ["R307", "Pin 1 VCC · pin 6 touch", busProfiles.R307]
     ],
     power: [
       ["Logic supply", "Regulated · ≥2 A", ["logic", "ground"]],
       ["PIC1 and PIC2", "100 µF at each board", ["logic", "ground"]],
-      ["AMS1117-3.3", "RFID and LV reference", busProfiles.AMS1117],
+      ["AMS1117-3.3", "RC522 and R307 touch", busProfiles.AMS1117],
       ["Servo supply", "Regulated · ≥1 A", ["servo", "ground"]],
       ["SG90 pair", "470–1000 µF at rail", ["servo", "ground"]]
     ]
@@ -77,7 +77,7 @@
       ["PWR-PSU-BB1-5V", 0, "logic"], ["PWR-PSU-BB1-GND", 0, "ground"],
       ["PWR-AMS-VIN", 1, "logic"], ["PWR-AMS-GND", 1, "ground"], ["PWR-AMS-VOUT", 1, "lv"],
       ["B1-RC522-3V3", 2, "lv"], ["B1-RC522-GND", 2, "ground"],
-      ["B1-SHIFTER-LV", 3, "lv"], ["B1-SHIFTER-HV", 3, "logic"], ["B1-SHIFTER-GND", 3, "ground"]
+      ["B1-R307-3V3T", 3, "lv"], ["B1-R307-VCC", 3, "logic"], ["B1-R307-GND", 3, "ground"]
     ],
     power: [
       ["PWR-PSU-BB1-5V", 0, "logic"], ["PWR-PSU-BB1-GND", 0, "ground"],
@@ -101,18 +101,23 @@
     return entries.map((entry, i) => ({ ...entry, number: i + 1, color: palette[i] }));
   }
 
+  const picEndpoint = wire => `${wire.picBoard} ${wire.picPinName} · ${wire.picPinNum}`;
+  const moduleEndpoint = wire => `${titles[wire.module]} ${modulePort(wire)}`;
+
   function source(wire) {
+    if (wire.shift?.kind === "divider") return picEndpoint(wire);
     if (wire.category === "power") return `${wire.moduleLabel} · ${wire.modulePin}`;
     if (wire.id === uart) return "PIC1 RD7 · 30";
     if (bays.test(wire.id)) return `Bay ${wire.id.split("-")[2]} OUT`;
     if (directNames[wire.id]) return directNames[wire.id];
     if (wire.module === "XTAL") return wire.modulePin;
-    return `${titles[wire.module]} ${modulePort(wire)}`;
+    return moduleEndpoint(wire);
   }
 
   function destination(wire) {
     if (wire.id === uart) return "PIC2 RC7/RX · 26";
-    return wire.picBoard ? `${wire.picBoard} ${wire.picPinName} · ${wire.picPinNum}` : wire.picPinName;
+    if (wire.shift?.kind === "divider") return moduleEndpoint(wire);
+    return wire.picBoard ? picEndpoint(wire) : wire.picPinName;
   }
 
   function svg(tag, parent, attrs = {}) {
@@ -137,10 +142,6 @@
     if (bays.test(wire.id)) return { name: `Bay ${wire.id.split("-")[2]}`, port: "OUT", power: busProfiles.HCSR04_ENTRY };
     if (directNames[wire.id]) return { name: directNames[wire.id], port: wire.modulePin.split(" (")[0], power: ["ground"] };
     if (wire.module === "XTAL") return { name: "20 MHz crystal", port: wire.picPinName, power: ["ground"] };
-    if (wire.via?.startsWith("BSS138") && wire.slide === "shifter") {
-      return { name: wire.module === "RC522" ? "BSS138 · CH 1" : "BSS138 · CH 2",
-        port: source(wire), power: busProfiles.BSS138 };
-    }
     return { name: titles[wire.module], port: modulePort(wire), power: busProfiles[wire.module] || [] };
   }
 
@@ -154,7 +155,7 @@
       const wire = NETLIST.find(wire => wire.id === id);
       return { ...wire, station, rail, number: i + 1, jacket: wire.color, color: palette[i] };
     });
-    const layout = { wires, traces: power ? powerTraces : wires, boards: [], modules: [], runs: [], auxiliary, power };
+    const layout = { id, wires, traces: power ? powerTraces : wires, boards: [], modules: [], runs: [], auxiliary, power };
     const link = wires.find(wire => wire.id === uart);
     const linkEnds = [];
     const availableWidth = auxiliary.length ? 774 : 928;
@@ -186,12 +187,13 @@
         }
         const left = row.filter(leg => leg.end < leg.x);
         const right = row.filter(leg => leg.end > leg.x).reverse();
-        const tileZ = 210 + side * 140;
+        const shifted = row.some(({ wire }) => wire.shift);
+        const tileZ = 210 + side * (shifted ? 155 : 140);
         let tile = null;
         for (const leg of row) {
           const { wire, x, end } = leg;
           const lane = (end < x ? left : right).indexOf(leg);
-          const z = 210 + side * (77 + lane * 7);
+          const z = 210 + side * (77 + lane * (shifted ? 3 : 7));
           const elevation = 5 + Math.max(0, lane) * .35;
           const start = [x, 210 + side * 45, 8];
           const points = [start, [x, start[1], elevation], [x, z, elevation],
@@ -201,7 +203,7 @@
             tile = null;
             continue;
           }
-          const info = moduleFor({ ...wire, slide: id });
+          const info = moduleFor(wire);
           if (tile?.name !== info.name) {
             tile = { ...info, side, z: tileZ, entries: [] };
             layout.modules.push(tile);
@@ -325,12 +327,34 @@
 
     tile(parent, tile) {
       const { entries, side, z } = tile;
-      const edge = tile.name.startsWith("BSS138") ? 60 : 46;
+      const edge = 46;
       const x0 = entries[0].x - edge, x1 = entries.at(-1).x + edge;
       const group = this.item(parent, entries.map(entry => entry.wire), tile.name, "module");
       this.plate(group, x0, x1, z - 22, z + 22, 10, "module-body");
       const title = this.text(group, [(x0 + x1) / 2, z + side * 9, 10], tile.name, "module-title");
       if (tile.name.length * 9 > x1 - x0 - 10) title.classList.add("module-title-compact");
+    }
+
+    levelShift(parent, wire, { end: x, side }) {
+      const z = 210 + side * 112;
+      const { kind, input, output } = wire.shift;
+      const up = kind === "up";
+      const label = up ? `SN74LS245N ${input} to ${output}, with 2.2 kΩ pull-up to 5 V` : wire.via;
+      const group = this.item(parent, [wire], label, "interface");
+      group.dataset.shift = kind;
+      group.style.setProperty("--wire", wire.color);
+      this.plate(group, x - 49, x + 49, z - 16, z + 16, 9, "module-body interface-body");
+      this.text(group, [x, z - 9, 9], up ? "SN74LS245N" : "2.2 kΩ series", "module-port interface-text");
+      this.text(group, [x, z + 1, 9], up ? `${input} → ${output}` : "3.3 kΩ → GND", "module-port interface-text");
+      this.text(group, [x, z + 11, 9], up ? "2.2 kΩ → +5 V" : "3.0 V node", "module-port interface-text");
+      svg("title", group).textContent = label;
+    }
+
+    shifterPins(parent) {
+      this.plate(parent, 220, 780, 296, 366, 9, "module-body");
+      this.text(parent, [500, 314, 9], "SN74LS245N · 20-pin DIP · A → B", "module-title");
+      this.text(parent, [500, 335, 9], "+5 V · DIR (1) and VCC (20) with 100 nF to GND", "module-port");
+      this.text(parent, [500, 353, 9], "GND · A3–A8 (4–9), GND (10) and /OE (19) · B3–B8 (11–16) open", "module-port");
     }
 
     bus(parent, { z, side, taps, gaps = [], wide = false }) {
@@ -428,7 +452,8 @@
           const link = layout.runs.find(run => run.wire.id === uart);
           const gaps = side === -1 && link ? [...link.busGaps].sort((a, b) => a - b) : [];
           if (!tiles.length && side < 0) continue;
-          const z = 210 + side * 174;
+          const shifted = tiles.some(tile => tile.entries.some(({ wire }) => wire.shift));
+          const z = 210 + side * (shifted ? 185 : 174);
           const taps = tiles.map(tile => ({ name: tile.name, power: tile.power, z: tile.z + side * 22,
             x: (tile.entries[0].x + tile.entries.at(-1).x) / 2 }));
           if (link && layout.runs.length === 1 && side === 1) {
@@ -474,9 +499,13 @@
           this.text(tag, [x, 210 + side * 12, 14], PIC_PINOUT[number - 1].name.split("/")[0], "pin-name");
         }
       }
+      for (const { wire, legs } of layout.runs) {
+        if (wire.shift) this.levelShift(tags, wire, legs[0]);
+      }
+      if (layout.id === "shifter") this.shifterPins(modules);
       for (const tile of layout.modules) {
         for (const { wire, x, port } of tile.entries) {
-          const tag = this.item(tags, [wire], `${wire.number} · ${source(wire)}`, "terminal");
+          const tag = this.item(tags, [wire], `${wire.number} · ${wire.shift?.kind === "divider" ? destination(wire) : source(wire)}`, "terminal");
           tag.style.setProperty("--wire", wire.color);
           const badgeX = x - Math.max(18, port.length * 3.6);
           this.badge(tag, [badgeX, tile.z - tile.side * 9, 10], wire.number);

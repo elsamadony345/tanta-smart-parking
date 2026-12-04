@@ -1,7 +1,10 @@
 /**
  * Smart Parking — Single Source of Truth Netlist & Module Metadata
- * Generated directly from docs/PROJECT_BRIEF.md (revised 3 Dec 2026:
- *   - 1 kΩ / 2.2 kΩ voltage dividers
+ * Generated directly from SmartParking-XC8/README.md (Sec 2), docs/board1-wiring-checklist.md,
+ * and docs/PROJECT_BRIEF.md (updated 4 Dec 2026:
+ *   - Board 1 level shifting: TI SN74LS245N (A→B) + 2.2 kΩ pull-ups up, 5× 2.2 kΩ / 3.3 kΩ dividers down (3.0 V)
+ *   - RC522 SPI = 312 kHz (Fosc/64, conservative for first bring-up)
+ *   - AMS1117-3.3 feeds RC522 3.3V and R307 pin 6 (touch-detect supply only)
  *   - 2 × 830-point breadboards, one per board [ASSUMPTION]
  *   - Physical placement at Front-Left (Board 1) & Front-Right (Board 2) of the 3D-printed garage
  *   - Real cable routes via gate shafts, median spine, outer hall trays, and LCD wall
@@ -85,7 +88,7 @@
       step: 2,
       briefStep: 2,
       title: 'Step 2 · Power Rails & Regulators',
-      desc: 'Wire 5 V logic rail across Board 1 & Board 2 breadboards, separate Servo 5 V rail + 1000 µF bulk cap on Board 2 bottom rail, AMS1117-3.3 on Board 1 bottom rail, 100 µF bulk caps, and common GND.'
+      desc: 'Wire 5 V logic rail across Board 1 & Board 2 (bridge center rail splits 31↔33 on every used rail!), separate Servo 5 V rail + 1000 µF bulk cap on Board 2 bottom-right half ONLY (cols 33–61, strictly isolated from logic +5 V), AMS1117-3.3 on Board 1 bottom rail (feeds RC522 3.3V and R307 pin 6 touch supply only), 100 µF bulk caps, and common GND.'
     },
     {
       step: 3,
@@ -120,14 +123,14 @@
     {
       step: 8,
       briefStep: 8,
-      title: 'Step 8 · Board 1 LEDs, Buttons, RC522 & Link',
-      desc: 'Wire Board 1 LEDs (RD0–RD2 + 330 Ω), ENROL (RB2) & DELETE (RB4) buttons, BSS138 shifter (ch1 MISO), 4× 1kΩ/2.2kΩ dividers for RC522, and Inter-Board Link RD7 → RC7 + GND. Verify UID on LCD.'
+      title: 'Step 8 · Board 1 Level Shifting (SN74LS245N + 2.2k/3.3k), RC522, UI & Link',
+      desc: 'Place TI SN74LS245N on BB1 cols 37–46 (pin 20 VCC=+5 V + 100 nF cap, pin 10 GND, pin 19 /OE=GND, pin 1 DIR=+5 V, unused A3–A8=GND). Up-shift RC522 MISO via A2(3)→B2(17) + 2.2 kΩ pull-up to +5 V → RC4/SDI (Schmitt input needs ~4 V; LS245 VOH is only 2.4–3.4 V). Down-shift RC522 SCK (312 kHz Fosc/64), MOSI, SDA, RST via 2.2 kΩ / 3.3 kΩ dividers (3.0 V). Wire LEDs, ENROL/DELETE buttons, and Link RD7 → RC7 + GND.'
     },
     {
       step: 9,
       briefStep: 9,
       title: 'Step 9 · R307 Fingerprint Sensor',
-      desc: 'Wire R307 tower via median spine channel: 5 V/GND, RXD via 1kΩ/2.2kΩ divider from RC6/TX, TXD via BSS138 ch2 to RC7/RX. Enrol card + finger via ENROL button; pass: "USER SAVED".'
+      desc: 'Wire R307 tower via median spine channel: pin 1 VCC=+5 V, pin 2 GND, pin 6 3.3VT from AMS1117 (touch supply only; pin 5 TOUCH open), pin 4 RXD via 2.2 kΩ / 3.3 kΩ divider (3.0 V) from RC6/TX, pin 3 TXD via SN74LS245N A1(2)→B1(18) + 2.2 kΩ pull-up to +5 V → RC7/RX (Schmitt input needs ~4 V). Enrol card + finger via ENROL button; pass: "USER SAVED".'
     },
     {
       step: 10,
@@ -170,7 +173,7 @@
       board: 'Board 1',
       step: 3,
       size: '52.0 × 15.24 mm (40-pin DIP)',
-      desc: 'Authentication controller running at 20 MHz on the Front-Left breadboard (BB1). Reads RC522 RFID (hardware SPI) and R307 fingerprint sensor (hardware UART 57600 baud), drives 3 status LEDs & ENROL/DELETE buttons, and sends 4-byte frames on RD7 (9600 baud) to Board 2.',
+      desc: 'Authentication controller running at 20 MHz on the Front-Left breadboard (BB1). Reads RC522 RFID (hardware SPI at 312 kHz = Fosc/64, conservative for first bring-up) and R307 fingerprint sensor (hardware UART 57600 baud) using SN74LS245N + 2.2 kΩ pull-ups for 3.3 V → 5 V up-shifting (RC4/RC7 are Schmitt inputs needing ~4.0 V) and 2.2 kΩ / 3.3 kΩ dividers (3.0 V) for down-shifting. Drives 3 status LEDs & ENROL/DELETE buttons, and sends 4-byte frames on RD7 (9600 baud) to Board 2.',
       assumptions: [
         'ASSUMPTION (Brief Sec 7): 2 × 830-point breadboards (one per board) — actual breadboard count not recorded.',
         'ASSUMPTION: PIC1 placed in BB1 cols 16–35 across rows d & h (0.6" DIP spacing).'
@@ -241,13 +244,13 @@
     },
     AMS1117: {
       id: 'AMS1117',
-      name: 'AMS1117-3.3 Voltage Regulator',
+      name: 'AMS1117-3.3 Voltage Regulator (800 mA)',
       shortName: 'AMS1117-3.3',
       board: 'Board 1',
       step: 2,
       size: '12 × 11 mm breakout module',
-      desc: 'Steps 5 V logic rail down to 3.3 V on Board 1 bottom rail for the RC522 RFID reader and BSS138 LV side.',
-      assumptions: ['ASSUMPTION (Brief Sec 3): AMS1117-3.3 module not yet confirmed in BOM. Standard VIN / GND / VOUT pinout assumed.']
+      desc: 'Steps Board 1 5 V logic rail down to 3.3 V on the bottom rail. Feeds RC522 3.3V power and R307 pin 6 (3.3 V touch-detect supply only; R307 main power pin 1 runs from +5 V).',
+      assumptions: ['Chosen 4 Dec 2026 (BOM). Standard VIN / GND / VOUT 3-pin breakout pinout placed on BB1 cols 2–4.']
     },
     RC522: {
       id: 'RC522',
@@ -256,7 +259,7 @@
       board: 'Board 1',
       step: 8,
       size: '59.5 × 39.0 mm (upright inside median kiosk)',
-      desc: '13.56 MHz MIFARE RFID reader mounted upright inside RFID_Kiosk (3.3 V ONLY — never 5 V!). Right-angle header at bottom edge drops through gate tile into median underside spine channel to BB1. Pin order (Handsontec datasheet): SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.',
+      desc: '13.56 MHz MIFARE RFID reader mounted upright inside RFID_Kiosk (3.3 V ONLY from AMS1117 — never 5 V!). SPI runs at 312 kHz (Fosc/64, conservative for first bring-up). SCK, MOSI, SDA, and RST are down-shifted from 5 V to 3.0 V via 2.2 kΩ / 3.3 kΩ dividers; MISO is up-shifted through SN74LS245N A2(3)→B2(17) + 2.2 kΩ pull-up to +5 V for PIC1 RC4/SDI Schmitt input (~4.0 V VIH). Pin order (Handsontec datasheet): SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.',
       assumptions: [],
       extraPins: [
         { pin: 'IRQ (pin 5)', target: 'Not connected', note: 'Unused interrupt line (Brief Sec 4)' }
@@ -269,36 +272,37 @@
       board: 'Board 1',
       step: 9,
       size: '44.1 × 20.0 × 23.5 mm (finger window UP)',
-      desc: 'Optical fingerprint sensor mounted window-UP in the median Fingerprint_Tower (street side). 6-wire JST lead drops straight through the gate tile into the underside spine channel to BB1. Pin order (Mantech datasheet): 1:5V, 2:GND, 3:TXD, 4:RXD, 5:TOUCH, 6:3.3VT.',
+      desc: 'Optical fingerprint sensor mounted window-UP in the median Fingerprint_Tower (street side). Pin 1 VCC runs from +5 V (~50 mA typ / 80 mA peak), pin 2 GND, pin 6 (3.3VT) is fed by AMS1117-3.3 (touch-detect supply only), and pin 5 (TOUCH) is not connected (firmware polls with GenImg). Logic is 3.3 V @ 57600 baud: pin 4 RXD ← PIC1 RC6/TX via 2.2 kΩ / 3.3 kΩ divider (3.0 V); pin 3 TXD → SN74LS245N A1(2)→B1(18) + 2.2 kΩ pull-up to +5 V → PIC1 RC7/RX (Schmitt input needs ~4.0 V).',
       assumptions: [],
       extraPins: [
-        { pin: '5: TOUCH', target: 'Not connected', note: 'Unused finger-induction wire (Brief Sec 4)' },
-        { pin: '6: 3.3VT', target: 'Not connected', note: 'Unused touch 3.3V wire (Brief Sec 4)' }
+        { pin: '5: TOUCH', target: 'Not connected', note: 'Unused finger-induction output (firmware polls with GenImg)' }
       ]
     },
-    BSS138: {
-      id: 'BSS138',
-      name: 'BSS138 4-Ch Logic Level Shifter',
-      shortName: 'BSS138 Shifter',
+    LS245: {
+      id: 'LS245',
+      name: 'TI SN74LS245N Octal Bus Transceiver (3.3 V → 5 V)',
+      shortName: 'SN74LS245N',
       board: 'Board 1',
       step: 8,
-      size: '16.0 × 13.5 mm (4-ch bidirectional)',
-      desc: '4-ch MOSFET bidirectional 3.3 V ↔ 5 V shifter on BB1. Shifts 3.3 V outputs from RC522 MISO (ch1) and R307 TXD (ch2) to 5 V for PIC1 Schmitt-trigger inputs RC4 & RC7 (~4 V VIH).',
-      assumptions: ['ASSUMPTION (Brief Sec 9): Level shifter not yet bought (BSS138/2N7000 module or 74HCT buffer). Standard 6+6 pinout (HV1, HV2, HV, GND, HV3, HV4) assumed.'],
+      size: '25.4 × 6.5 mm (20-pin 0.3" DIP · BB1 cols 37–46)',
+      desc: 'Up-shifts 3.3 V outputs from R307 TXD (A1 pin 2 → B1 pin 18 → PIC1 RC7/RX) and RC522 MISO (A2 pin 3 → B2 pin 17 → PIC1 RC4/SDI; SPI 312 kHz Fosc/64). WHY: PIC1 RC4 and RC7 have Schmitt-trigger inputs needing ~0.8 × VDD = 4.0 V for a high. SN74LS245N (LS-TTL, VCC = +5 V + 100 nF ceramic at pin 20, DIR = +5 V for A→B, /OE = GND, unused A3–A8 = GND) reads 3.3 V cleanly (VIH 2.0 V), but its VOH is only 2.4 V min / 3.4 V typ — so a 2.2 kΩ pull-up (red-red-red) to +5 V on B1 and B2 finishes the high ≥ 4.2 V. Going down does not work through LS245 (VCC must be 4.75–5.25 V), so PIC→module lines use 2.2 kΩ / 3.3 kΩ dividers (3.0 V).',
+      assumptions: ['Placed on BB1 cols 37–46 straddling rows e & f (pin 1 notch left). Designed 4 Dec 2026 — verify measured voltage levels during Board 1 bring-up.'],
       extraPins: [
-        { pin: 'Ch3 (LV3/HV3)', target: 'Not connected (spare)', note: 'Unused shifter channel' },
-        { pin: 'Ch4 (LV4/HV4)', target: 'Not connected (spare)', note: 'Unused shifter channel' }
+        { pin: '11–16 (B8–B3)', target: 'Not connected', note: 'Unused outputs left open' },
+        { pin: '17 (B2) pull-up', target: '2.2 kΩ (red-red-red) → +5 V', note: 'Finishes B2 high ≥ 4.2 V for RC4 Schmitt input' },
+        { pin: '18 (B1) pull-up', target: '2.2 kΩ (red-red-red) → +5 V', note: 'Finishes B1 high ≥ 4.2 V for RC7 Schmitt input' },
+        { pin: '20 (VCC) decoupling', target: '100 nF ceramic → GND right at pin 20', note: 'Suppresses LS-TTL switching current spikes' }
       ]
     },
     DIVIDERS: {
       id: 'DIVIDERS',
-      name: '5× Voltage Dividers (1 kΩ / 2.2 kΩ)',
-      shortName: '1k/2.2k Dividers',
+      name: '5× Voltage Dividers (2.2 kΩ / 3.3 kΩ → 3.0 V)',
+      shortName: '2.2k/3.3k Dividers',
       board: 'Board 1',
       step: 8,
-      size: '5× (1 kΩ series + 2.2 kΩ to GND → 3.44 V)',
-      desc: 'Five resistive voltage dividers stepping 5 V PIC1 outputs down to ~3.44 V (Brief Sec 4 & 9): RC522 SDA (RB0), RST (RB1), SCK (RC3), MOSI (RC5), and R307 RXD (RC6/TX).',
-      assumptions: ['Placed on BB1 cols 46, 48, 50, 52, 54 straddling the centre channel (1 kΩ across f→e, 2.2 kΩ from b→GND).']
+      size: '5× (2.2 kΩ red-red-red top + 3.3 kΩ orange-orange-red to GND → 3.0 V)',
+      desc: 'Five resistive voltage dividers stepping 5 V PIC1 outputs down to 3.0 V (5 × 3.3 / 5.5 = 3.0 V; safe for 3.3 V-only RC522 VIH ≈ 2.3 V, max ≈ 3.8 V, and R307 RXD): RC522 SDA (RB0 pin 33), RST (RB1 pin 34), SCK (RC3 pin 18, SPI 312 kHz Fosc/64), MOSI (RC5 pin 24), and R307 pin 4 RXD (RC6/TX pin 25, 57600 baud). SN74LS245N cannot shift down (requires 5 V VCC).',
+      assumptions: ['Placed on BB1 cols 48, 50, 52, 54, 56 straddling the centre channel (2.2 kΩ red-red-red across f→e, 3.3 kΩ orange-orange-red from b→GND).']
     },
     B1_UI: {
       id: 'B1_UI',
@@ -469,13 +473,13 @@
    */
   const NETLIST = [
     // =========================================================================
-    // SECTION 3 — POWER DISTRIBUTION (Step 2) — 12 wires
+    // SECTION 3 — POWER DISTRIBUTION (Step 2) — 19 wires (incl. 7 split-rail bridges 31↔33)
     // =========================================================================
     {
       id: 'PWR-PSU-BB1-5V', section: 'sec3', board: 'Power', category: 'power', step: 2,
       module: 'PSU_5V', moduleLabel: '5V Logic PSU', modulePin: '+5V OUT (B1)',
-      via: '—', picBoard: null, picPinName: 'BB1 +5V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): Regulated 5 V ≥2 A supply feeding Board 1 logic 5 V rail.',
+      via: '—', picBoard: null, picPinName: 'BB1 +5V rail (Half B → bridged to Half A)', picPinNum: null,
+      color: 'red', note: 'ASSUMPTION (Sec 3): Regulated 5 V ≥2 A supply feeding Board 1 +5 V logic rail (Half B col 58, bridged to Half A at 31↔33).',
       assumption: true,
       segments: [[mpin('PSU_5V', 'VOUT+'), rail('BB1', 'top+', 58), 18]]
     },
@@ -483,25 +487,25 @@
       id: 'PWR-PSU-BB1-GND', section: 'sec3', board: 'Power', category: 'power', step: 2,
       module: 'PSU_5V', moduleLabel: '5V Logic PSU', modulePin: 'GND OUT (B1)',
       via: '—', picBoard: null, picPinName: 'BB1 GND rail', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION (Sec 3): Logic supply ground to Board 1 GND rail.',
+      color: 'black', note: 'ASSUMPTION (Sec 3): Logic supply ground to Board 1 GND rail (Half B col 57, bridged to Half A & top GND).',
       assumption: true,
-      segments: [[mpin('PSU_5V', 'GND'), rail('BB1', 'bot-', 58), 14]]
+      segments: [[mpin('PSU_5V', 'GND'), rail('BB1', 'bot-', 57), 14]]
     },
     {
       id: 'PWR-PSU-BB2-5V', section: 'sec3', board: 'Power', category: 'power', step: 2,
       module: 'PSU_5V', moduleLabel: '5V Logic PSU', modulePin: '+5V OUT (B2)',
-      via: '—', picBoard: null, picPinName: 'BB2 +5V Logic rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): Logic 5 V feed routed under gate tile to Board 2 top +5 V rail.',
+      via: '—', picBoard: null, picPinName: 'BB2 +5V Logic rail (Half A → bridged to Half B)', picPinNum: null,
+      color: 'red', note: 'ASSUMPTION (Sec 3): Logic 5 V feed routed under gate tile to BB2 +5 V logic rail (top+ col 3, bridged across split 31↔33 to feed PIC2, LCD, AT24C256, DFPlayer, 8×FC-51, 2×HC-SR04).',
       assumption: true,
-      segments: [[mpin('PSU_5V', 'VOUT+2'), rail('BB2', 'top+', 2), 16, [wp(-176, 1.6, 140), wp(-176, 1.6, 3.5), wp(108, 1.6, 3.5), wp(175, 1.6, 3.5), wp(175, 1.6, 16)]]]
+      segments: [[mpin('PSU_5V', 'VOUT+2'), rail('BB2', 'top+', 3), 16, [wp(-176, 1.6, 140), wp(-176, 1.6, 3.5), wp(108, 1.6, 3.5), wp(175, 1.6, 3.5), wp(175, 1.6, 16)]]]
     },
     {
       id: 'PWR-PSU-BB2-GND', section: 'sec3', board: 'Power', category: 'power', step: 2,
       module: 'PSU_5V', moduleLabel: '5V Logic PSU', modulePin: 'GND OUT (B2)',
       via: '—', picBoard: null, picPinName: 'BB2 GND rail', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION (Sec 3): Logic GND feed to Board 2 GND rail.',
+      color: 'black', note: 'ASSUMPTION (Sec 3): Logic GND feed to Board 2 GND rail (top- col 3, bridged across split & tied to bot-).',
       assumption: true,
-      segments: [[mpin('PSU_5V', 'GND2'), rail('BB2', 'top-', 2), 14, [wp(-179, 1.6, 136), wp(-179, 1.6, 5.5), wp(108, 1.6, 5.5), wp(178, 1.6, 5.5), wp(178, 1.6, 16)]]]
+      segments: [[mpin('PSU_5V', 'GND2'), rail('BB2', 'top-', 3), 14, [wp(-179, 1.6, 136), wp(-179, 1.6, 5.5), wp(108, 1.6, 5.5), wp(178, 1.6, 5.5), wp(178, 1.6, 16)]]]
     },
     {
       id: 'PWR-BB1-GND-BRIDGE', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
@@ -509,45 +513,101 @@
       via: '—', picBoard: null, picPinName: 'BB1 GND rails', picPinNum: null,
       color: 'black', note: 'Links top (+5V side) and bottom (+3.3V side) GND rails on Board 1.',
       assumption: false,
-      segments: [[rail('BB1', 'top-', 62), rail('BB1', 'bot-', 62), 14]]
+      segments: [[rail('BB1', 'top-', 59), rail('BB1', 'bot-', 59), 14]]
+    },
+    {
+      id: 'PWR-BB1-5V-SPLIT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
+      module: 'PSU_5V', moduleLabel: 'BB1 Split Bridge', modulePin: '+5V Logic (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB1 +5V Logic Half A ↔ Half B', picPinNum: null,
+      color: 'red', note: 'Bridges center split on BB1 +5 V logic rail so Half A (PIC1, ICSP1, MCLR, AMS1117 VIN, 100 µF) receives +5 V from PSU in Half B.',
+      assumption: false,
+      segments: [[rail('BB1', 'top+', 31), rail('BB1', 'top+', 33), 9]]
+    },
+    {
+      id: 'PWR-BB1-TOPGND-SPLIT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
+      module: 'PSU_5V', moduleLabel: 'BB1 Split Bridge', modulePin: 'Top GND (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB1 Top GND Half A ↔ Half B', picPinNum: null,
+      color: 'black', note: 'Bridges center split on BB1 top GND rail so Half A (PIC1 VSS31, ICSP1, RC522 GND, 100 µF) joins Half B common GND.',
+      assumption: false,
+      segments: [[rail('BB1', 'top-', 31), rail('BB1', 'top-', 33), 9]]
+    },
+    {
+      id: 'PWR-BB1-BOTGND-SPLIT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
+      module: 'PSU_5V', moduleLabel: 'BB1 Split Bridge', modulePin: 'Bot GND (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB1 Bot GND Half A ↔ Half B', picPinNum: null,
+      color: 'black', note: 'Bridges center split on BB1 bottom GND rail so Half A (PIC1 VSS12, 22 pF caps, AMS1117 GND, buttons) joins PSU GND in Half B.',
+      assumption: false,
+      segments: [[rail('BB1', 'bot-', 31), rail('BB1', 'bot-', 33), 9]]
+    },
+    {
+      id: 'PWR-BB1-3V3-SPLIT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
+      module: 'AMS1117', moduleLabel: 'BB1 Split Bridge', modulePin: '+3.3V (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB1 +3.3V Half A ↔ Half B', picPinNum: null,
+      color: 'orange', note: 'Bridges center split on BB1 +3.3 V rail so AMS1117 VOUT (Half A col 4) feeds both RC522 3.3V (Half A) and R307 pin 6 touch supply (Half B).',
+      assumption: false,
+      segments: [[rail('BB1', 'bot+', 31), rail('BB1', 'bot+', 33), 9]]
     },
     {
       id: 'PWR-BB2-GND-BRIDGE', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
-      module: 'PSU_SERVO', moduleLabel: 'BB2 Rail Bridge', modulePin: 'Logic GND → Servo GND',
+      module: 'PSU_SERVO', moduleLabel: 'BB2 Rail Bridge', modulePin: 'Logic GND → Servo GND (col 61)',
       via: '—', picBoard: null, picPinName: 'Common GND', picPinNum: null,
-      color: 'black', note: 'Ties Logic GND (top-) and Servo GND (bot-) on Board 2 (plus rails remain strictly isolated!).',
+      color: 'black', note: 'Ties Logic GND (top-) and Servo GND (bot-) on BB2 Half B (plus rails remain strictly isolated!).',
       assumption: false,
-      segments: [[rail('BB2', 'top-', 62), rail('BB2', 'bot-', 62), 14]]
+      segments: [[rail('BB2', 'top-', 61), rail('BB2', 'bot-', 61), 14]]
+    },
+    {
+      id: 'PWR-BB2-5V-SPLIT', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
+      module: 'PSU_5V', moduleLabel: 'BB2 Split Bridge', modulePin: '+5V Logic (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB2 +5V Logic Half A ↔ Half B', picPinNum: null,
+      color: 'red', note: 'Bridges center split on BB2 +5 V logic rail (top+) so PSU feed (col 3) powers Half B modules: AT24C256, DFPlayer (+470 µF), 10 kΩ Pot, LCD backlight, HC-SR04 ×2, and FC-51 #3–#8.',
+      assumption: false,
+      segments: [[rail('BB2', 'top+', 31), rail('BB2', 'top+', 33), 9]]
+    },
+    {
+      id: 'PWR-BB2-TOPGND-SPLIT', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
+      module: 'PSU_5V', moduleLabel: 'BB2 Split Bridge', modulePin: 'Top GND (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB2 Top GND Half A ↔ Half B', picPinNum: null,
+      color: 'black', note: 'Bridges center split on BB2 top GND rail so Half A and Half B share continuous low-impedance common ground.',
+      assumption: false,
+      segments: [[rail('BB2', 'top-', 31), rail('BB2', 'top-', 33), 9]]
+    },
+    {
+      id: 'PWR-BB2-BOTGND-SPLIT', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
+      module: 'PSU_SERVO', moduleLabel: 'BB2 Split Bridge', modulePin: 'Bot GND (col 31 ↔ 33)',
+      via: '—', picBoard: null, picPinName: 'BB2 Bot GND Half A ↔ Half B', picPinNum: null,
+      color: 'black', note: 'Bridges center split on BB2 bottom GND rail so Half A (PIC2 VSS12, Link GND, Log Btn) and Half B (Servo GND, DFPlayer GND) share continuous ground.',
+      assumption: false,
+      segments: [[rail('BB2', 'bot-', 31), rail('BB2', 'bot-', 33), 9]]
     },
     {
       id: 'PWR-AMS-VIN', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'VIN (5V)',
       via: '—', picBoard: null, picPinName: 'BB1 +5V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): AMS1117-3.3 regulator powered from Board 1 5 V rail (confirm in BOM).',
-      assumption: true,
+      color: 'red', note: 'AMS1117-3.3 regulator powered from Board 1 +5 V logic rail.',
+      assumption: false,
       segments: [[hole('BB1', 'b', 2), rail('BB1', 'top+', 6), 16]]
     },
     {
       id: 'PWR-AMS-GND', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'GND',
       via: '—', picBoard: null, picPinName: 'BB1 GND rail', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION (Sec 3): AMS1117-3.3 ground reference.',
-      assumption: true,
+      color: 'black', note: 'AMS1117-3.3 ground reference.',
+      assumption: false,
       segments: [[hole('BB1', 'a', 3), rail('BB1', 'bot-', 3), 10]]
     },
     {
       id: 'PWR-AMS-VOUT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'VOUT (3.3V)',
       via: '—', picBoard: null, picPinName: 'BB1 +3.3V rail', picPinNum: null,
-      color: 'orange', note: 'ASSUMPTION (Sec 3): Regulated 3.3 V output driving BB1 bottom rail (RC522 + BSS138 LV).',
-      assumption: true,
+      color: 'orange', note: 'Regulated 3.3 V output driving BB1 bottom rail (feeds RC522 3.3V and R307 pin 6 touch-detect supply only).',
+      assumption: false,
       segments: [[hole('BB1', 'a', 4), rail('BB1', 'bot+', 4), 10]]
     },
     {
       id: 'PWR-SERVO-5V', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
       module: 'PSU_SERVO', moduleLabel: 'Servo 5V PSU', modulePin: '+5V Servo OUT',
-      via: '1000 µF bulk cap', picBoard: null, picPinName: 'BB2 Servo 5V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): Dedicated 5 V ≥1 A servo supply feeding BB2 isolated bottom rail (bot+).',
+      via: '1000 µF bulk cap', picBoard: null, picPinName: 'BB2 Servo 5V rail (bot+ Half B ONLY)', picPinNum: null,
+      color: 'red', note: 'ASSUMPTION (Sec 3): Dedicated 5 V ≥1 A servo supply feeding ONLY BB2 isolated bot+ Half B (cols 33–61: SG90 Entry & Exit servos + 1000 µF cap; Half A left open).',
       assumption: true,
       segments: [[mpin('PSU_SERVO', 'VOUT+'), rail('BB2', 'bot+', 60), 20]]
     },
@@ -561,11 +621,11 @@
     },
     {
       id: 'PWR-BB2-PIC-GND-TIE', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
-      module: 'PSU_5V', moduleLabel: 'BB2 GND Jumper', modulePin: 'Top GND → Bot GND (col 3)',
+      module: 'PSU_5V', moduleLabel: 'BB2 GND Jumper', modulePin: 'Top GND → Bot GND (col 5)',
       via: '—', picBoard: null, picPinName: 'BB2 Common GND', picPinNum: null,
-      color: 'black', note: 'Second GND rail tie at back end of BB2 for low-impedance ground return.',
+      color: 'black', note: 'Second GND rail tie at back end (Half A col 5) of BB2 for low-impedance ground return.',
       assumption: false,
-      segments: [[rail('BB2', 'top-', 3), rail('BB2', 'bot-', 3), 14]]
+      segments: [[rail('BB2', 'top-', 5), rail('BB2', 'bot-', 5), 14]]
     },
 
     // =========================================================================
@@ -669,7 +729,7 @@
       via: '—', picBoard: 'PIC2', picPinName: 'VSS', picPinNum: 12,
       color: 'black', note: 'PIC2 lower ground pin.',
       assumption: false,
-      segments: [[hole('BB2', 'a', 25), rail('BB2', 'bot-', 25), 11]]
+      segments: [[hole('BB2', 'a', 25), rail('BB2', 'bot-', 24), 11]]
     },
     {
       id: 'B2-MIN-VDD32', section: 'sec2', board: 'Board 2', category: 'power', step: 3,
@@ -737,12 +797,12 @@
     },
 
     // =========================================================================
-    // SECTION 4 — BOARD 1 NETLIST (PIC1, Authentication) — 19 Board-1 + 2 Inter-Board = 21
+    // SECTION 4 — BOARD 1 NETLIST (PIC1, Authentication) — 22 Board-1 + 2 Inter-Board = 24
     // =========================================================================
     {
       id: 'B1-RC522-3V3', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: '3.3V',
-      via: '—', picBoard: null, picPinName: '3.3 V rail', picPinNum: null,
+      via: '—', picBoard: null, picPinName: '3.3 V rail (AMS1117)', picPinNum: null,
       color: 'orange', note: 'NOT 5 V! Supplied from AMS1117-3.3 bottom rail via median spine channel.',
       assumption: false,
       segments: [[mpin('RC522', '3.3V'), rail('BB1', 'bot+', 22), 18, ROUTE_KIOSK(-6)]]
@@ -753,126 +813,154 @@
       via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
       color: 'black', note: 'RC522 ground to BB1 GND rail via median spine channel.',
       assumption: false,
-      segments: [[mpin('RC522', 'GND'), rail('BB1', 'top-', 32), 16, ROUTE_KIOSK(-4)]]
+      segments: [[mpin('RC522', 'GND'), rail('BB1', 'top-', 30), 16, ROUTE_KIOSK(-4)]]
     },
     {
       id: 'B1-RC522-SDA', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SDA (SS/CS)',
-      via: '1 kΩ series / 2.2 kΩ to GND', picBoard: 'PIC1', picPinName: 'RB0', picPinNum: 33,
-      color: 'blue', note: 'PIC→RC522, 5 V→3.44 V via 1k/2.2k Divider 1 (BB1 col 46).',
+      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RB0', picPinNum: 33,
+      color: 'blue', note: 'PIC→RC522 chip select, 5 V→3.0 V via 2.2 kΩ (red-red-red) / 3.3 kΩ (orange-orange-red) Divider 1 (BB1 col 48).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 23), hole('BB1', 'j', 46), 18],
-        [hole('BB1', 'a', 46), mpin('RC522', 'SDA'), 16, ROUTE_KIOSK(-2).slice().reverse()]
+        [hole('BB1', 'j', 23), hole('BB1', 'j', 48), 18],
+        [hole('BB1', 'a', 48), mpin('RC522', 'SDA'), 16, ROUTE_KIOSK(-2).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-RST', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'RST',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RB1', picPinNum: 34,
-      color: 'green', note: 'PIC→RC522 reset, 5 V→3.44 V via 1k/2.2k Divider 2 (BB1 col 48).',
+      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RB1', picPinNum: 34,
+      color: 'green', note: 'PIC→RC522 reset, 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 2 (BB1 col 50).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 22), hole('BB1', 'j', 48), 21],
-        [hole('BB1', 'a', 48), mpin('RC522', 'RST'), 16, ROUTE_KIOSK(0).slice().reverse()]
+        [hole('BB1', 'j', 22), hole('BB1', 'j', 50), 21],
+        [hole('BB1', 'a', 50), mpin('RC522', 'RST'), 16, ROUTE_KIOSK(0).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-SCK', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SCK',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RC3', picPinNum: 18,
-      color: 'blue', note: 'SPI clock Fosc/16 = 1.25 MHz via 1k/2.2k Divider 3 (BB1 col 50).',
+      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RC3', picPinNum: 18,
+      color: 'blue', note: 'SPI clock 312 kHz (Fosc/64, conservative for first bring-up), 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 3 (BB1 col 52).',
       assumption: false,
       segments: [
-        [hole('BB1', 'b', 33), hole('BB1', 'j', 50), 24],
-        [hole('BB1', 'a', 50), mpin('RC522', 'SCK'), 16, ROUTE_KIOSK(2).slice().reverse()]
+        [hole('BB1', 'b', 33), hole('BB1', 'j', 52), 24],
+        [hole('BB1', 'a', 52), mpin('RC522', 'SCK'), 16, ROUTE_KIOSK(2).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-MOSI', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'MOSI',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RC5/SDO', picPinNum: 24,
-      color: 'blue', note: 'SPI MOSI 5 V→3.44 V via 1k/2.2k Divider 4 (BB1 col 52).',
+      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RC5/SDO', picPinNum: 24,
+      color: 'blue', note: 'SPI MOSI 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 4 (BB1 col 54).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 32), hole('BB1', 'j', 52), 18],
-        [hole('BB1', 'a', 52), mpin('RC522', 'MOSI'), 16, ROUTE_KIOSK(4).slice().reverse()]
+        [hole('BB1', 'j', 32), hole('BB1', 'j', 54), 19],
+        [hole('BB1', 'a', 54), mpin('RC522', 'MOSI'), 16, ROUTE_KIOSK(4).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-MISO', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'MISO',
-      via: 'BSS138 shifter ch1 (LV=RC522, HV=PIC)', picBoard: 'PIC1', picPinName: 'RC4/SDI', picPinNum: 23,
-      color: 'blue', note: 'Needs a real shifter: RC4 Schmitt input needs ~4 V.',
+      via: 'SN74LS245N A2(3)→B2(17) + 2.2 kΩ pull-up to +5 V', picBoard: 'PIC1', picPinName: 'RC4/SDI', picPinNum: 23,
+      color: 'blue', note: '3.3 V→5 V up-shift: RC4 is a Schmitt input needing ~4.0 V; LS245 VOH alone is only 2.4–3.4 V, so the 2.2 kΩ pull-up on pin 17 (col 40) finishes the high ≥ 4.2 V (SPI 312 kHz Fosc/64).',
       assumption: false,
       segments: [
-        [mpin('RC522', 'MISO'), hole('BB1', 'a', 38), 16, ROUTE_KIOSK(6)],
-        [hole('BB1', 'j', 38), hole('BB1', 'j', 33), 14]
+        [mpin('RC522', 'MISO'), hole('BB1', 'a', 39), 16, ROUTE_KIOSK(6)],
+        [hole('BB1', 'g', 40), hole('BB1', 'j', 33), 14]
       ]
     },
     {
       id: 'B1-R307-VCC', section: 'sec4', board: 'Board 1', category: 'power', step: 9,
-      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'VCC (5V, wire 1)',
+      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'VCC (5V, pin 1)',
       via: '—', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: 'R307 5 V supply (50–80 mA) via median spine channel to BB1 +5 V rail.',
+      color: 'red', note: 'R307 main +5 V supply (4.2–6 V, ~50 mA typ / 80 mA peak) via median spine channel to BB1 +5 V rail.',
       assumption: false,
-      segments: [[mpin('R307', '5V'), rail('BB1', 'top+', 44), 16, ROUTE_R307(-4)]]
+      segments: [[mpin('R307', '5V'), rail('BB1', 'top+', 45), 16, ROUTE_R307(-4)]]
     },
     {
       id: 'B1-R307-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 9,
-      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'GND (wire 2)',
+      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'GND (pin 2)',
       via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
       color: 'black', note: 'R307 ground via median spine channel to BB1 GND rail.',
       assumption: false,
-      segments: [[mpin('R307', 'GND'), rail('BB1', 'top-', 44), 14, ROUTE_R307(-2)]]
+      segments: [[mpin('R307', 'GND'), rail('BB1', 'top-', 45), 14, ROUTE_R307(-2)]]
+    },
+    {
+      id: 'B1-R307-3V3T', section: 'sec4', board: 'Board 1', category: 'power', step: 9,
+      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: '3.3VT (pin 6, touch supply)',
+      via: '—', picBoard: null, picPinName: '3.3 V rail (AMS1117)', picPinNum: null,
+      color: 'orange', note: 'R307 pin 6 fed from AMS1117-3.3 (3.3 V touch-detect supply only; pin 5 TOUCH left unconnected). Routed cleanly around BB1 front/outer edge to bot+40.',
+      assumption: false,
+      segments: [[mpin('R307', '3.3VT'), rail('BB1', 'bot+', 40), 14, [wp(0, 1.6, 112), wp(-96, 1.6, 116), wp(-106, 1.6, 178), wp(-174, 1.6, 178), wp(-174, 1.6, 112)]]]
     },
     {
       id: 'B1-R307-RXD', section: 'sec4', board: 'Board 1', category: 'signal', step: 9,
-      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'RXD (wire 4)',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RC6/TX', picPinNum: 25,
-      color: 'white', note: '57600 baud UART TX→R307 RX via 1k/2.2k Divider 5 (BB1 col 54).',
+      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'RXD (pin 4)',
+      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RC6/TX', picPinNum: 25,
+      color: 'white', note: '57600 baud UART TX→R307 RXD, 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 5 (BB1 col 56).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 31), hole('BB1', 'j', 54), 22],
-        [hole('BB1', 'a', 54), mpin('R307', 'RXD'), 16, ROUTE_R307(2).slice().reverse()]
+        [hole('BB1', 'j', 31), hole('BB1', 'j', 56), 23],
+        [hole('BB1', 'a', 56), mpin('R307', 'RXD'), 16, ROUTE_R307(2).slice().reverse()]
       ]
     },
     {
       id: 'B1-R307-TXD', section: 'sec4', board: 'Board 1', category: 'signal', step: 9,
-      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'TXD (wire 3)',
-      via: 'BSS138 shifter ch2 (LV=R307, HV=PIC)', picBoard: 'PIC1', picPinName: 'RC7/RX', picPinNum: 26,
-      color: 'white', note: '57600 baud R307 TX→PIC RX; RC7 Schmitt input needs ~4 V.',
+      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'TXD (pin 3)',
+      via: 'SN74LS245N A1(2)→B1(18) + 2.2 kΩ pull-up to +5 V', picBoard: 'PIC1', picPinName: 'RC7/RX', picPinNum: 26,
+      color: 'white', note: '57600 baud R307 TXD→PIC RX up-shift: RC7 is a Schmitt input needing ~4.0 V; LS245 VOH alone is only 2.4–3.4 V, so the 2.2 kΩ pull-up on pin 18 (col 39) finishes the high ≥ 4.2 V.',
       assumption: false,
       segments: [
-        [mpin('R307', 'TXD'), hole('BB1', 'a', 39), 16, ROUTE_R307(4)],
-        [hole('BB1', 'j', 39), hole('BB1', 'j', 30), 16]
+        [mpin('R307', 'TXD'), hole('BB1', 'a', 38), 16, ROUTE_R307(4)],
+        [hole('BB1', 'g', 39), hole('BB1', 'j', 30), 17]
       ]
     },
     {
-      id: 'B1-SHIFTER-LV', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'BSS138', moduleLabel: 'BSS138 Shifter', modulePin: 'LV',
-      via: '—', picBoard: null, picPinName: '3.3 V rail', picPinNum: null,
-      color: 'orange', note: '4-ch BSS138 module low-voltage reference (3.3 V).',
+      id: 'B1-LS245-VCC', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'VCC (pin 20)',
+      via: '100 nF ceramic to GND right at pin 20', picBoard: null, picPinName: '5 V rail', picPinNum: null,
+      color: 'red', note: 'SN74LS245N +5 V supply (4.75–5.25 V) with 100 nF ceramic decoupling cap right at pin 20 (BB1 g37–g38) for LS-TTL switching spikes.',
       assumption: false,
-      segments: [[hole('BB1', 'a', 40), rail('BB1', 'bot+', 40), 10]]
+      segments: [[hole('BB1', 'j', 37), rail('BB1', 'top+', 37), 10]]
     },
     {
-      id: 'B1-SHIFTER-HV', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'BSS138', moduleLabel: 'BSS138 Shifter', modulePin: 'HV',
-      via: '—', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: '4-ch BSS138 module high-voltage reference (5 V).',
-      assumption: false,
-      segments: [[hole('BB1', 'j', 40), rail('BB1', 'top+', 40), 10]]
-    },
-    {
-      id: 'B1-SHIFTER-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'BSS138', moduleLabel: 'BSS138 Shifter', modulePin: 'GND (LV & HV)',
+      id: 'B1-LS245-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'GND (pin 10)',
       via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: '4-ch BSS138 module ground on both HV and LV rails.',
+      color: 'black', note: 'SN74LS245N common ground (pin 10 at BB1 e46 → bot- GND rail).',
+      assumption: false,
+      segments: [[hole('BB1', 'a', 46), rail('BB1', 'bot-', 47), 10]]
+    },
+    {
+      id: 'B1-LS245-OE', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: '/OE (pin 19)',
+      via: '—', picBoard: null, picPinName: 'GND (always enabled)', picPinNum: null,
+      color: 'black', note: 'Active-low Output Enable (/OE, pin 19 at BB1 f38) tied to GND so transceiver is always enabled.',
+      assumption: false,
+      segments: [[hole('BB1', 'j', 38), rail('BB1', 'top-', 37), 11]]
+    },
+    {
+      id: 'B1-LS245-DIR', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'DIR (pin 1)',
+      via: '—', picBoard: null, picPinName: '5 V rail (A → B)', picPinNum: null,
+      color: 'red', note: 'Direction pin (DIR, pin 1 at BB1 e37) tied to +5 V → A-side (3.3 V modules) drives B-side (PIC1).',
+      assumption: false,
+      segments: [[hole('BB1', 'a', 37), rail('BB1', 'top+', 36), 18]]
+    },
+    {
+      id: 'B1-LS245-A3A8-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'Unused A3–A8 (pins 4–9)',
+      via: '—', picBoard: null, picPinName: 'GND (unused inputs)', picPinNum: null,
+      color: 'black', note: 'Unused LS-TTL inputs A3–A8 (pins 4–9, BB1 cols 40–45) tied to GND so they do not float high and pick up noise; outputs B3–B8 (pins 11–16) left unconnected.',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 41), rail('BB1', 'top-', 41), 10],
-        [hole('BB1', 'a', 41), rail('BB1', 'bot-', 41), 10]
+        [hole('BB1', 'a', 40), rail('BB1', 'bot-', 40), 9],
+        [hole('BB1', 'a', 41), rail('BB1', 'bot-', 41), 9],
+        [hole('BB1', 'a', 42), rail('BB1', 'bot-', 42), 9],
+        [hole('BB1', 'a', 43), rail('BB1', 'bot-', 43), 9],
+        [hole('BB1', 'a', 44), rail('BB1', 'bot-', 45), 9],
+        [hole('BB1', 'a', 45), rail('BB1', 'bot-', 46), 9]
       ]
     },
     {
@@ -901,25 +989,25 @@
       id: 'B1-LED-GREEN', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'B1_UI', moduleLabel: 'Green LED', modulePin: 'Anode (+)',
       via: '330 Ω to GND', picBoard: 'PIC1', picPinName: 'RD0', picPinNum: 19,
-      color: 'green', note: 'Access granted LED via 330 Ω resistor (BB1 col 57).',
+      color: 'green', note: 'Access granted LED via 330 Ω resistor (BB1 col 58).',
       assumption: false,
-      segments: [[hole('BB1', 'b', 34), hole('BB1', 'j', 57), 20]]
+      segments: [[hole('BB1', 'b', 34), hole('BB1', 'j', 58), 21]]
     },
     {
       id: 'B1-LED-RED', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'B1_UI', moduleLabel: 'Red LED', modulePin: 'Anode (+)',
       via: '330 Ω to GND', picBoard: 'PIC1', picPinName: 'RD1', picPinNum: 20,
-      color: 'green', note: 'Access denied LED via 330 Ω resistor (BB1 col 59).',
+      color: 'green', note: 'Access denied LED via 330 Ω resistor (BB1 col 60).',
       assumption: false,
-      segments: [[hole('BB1', 'b', 35), hole('BB1', 'j', 59), 24]]
+      segments: [[hole('BB1', 'b', 35), hole('BB1', 'j', 60), 25]]
     },
     {
       id: 'B1-LED-YELLOW', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'B1_UI', moduleLabel: 'Yellow LED (admin)', modulePin: 'Anode (+)',
       via: '330 Ω to GND', picBoard: 'PIC1', picPinName: 'RD2', picPinNum: 21,
-      color: 'green', note: 'Admin / enrolment LED via 330 Ω resistor (BB1 col 61).',
+      color: 'green', note: 'Admin / enrolment LED via 330 Ω resistor (BB1 col 62).',
       assumption: false,
-      segments: [[hole('BB1', 'j', 35), hole('BB1', 'j', 61), 26]]
+      segments: [[hole('BB1', 'j', 35), hole('BB1', 'j', 62), 27]]
     },
 
     // =========================================================================
@@ -953,7 +1041,7 @@
     ...[
       { n: 1, rd: 'RD0', pin: 19, col: 32, row: 'b', vccCol: 28, gndCol: 28, side: 'L' },
       { n: 2, rd: 'RD1', pin: 20, col: 33, row: 'b', vccCol: 30, gndCol: 30, side: 'L' },
-      { n: 3, rd: 'RD2', pin: 21, col: 33, row: 'j', vccCol: 32, gndCol: 32, side: 'L' },
+      { n: 3, rd: 'RD2', pin: 21, col: 33, row: 'j', vccCol: 35, gndCol: 35, side: 'L' },
       { n: 4, rd: 'RD3', pin: 22, col: 32, row: 'j', vccCol: 34, gndCol: 34, side: 'L' },
       { n: 5, rd: 'RD4', pin: 27, col: 27, row: 'j', vccCol: 54, gndCol: 54, side: 'R' },
       { n: 6, rd: 'RD5', pin: 28, col: 26, row: 'j', vccCol: 56, gndCol: 56, side: 'R' },
@@ -1206,7 +1294,7 @@
       via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
       color: 'black', note: 'LCD backlight cathode to GND.',
       assumption: false,
-      segments: [[mpin('LCD1602', 'K'), rail('BB2', 'top-', 48), 14, ROUTE_LCD(12)]]
+      segments: [[mpin('LCD1602', 'K'), rail('BB2', 'top-', 46), 14, ROUTE_LCD(12)]]
     },
     {
       id: 'B2-LCD-VDD', section: 'sec5', board: 'Board 2', category: 'power', step: 4,
@@ -1332,14 +1420,62 @@
     }
   ];
 
+  // Discrete passive components plugged directly into breadboard power rails (audited alongside NETLIST)
+  const DISCRETE_RAIL_CONNECTIONS = [
+    { id: 'CAP-BB1-100uF+',      module: 'PSU_5V',    bb: 'BB1', side: 'top+', col: 4 },
+    { id: 'CAP-BB1-100uF-',      module: 'PSU_5V',    bb: 'BB1', side: 'top-', col: 4 },
+    { id: 'CAP-BB2-100uF+',      module: 'PSU_5V',    bb: 'BB2', side: 'top+', col: 4 },
+    { id: 'CAP-BB2-100uF-',      module: 'PSU_5V',    bb: 'BB2', side: 'top-', col: 4 },
+    { id: 'CAP-BB2-1000uF+',     module: 'PSU_SERVO', bb: 'BB2', side: 'bot+', col: 56 },
+    { id: 'CAP-BB2-1000uF-',     module: 'PSU_SERVO', bb: 'BB2', side: 'bot-', col: 56 },
+    { id: 'CAP-PIC1-22pF-OSC1',  module: 'PIC1',      bb: 'BB1', side: 'bot-', col: 28 },
+    { id: 'CAP-PIC1-22pF-OSC2',  module: 'PIC1',      bb: 'BB1', side: 'bot-', col: 29 },
+    { id: 'CAP-PIC2-22pF-OSC1',  module: 'PIC2',      bb: 'BB2', side: 'bot-', col: 26 },
+    { id: 'CAP-PIC2-22pF-OSC2',  module: 'PIC2',      bb: 'BB2', side: 'bot-', col: 27 },
+    { id: 'LED-B1-GREEN-K',      module: 'B1_UI',     bb: 'BB1', side: 'bot-', col: 58 },
+    { id: 'LED-B1-RED-K',        module: 'B1_UI',     bb: 'BB1', side: 'bot-', col: 60 },
+    { id: 'LED-B1-YELLOW-K',     module: 'B1_UI',     bb: 'BB1', side: 'bot-', col: 62 },
+    { id: 'RES-LS245-B1-PU',     module: 'LS245',     bb: 'BB1', side: 'top+', col: 39 },
+    { id: 'RES-LS245-B2-PU',     module: 'LS245',     bb: 'BB1', side: 'top+', col: 40 },
+    { id: 'RES-DIV1-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 48 },
+    { id: 'RES-DIV2-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 50 },
+    { id: 'RES-DIV3-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 52 },
+    { id: 'RES-DIV4-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 54 },
+    { id: 'RES-DIV5-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 56 },
+    { id: 'RES-I2C-SCL-PU',      module: 'AT24C256',  bb: 'BB2', side: 'top+', col: 38 },
+    { id: 'RES-I2C-SDA-PU',      module: 'AT24C256',  bb: 'BB2', side: 'top+', col: 39 }
+  ];
+
   const EXPECTED_COUNTS = {
-    sec4Total: 21,       // 19 Board-1 + 2 Inter-Board (Link TX + Common GND)
+    sec4Total: 24,       // 22 Board-1 (incl. SN74LS245N housekeeping + R307 3.3VT) + 2 Inter-Board (Link TX + Common GND)
     sec5Total: 66,       // 64 Board-2 (incl. 470 µF DFPlayer decoupling cap) + 2 Inter-Board (Link RX + Common GND)
-    sec4And5Unique: 85,  // 19 + 64 + 2 shared inter-board = 85 unique wires
+    sec4And5Unique: 88,  // 22 + 64 + 2 shared inter-board = 88 unique wires
     sec2MinSys: 20,      // 10 per PIC × 2 boards
-    sec3Power: 12,       // Power supply feeds, rail bridges, AMS1117, Servo PSU (2-breadboard plan)
-    totalWires: 117      // 85 + 20 + 12
+    sec3Power: 19,       // 12 power feeds/bridges + 7 split-rail bridge jumpers (31↔33)
+    totalWires: 127      // 88 + 20 + 19
   };
+
+  function resolveRailCol(col) {
+    if (global.BREADBOARD && typeof global.BREADBOARD.nearestRailCol === 'function') {
+      return global.BREADBOARD.nearestRailCol(col);
+    }
+    const cols = [];
+    for (let g = 0; g < 10; g++) {
+      for (let k = 0; k < 5; k++) cols.push(3 + g * 6 + k);
+    }
+    let best = cols[0], bestDist = Infinity;
+    for (let i = 0; i < cols.length; i++) {
+      const d = Math.abs(cols[i] - col);
+      if (d < bestDist) { bestDist = d; best = cols[i]; }
+    }
+    return best;
+  }
+
+  function railHalfKey(bb, side, col) {
+    const rc = resolveRailCol(col);
+    const half = rc <= 31 ? 'A' : 'B';
+    return `${bb}.${side}.${half}`;
+  }
 
   function runNetlistSelfCheck(renderedCount) {
     const errors = [];
@@ -1393,6 +1529,166 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // Power Rail Source, Split-Half Continuity & Servo Isolation Self-Check
+    // Every rail half (A: cols 3-31, B: cols 33-61) touched by any module, PIC,
+    // or passive must trace back to a real PSU/regulator source!
+    // -------------------------------------------------------------------------
+    const railAdj = new Map();
+    const railDomains = new Map();
+    const addEdge = (a, b) => {
+      if (!railAdj.has(a)) railAdj.set(a, new Set());
+      if (!railAdj.has(b)) railAdj.set(b, new Set());
+      railAdj.get(a).add(b);
+      railAdj.get(b).add(a);
+    };
+    const seedDomain = (key, domain) => {
+      if (!railDomains.has(key)) railDomains.set(key, new Set());
+      railDomains.get(key).add(domain);
+    };
+
+    const railTouches = [];
+    const railHoleBookings = new Map();
+    const bookRailHole = (bb, side, col, id) => {
+      const rc = resolveRailCol(col);
+      const hk = `${bb}.${side}.${rc}`;
+      if (!railHoleBookings.has(hk)) railHoleBookings.set(hk, []);
+      railHoleBookings.get(hk).push(id);
+    };
+
+    // 1. Gather rail bridges, PSU direct feeds, and all rail touches from NETLIST
+    let amsVinRail = null;
+    let amsGndRail = null;
+    let amsVoutRail = null;
+
+    for (const entry of NETLIST) {
+      for (const seg of entry.segments) {
+        const [a, b] = seg;
+        if (a.type === 'rail') {
+          bookRailHole(a.bb, a.side, a.col, entry.id);
+          railTouches.push({ id: entry.id, module: entry.module, bb: a.bb, side: a.side, col: a.col, key: railHalfKey(a.bb, a.side, a.col) });
+        }
+        if (b.type === 'rail') {
+          bookRailHole(b.bb, b.side, b.col, entry.id);
+          railTouches.push({ id: entry.id, module: entry.module, bb: b.bb, side: b.side, col: b.col, key: railHalfKey(b.bb, b.side, b.col) });
+        }
+        if (a.type === 'rail' && b.type === 'rail') {
+          addEdge(railHalfKey(a.bb, a.side, a.col), railHalfKey(b.bb, b.side, b.col));
+        }
+        // Direct PSU sources
+        const pair = [[a, b], [b, a]];
+        for (const [src, dst] of pair) {
+          if (src.type === 'pin' && dst.type === 'rail') {
+            const dk = railHalfKey(dst.bb, dst.side, dst.col);
+            if (src.mod === 'PSU_5V' && (src.pin === 'VOUT+' || src.pin === 'VOUT+2')) seedDomain(dk, '5V_LOGIC');
+            if (src.mod === 'PSU_5V' && (src.pin === 'GND' || src.pin === 'GND2')) seedDomain(dk, 'GND');
+            if (src.mod === 'PSU_SERVO' && src.pin === 'VOUT+') seedDomain(dk, '5V_SERVO');
+            if (src.mod === 'PSU_SERVO' && src.pin === 'GND') seedDomain(dk, 'GND');
+          }
+        }
+        // Track AMS1117 regulator rails
+        if (entry.id === 'PWR-AMS-VIN' && b.type === 'rail') amsVinRail = railHalfKey(b.bb, b.side, b.col);
+        if (entry.id === 'PWR-AMS-GND' && b.type === 'rail') amsGndRail = railHalfKey(b.bb, b.side, b.col);
+        if (entry.id === 'PWR-AMS-VOUT' && b.type === 'rail') amsVoutRail = railHalfKey(b.bb, b.side, b.col);
+      }
+    }
+
+    // Also include all discrete passives plugged into rails
+    for (const dp of DISCRETE_RAIL_CONNECTIONS) {
+      bookRailHole(dp.bb, dp.side, dp.col, dp.id);
+      railTouches.push({ id: dp.id, module: dp.module, bb: dp.bb, side: dp.side, col: dp.col, key: railHalfKey(dp.bb, dp.side, dp.col) });
+    }
+
+    // 2. Flood-fill domains across rail-to-rail bridges (first pass for PSU feeds)
+    const propagateDomains = () => {
+      const queue = [];
+      for (const [k, doms] of railDomains.entries()) {
+        for (const d of doms) queue.push([k, d]);
+      }
+      while (queue.length > 0) {
+        const [curr, dom] = queue.shift();
+        const nbrs = railAdj.get(curr);
+        if (!nbrs) continue;
+        for (const nxt of nbrs) {
+          if (!railDomains.has(nxt)) railDomains.set(nxt, new Set());
+          if (!railDomains.get(nxt).has(dom)) {
+            railDomains.get(nxt).add(dom);
+            queue.push([nxt, dom]);
+          }
+        }
+      }
+    };
+    propagateDomains();
+
+    // If AMS1117 VIN has 5V_LOGIC and GND has GND, its VOUT energizes its target rail half with 3V3!
+    if (amsVinRail && amsGndRail && amsVoutRail) {
+      const vinOk = railDomains.get(amsVinRail)?.has('5V_LOGIC');
+      const gndOk = railDomains.get(amsGndRail)?.has('GND');
+      if (vinOk && gndOk) {
+        seedDomain(amsVoutRail, '3V3');
+        propagateDomains();
+      } else {
+        errors.push(`AMS1117-3.3 input unpowered (VIN=${amsVinRail}:${vinOk}, GND=${amsGndRail}:${gndOk})`);
+      }
+    }
+
+    // 3. Check for shorted power domains on any rail half
+    for (const [rk, doms] of railDomains.entries()) {
+      if (doms.size > 1) {
+        errors.push(`RAIL SHORT on ${rk}: multiple domains bridged (${Array.from(doms).join(' + ')})`);
+      }
+    }
+
+    // 4. Verify EVERY touched rail half has a real source AND matches intended voltage/isolation policy
+    const EXPECTED_DOMAIN = {
+      'BB1.top+': '5V_LOGIC',
+      'BB1.top-': 'GND',
+      'BB1.bot+': '3V3',
+      'BB1.bot-': 'GND',
+      'BB2.top+': '5V_LOGIC',
+      'BB2.top-': 'GND',
+      'BB2.bot+': '5V_SERVO',
+      'BB2.bot-': 'GND'
+    };
+    const SERVO_ALLOWED_MODS = new Set(['PSU_SERVO', 'SERVO_ENTRY', 'SERVO_EXIT']);
+    for (const t of railTouches) {
+      const doms = railDomains.get(t.key);
+      if (!doms || doms.size === 0) {
+        errors.push(`UNPOWERED RAIL: ${t.key} (col ${t.col}) touched by ${t.id} (${t.module}) has no power source`);
+        continue;
+      }
+      const dom = Array.from(doms)[0];
+      const expected = EXPECTED_DOMAIN[`${t.bb}.${t.side}`];
+      if (expected && dom !== expected) {
+        errors.push(`WRONG RAIL DOMAIN: ${t.key} carries ${dom}, expected ${expected} (${t.id})`);
+      }
+      if (dom === '5V_SERVO' && !SERVO_ALLOWED_MODS.has(t.module)) {
+        errors.push(`SERVO RAIL ISOLATION VIOLATION: non-servo ${t.id} (${t.module}) connected to ${t.key}`);
+      }
+      if (dom === '5V_LOGIC' && (t.module === 'SERVO_ENTRY' || t.module === 'SERVO_EXIT')) {
+        errors.push(`SERVO ON LOGIC RAIL: ${t.id} (${t.module}) connected to ${t.key} instead of Servo 5 V rail`);
+      }
+    }
+
+    // 5. Verify no two components/wires collide on the exact same physical rail hole
+    for (const [hk, ids] of railHoleBookings.entries()) {
+      if (ids.length > 1) {
+        errors.push(`DOUBLE-BOOKED RAIL HOLE ${hk}: ${ids.join(', ')}`);
+      }
+    }
+
+    const railSummary = {};
+    for (const bb of ['BB1', 'BB2']) {
+      for (const side of ['top+', 'top-', 'bot+', 'bot-']) {
+        for (const half of ['A', 'B']) {
+          const k = `${bb}.${side}.${half}`;
+          const doms = railDomains.get(k);
+          const count = railTouches.filter((t) => t.key === k).length;
+          railSummary[k] = `${doms ? Array.from(doms).join('+') : 'OPEN'} (${count} conn)`;
+        }
+      }
+    }
+
     const ok = errors.length === 0;
     console.groupCollapsed(
       `%c[Smart Parking 3D Wiring Self-Check] ${ok ? 'PASS' : 'FAIL'} — ${NETLIST.length} wires (Sec4: ${sec4Count}, Sec5: ${sec5Count}, Sec2: ${sec2Count}, Sec3: ${sec3Count})`,
@@ -1407,6 +1703,7 @@
       total: `${NETLIST.length}/${EXPECTED_COUNTS.totalWires}`,
       rendered3D: renderedCount
     });
+    console.log('Power Rail Halves (A=cols 3–31, B=cols 33–61):', railSummary);
     console.log('PIC1 booked pins:', Array.from(picBookings.PIC1.entries()).sort((a, b) => a[0] - b[0]));
     console.log('PIC2 booked pins:', Array.from(picBookings.PIC2.entries()).sort((a, b) => a[0] - b[0]));
     if (errors.length) console.error('Errors:', errors);
@@ -1418,7 +1715,8 @@
       errors,
       warnings,
       counts: { sec4Count, sec5Count, sec45Unique, sec2Count, sec3Count, total: NETLIST.length, renderedCount },
-      picBookings
+      picBookings,
+      railSummary
     };
   }
 

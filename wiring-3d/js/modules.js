@@ -770,65 +770,126 @@
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz + 18) };
   }
 
-  function buildBSS138Shifter(bb, startCol, moduleId) {
+  function buildSN74LS245N(bb, startCol, moduleId) {
     const group = makeBBAttachedGroup(bb, moduleId);
-    const pL1 = bb.getHoleLocal('d', startCol);
-    const pL6 = bb.getHoleLocal('d', startCol + 5);
-    const pH1 = bb.getHoleLocal('g', startCol);
-    const cx = (pL1.x + pL6.x) / 2;
-    const cz = (pL1.z + pH1.z) / 2;
+    const p1  = bb.getHoleLocal('e', startCol);
+    const p10 = bb.getHoleLocal('e', startCol + 9);
+    const p20 = bb.getHoleLocal('f', startCol);
+    const cx = (p1.x + p10.x) / 2;
+    const cz = (p1.z + p20.z) / 2;
     const y0 = bb.topY;
 
-    const tex = makeCanvasTex(320, 256, (ctx, W, H) => {
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = '#60a5fa';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(4, 4, W - 8, H - 8);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 24px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('BSS138 4-CH', W / 2, H / 2 - 12);
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 18px monospace';
-      ctx.fillText('HV 5V ↔ LV 3.3V', W / 2, H / 2 + 16);
+    // Standard 20-pin 0.300" DIP (straddles centre channel across rows e and f)
+    const bodyLen = 25.4;
+    const bodyWid = 6.5;
+    const bodyH = 3.6;
 
-      const hvLabels = ['HV1', 'HV2', 'HV', 'GND', 'HV3', 'HV4'];
-      const lvLabels = ['LV1', 'LV2', 'LV', 'GND', 'LV3', 'LV4'];
-      ctx.font = 'bold 16px monospace';
-      for (let i = 0; i < 6; i++) {
-        const px = 30 + i * 52;
-        ctx.fillStyle = i === 2 ? '#f87171' : '#e2e8f0';
-        ctx.fillText(hvLabels[i], px, 26);
-        ctx.fillStyle = i === 2 ? '#fb923c' : '#e2e8f0';
-        ctx.fillText(lvLabels[i], px, H - 20);
+    const topTex = makeCanvasTex(640, 220, (ctx, W, H) => {
+      ctx.fillStyle = '#1b1d22';
+      ctx.fillRect(0, 0, W, H);
+
+      // Pin 1 semicircular orientation notch on left edge
+      ctx.fillStyle = '#090a0d';
+      ctx.beginPath();
+      ctx.arc(0, H / 2, 26, -Math.PI / 2, Math.PI / 2);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Pin 1 circular indent near bottom-left (DIR pin 1)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(36, H - 56, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Laser-etched TI SN74LS245N marking
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 30px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SN74LS245N', W / 2 + 6, H / 2 - 14);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 17px monospace';
+      ctx.fillText('TI · 3.3V→5V (A→B)', W / 2 + 6, H / 2 + 16);
+
+      // Top row (pins 20..11 left-to-right) and bottom row (pins 1..10 left-to-right)
+      const topPins = [
+        { n: '20', s: 'VCC', c: '#f87171' },
+        { n: '19', s: '/OE', c: '#94a3b8' },
+        { n: '18', s: 'B1',  c: '#38bdf8' },
+        { n: '17', s: 'B2',  c: '#38bdf8' },
+        { n: '16', s: 'B3',  c: '#475569' },
+        { n: '15', s: 'B4',  c: '#475569' },
+        { n: '14', s: 'B5',  c: '#475569' },
+        { n: '13', s: 'B6',  c: '#475569' },
+        { n: '12', s: 'B7',  c: '#475569' },
+        { n: '11', s: 'B8',  c: '#475569' }
+      ];
+      const botPins = [
+        { n: '1',  s: 'DIR', c: '#f87171' },
+        { n: '2',  s: 'A1',  c: '#fbbf24' },
+        { n: '3',  s: 'A2',  c: '#fbbf24' },
+        { n: '4',  s: 'A3',  c: '#64748b' },
+        { n: '5',  s: 'A4',  c: '#64748b' },
+        { n: '6',  s: 'A5',  c: '#64748b' },
+        { n: '7',  s: 'A6',  c: '#64748b' },
+        { n: '8',  s: 'A7',  c: '#64748b' },
+        { n: '9',  s: 'A8',  c: '#64748b' },
+        { n: '10', s: 'GND', c: '#94a3b8' }
+      ];
+
+      const padX = 38;
+      const stepX = (W - padX * 2) / 9;
+      ctx.font = 'bold 14px monospace';
+      for (let i = 0; i < 10; i++) {
+        const px = padX + i * stepX;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(topPins[i].n, px, 14);
+        ctx.fillStyle = topPins[i].c;
+        ctx.fillText(topPins[i].s, px, 32);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(botPins[i].n, px, H - 14);
+        ctx.fillStyle = botPins[i].c;
+        ctx.fillText(botPins[i].s, px, H - 32);
       }
     });
 
-    const pcb = new THREE.Mesh(
-      new THREE.BoxGeometry(16.0, 1.6, 14.5),
-      [MAT.pcbDarkBlue, MAT.pcbDarkBlue, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 }), MAT.pcbDarkBlue, MAT.pcbDarkBlue, MAT.pcbDarkBlue]
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(bodyLen, bodyH, bodyWid),
+      [
+        MAT.darkIC, MAT.darkIC,
+        new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.44, metalness: 0.12 }),
+        MAT.darkIC, MAT.darkIC, MAT.darkIC
+      ]
     );
-    pcb.position.set(cx, y0 + 4.4, cz);
-    group.add(pcb);
+    body.position.set(cx, y0 + 2.4 + bodyH / 2, cz);
+    group.add(body);
 
-    for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.0, 1.4), MAT.darkIC);
-      m.position.set(cx - 5.2 + i * 3.5, y0 + 5.6, cz);
-      group.add(m);
-    }
+    // 20 DIP legs + shoulders straddling rows e (pins 1–10) and f (pins 20–11)
+    const legGeo = new THREE.BoxGeometry(0.62, 3.4, 0.52);
+    const shoulderGeo = new THREE.BoxGeometry(0.92, 0.65, 1.15);
+    for (let i = 0; i < 10; i++) {
+      const x = p1.x + i * PITCH;
+      const legB = new THREE.Mesh(legGeo, MAT.silverMetal);
+      legB.position.set(x, y0 + 1.7, p1.z);
+      group.add(legB);
+      const shB = new THREE.Mesh(shoulderGeo, MAT.silverMetal);
+      shB.position.set(x, y0 + 3.2, p1.z - 0.45);
+      group.add(shB);
 
-    for (let i = 0; i < 6; i++) {
-      ['d', 'g'].forEach((r) => {
-        const pt = bb.getHoleLocal(r, startCol + i);
-        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 4.6, 0.64), MAT.goldPin);
-        pin.position.set(pt.x, y0 + 2.3, pt.z);
-        group.add(pin);
-      });
+      const legT = new THREE.Mesh(legGeo, MAT.silverMetal);
+      legT.position.set(x, y0 + 1.7, p20.z);
+      group.add(legT);
+      const shT = new THREE.Mesh(shoulderGeo, MAT.silverMetal);
+      shT.position.set(x, y0 + 3.2, p20.z + 0.45);
+      group.add(shT);
     }
 
     tagModule(group, moduleId);
-    return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz) };
+    return { group, anchor: bb.localToWorldVec(cx, y0 + 11, cz) };
   }
 
   function buildContrastPot10k(bb, startCol, moduleId) {
@@ -1518,17 +1579,17 @@
     }
     register('FC51_ARRAY', fcGroup, 7, 'Board 2', new THREE.Vector3(-174.0, 18, -93));
 
-    // --- Step 8: Board 1 LEDs, Buttons, RC522 Kiosk, BSS138 Shifter, 1k/2.2k Dividers ---
+    // --- Step 8: Board 1 LEDs, Buttons, RC522 Kiosk, SN74LS245N + 2.2k Pull-Ups, 5× 2.2k/3.3k Dividers ---
     const enrolBtn = buildPushButton(BB1, 6, 8, '#16a34a', 'ENR', 'B1_UI');
     const delBtn = buildPushButton(BB1, 10, 12, '#dc2626', 'DEL', 'B1_UI');
-    register('B1_UI', enrolBtn.group, 8, 'Board 1', BB1.localToWorldVec(global.BREADBOARD.colToX(59), 22, 0));
+    register('B1_UI', enrolBtn.group, 8, 'Board 1', BB1.localToWorldVec(global.BREADBOARD.colToX(60), 22, 0));
     register('B1_UI', delBtn.group, 8, 'Board 1', null);
 
     const ledsWrap = makeBBAttachedGroup(BB1, 'B1_LEDs');
     [
-      { col: 57, color: 0x22c55e },
-      { col: 59, color: 0xef4444 },
-      { col: 61, color: 0xeab308 }
+      { col: 58, color: 0x22c55e },
+      { col: 60, color: 0xef4444 },
+      { col: 62, color: 0xeab308 }
     ].forEach((l) => {
       ledsWrap.add(buildResistor(BB1.getHoleLocal('f', l.col), BB1.getHoleLocal('e', l.col), ['orange', 'orange', 'brown', 'gold'], 'B1_UI'));
       ledsWrap.add(buildLED(BB1.getHoleLocal('c', l.col), BB1.getRailLocal('bot-', l.col), l.color, 'B1_UI'));
@@ -1538,16 +1599,67 @@
     const rc522 = buildRC522InKiosk(0.0, 56.0, 66.3, registry.pins, 'RC522');
     register('RC522', rc522.group, 8, 'Board 1', rc522.anchor);
 
-    const bss = buildBSS138Shifter(BB1, 38, 'BSS138');
-    register('BSS138', bss.group, 8, 'Board 1', bss.anchor);
+    const ls245 = buildSN74LS245N(BB1, 37, 'LS245');
+    register('LS245', ls245.group, 8, 'Board 1', ls245.anchor);
 
-    // 5× Voltage Dividers: 1 kΩ (brown-black-red-gold) / 2.2 kΩ (red-red-red-gold)!!
-    const divWrap = makeBBAttachedGroup(BB1, 'Dividers_1k_2k2');
-    [46, 48, 50, 52, 54].forEach((c) => {
-      divWrap.add(buildResistor(BB1.getHoleLocal('f', c), BB1.getHoleLocal('e', c), ['brown', 'black', 'red', 'gold'], 'DIVIDERS', 3.4));
-      divWrap.add(buildResistor(BB1.getHoleLocal('b', c), BB1.getRailLocal('bot-', c), ['red', 'red', 'red', 'gold'], 'DIVIDERS', 3.4));
+    // SN74LS245N local passives: 100 nF ceramic right at pin 20 (VCC) + 2× 2.2 kΩ pull-ups on B1/B2
+    const lsPassives = makeBBAttachedGroup(BB1, 'LS245_Passives');
+    const lsCap = buildCeramicCap(BB1.getHoleLocal('g', 37), BB1.getHoleLocal('g', 38), true, 'LS245');
+    setCustomTooltip(
+      lsCap,
+      '100 nF Ceramic Decoupling Cap · SN74LS245N Pin 20',
+      'Right at pin 20 (VCC +5 V) to GND (adjacent grounded pin 19 /OE strip) — suppresses LS-TTL switching current spikes.',
+      { hoverWireId: 'B1-LS245-VCC' }
+    );
+    lsPassives.add(lsCap);
+
+    const puB1 = buildResistor(BB1.getHoleLocal('i', 39), BB1.getRailLocal('top+', 39), ['red', 'red', 'red', 'gold'], 'LS245', 4.2);
+    setCustomTooltip(
+      puB1,
+      '2.2 kΩ Pull-Up (Red-Red-Red) · LS245 B1 (pin 18) → +5 V',
+      'Finishes B1 high ≥ 4.2 V for PIC1 RC7/RX (Schmitt input needs ~4.0 V; LS245 VOH alone is only 2.4–3.4 V).',
+      { hoverWireId: 'B1-R307-TXD' }
+    );
+    lsPassives.add(puB1);
+
+    const puB2 = buildResistor(BB1.getHoleLocal('i', 40), BB1.getRailLocal('top+', 40), ['red', 'red', 'red', 'gold'], 'LS245', 6.0);
+    setCustomTooltip(
+      puB2,
+      '2.2 kΩ Pull-Up (Red-Red-Red) · LS245 B2 (pin 17) → +5 V',
+      'Finishes B2 high ≥ 4.2 V for PIC1 RC4/SDI (Schmitt input needs ~4.0 V; LS245 VOH alone is only 2.4–3.4 V; SPI 312 kHz Fosc/64).',
+      { hoverWireId: 'B1-RC522-MISO' }
+    );
+    lsPassives.add(puB2);
+    register('LS245', lsPassives, 8, 'Board 1', null);
+
+    // 5× Voltage Dividers: 2.2 kΩ top (red-red-red-gold) / 3.3 kΩ bottom to GND (orange-orange-red-gold) → 3.0 V
+    const divWrap = makeBBAttachedGroup(BB1, 'Dividers_2k2_3k3');
+    [
+      { col: 48, wireId: 'B1-RC522-SDA',  sig: 'PIC1 RB0 (pin 33) → RC522 SDA (CS)' },
+      { col: 50, wireId: 'B1-RC522-RST',  sig: 'PIC1 RB1 (pin 34) → RC522 RST' },
+      { col: 52, wireId: 'B1-RC522-SCK',  sig: 'PIC1 RC3 (pin 18) → RC522 SCK (312 kHz Fosc/64)' },
+      { col: 54, wireId: 'B1-RC522-MOSI', sig: 'PIC1 RC5 (pin 24) → RC522 MOSI' },
+      { col: 56, wireId: 'B1-R307-RXD',   sig: 'PIC1 RC6/TX (pin 25) → R307 pin 4 RXD' }
+    ].forEach((d) => {
+      const rTop = buildResistor(BB1.getHoleLocal('f', d.col), BB1.getHoleLocal('e', d.col), ['red', 'red', 'red', 'gold'], 'DIVIDERS', 3.4);
+      setCustomTooltip(
+        rTop,
+        `2.2 kΩ Divider Top (Red-Red-Red) · BB1 col ${d.col}`,
+        `${d.sig} — 2.2 kΩ / 3.3 kΩ divider steps 5 V down to 3.0 V (LS245 cannot shift down).`,
+        { hoverWireId: d.wireId }
+      );
+      divWrap.add(rTop);
+
+      const rBot = buildResistor(BB1.getHoleLocal('b', d.col), BB1.getRailLocal('bot-', d.col), ['orange', 'orange', 'red', 'gold'], 'DIVIDERS', 3.4);
+      setCustomTooltip(
+        rBot,
+        `3.3 kΩ Divider Bottom to GND (Orange-Orange-Red) · BB1 col ${d.col}`,
+        `${d.sig} — 2.2 kΩ / 3.3 kΩ divider gives 5 × 3.3 / 5.5 = 3.0 V.`,
+        { hoverWireId: d.wireId }
+      );
+      divWrap.add(rBot);
     });
-    register('DIVIDERS', divWrap, 8, 'Board 1', BB1.localToWorldVec(global.BREADBOARD.colToX(50), 18, 0));
+    register('DIVIDERS', divWrap, 8, 'Board 1', BB1.localToWorldVec(global.BREADBOARD.colToX(52), 18, 0));
 
     // --- Step 9: R307 Optical Fingerprint Sensor (in Fingerprint_Tower) ---
     const r307 = buildR307InTower(0.0, 32.5, 106.5, registry.pins, 'R307');

@@ -3,6 +3,10 @@
   const M = ParkingModels;
   const B = BREADBOARD;
 
+  const { ls245Column } = PARKING_DATA;
+  const dividerColumns = [47, 49, 51, 53, 55];
+  const pullUpColumns = [ls245Column + 2, ls245Column + 3];
+  const resistor22 = ["red", "red", "red", "gold"];
   const firstColumn = { BB1: 16, BB2: 14 };
 
   function electronics(parent, layout) {
@@ -130,11 +134,19 @@
       });
     }
     if (has("AMS1117")) add("AMS1117", M.buildAMS1117(BB1, 2, "AMS1117"));
-    if (has("BSS138")) add("BSS138", M.buildBSS138Shifter(BB1, 38, "BSS138"));
+    if (has("SN74LS245N")) {
+      const chip = "SN74LS245N";
+      add(chip, M.buildSN74LS245N(BB1, ls245Column, chip));
+      attach(BB1, chip,
+        // Pin 19 is grounded, so the neighboring strip gives the bypass cap a short return.
+        M.buildCeramicCap(BB1.getHoleLocal("i", ls245Column), BB1.getHoleLocal("i", ls245Column + 1), true, chip),
+        ...pullUpColumns.map(col => M.buildResistor(
+          BB1.getHoleLocal("i", col), BB1.getRailLocal("top+", col), resistor22, chip)));
+    }
     if (has("DIVIDERS")) {
-      attach(BB1, "DIVIDERS", ...(layout.dividerColumns ?? [46, 48, 50, 52, 54]).flatMap(col => [
-        M.buildResistor(BB1.getHoleLocal("f", col), BB1.getHoleLocal("e", col), ["brown", "black", "red", "gold"], "DIVIDERS"),
-        M.buildResistor(BB1.getHoleLocal("b", col), BB1.getRailLocal("bot-", col), ["red", "red", "red", "gold"], "DIVIDERS")
+      attach(BB1, "DIVIDERS", ...(layout.dividerColumns ?? dividerColumns).flatMap(col => [
+        M.buildResistor(BB1.getHoleLocal("f", col), BB1.getHoleLocal("e", col), resistor22, "DIVIDERS"),
+        M.buildResistor(BB1.getHoleLocal("b", col), BB1.getRailLocal("bot-", col), ["orange", "orange", "red", "gold"], "DIVIDERS")
       ]));
     }
     if (has("B1_UI")) {
@@ -172,5 +184,5 @@
     return { boards, pins, anchors, setLcd: layout.setLcd, getLcd: layout.getLcd };
   }
 
-  window.ParkingHardware = { electronics, firstColumn };
+  window.ParkingHardware = { electronics, firstColumn, dividerColumns, pullUpColumns };
 })();

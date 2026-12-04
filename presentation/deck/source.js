@@ -1,4 +1,4 @@
-// Excerpts from SmartParking-XC8. Line numbers are one-based.
+// Excerpts from esp-main SmartParking-XC8. Line numbers are one-based.
 window.ParkingSource = {
   "idle": {
     "file": "board2/main.c",
@@ -14,9 +14,9 @@ window.ParkingSource = {
   },
   "auth": {
     "file": "board1/main.c",
-    "line": 55,
-    "symbol": "handle_card",
-    "code": "unsigned char id = User_FindByCard(uid), i;\nif (id) {\n    Link_SendAuth(id);\n    blink(1);"
+    "line": 71,
+    "symbol": "handle_finger",
+    "code": "r = fp_identify(&fid);\nif (r == FP_NO_FINGER) return;\nif (r == FP_OK) {\n    id = User_FindByFinger((unsigned char)fid);\n    if (id) { Link_SendAuth(id); blink(1); }\n    else    { Link_SendDenied(DENY_FINGER); blink(0); }   /* in R307 but not in the list */"
   },
   "link": {
     "file": "board1/link_tx.h",
@@ -28,7 +28,7 @@ window.ParkingSource = {
     "file": "board2/main.c",
     "line": 129,
     "symbol": "on_auth",
-    "code": "entry_open();\nLCD_ShowWelcome(id);\nDF_PlayTrack(DF_TRACK_USER(id));\nUser_SetInside(id, 1);\ncarsInTransit++;"
+    "code": "entry_open();\nLCD_ShowWelcome(id);\nDF_PlayTrack(id >= GUEST_ID_BASE ? DF_TRACK_WELCOME : DF_TRACK_USER(id));   /* guests: generic */\nUser_SetInside(id, 1);\ncarsInTransit++;"
   },
   "pass": {
     "file": "board2/main.c",
@@ -68,9 +68,9 @@ window.ParkingSource = {
   },
   "rc522": {
     "file": "board1/rfid.h",
-    "line": 55,
-    "symbol": "RC522_Read",
-    "code": "SPI1_Write((unsigned char)(((addr << 1) & 0x7Eu) | 0x80u));   /* bit7 = 1: read */\nval = SPI1_Read(0);"
+    "line": 166,
+    "symbol": "RFID_Init",
+    "code": "SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV64, _SPI_DATA_SAMPLE_MIDDLE,\n                   _SPI_CLK_IDLE_LOW, _SPI_ACTIVE_2_IDLE);"
   },
   "r307": {
     "file": "board1/fingerprint.h",
@@ -122,15 +122,15 @@ window.ParkingSource = {
   },
   "regulator": {
     "file": "board1/rfid.h",
-    "line": 163,
+    "line": 171,
     "symbol": "RFID_Init",
-    "code": "SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV16, _SPI_DATA_SAMPLE_MIDDLE,\n                   _SPI_CLK_IDLE_LOW, _SPI_ACTIVE_2_IDLE);"
+    "code": "return RC522_Read(VersionReg);"
   },
   "controls": {
-    "file": "board1/main.c",
-    "line": 49,
-    "symbol": "blink",
-    "code": "if (green) LED_GREEN = 1; else LED_RED = 1;\nDelay_ms(300);\nLED_GREEN = 0; LED_RED = 0;"
+    "file": "board2/lcd_display.h",
+    "line": 119,
+    "symbol": "LCD_ShowAdmin",
+    "code": "case ST_ENROL_ANY:     LCD_ShowMessage(\"ADD USER/GUEST\", \"Card or finger\"); break;\ncase ST_DELETE_ANY:    LCD_ShowMessage(\"DELETE\", \"Card or finger\"); break;\ncase ST_UNKNOWN_FINGER:LCD_ShowMessage(\"DELETE USER\", \"Unknown finger\"); break;\ncase ST_CARD_KNOWN:    LCD_ShowMessage(\"ADD GUEST\", \"Card already in\"); break;\ncase ST_GUESTS_FULL:   LCD_ShowMessage(\"ADD GUEST\", \"Guests full (4)\"); break;"
   },
   "power": {
     "file": "board2/servo.h",
@@ -140,7 +140,7 @@ window.ParkingSource = {
   },
   "pic1": {
     "file": "board1/main.c",
-    "line": 114,
+    "line": 116,
     "symbol": "main",
     "code": "EasyPIC_AllDigital();\nOPTION_REG_F7 = 0;                    /* PORTB weak pull-ups on (buttons to GND) */\nTRISB2_bit = 1; TRISB4_bit = 1;\nTRISD0_bit = 0; TRISD1_bit = 0; TRISD2_bit = 0;"
   },

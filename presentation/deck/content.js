@@ -26,9 +26,9 @@
       source: "arrive", lcd: ["ENTRY: scan card", "or fingerprint"], focus: "entry"
     },
     {
-      id: "authenticate", title: "PIC1 recognises the driver", subtitle: "A card UID or enrolled fingerprint returns the same user ID.",
-      phase: "Kiosk / User 01", description: "The RC522 reads a four-byte UID. The R307 can instead return a template slot. PIC1 looks up the result in its internal EEPROM.",
-      detail: "This run uses a card for entry and a fingerprint for exit. A matching record yields ID 01.",
+      id: "authenticate", title: "PIC1 recognises the driver", subtitle: "An enrolled finger identifies User 01 at both gates.",
+      phase: "Kiosk / User 01", description: "The R307 searches its fingerprint templates. PIC1 verifies the returned slot is an enrolled fingerprint ID (1–8). The RC522 maps a stored card UID to a guest ID (9–12).",
+      detail: "This run uses fingerprint ID 01. Each guest taps their own card for entry and exit.",
       source: "auth", lcd: ["ENTRY: scan card", "or fingerprint"], focus: "kiosk"
     },
     {
@@ -39,7 +39,7 @@
     },
     {
       id: "welcome", title: "Welcome, User 01", subtitle: "PIC2 admits the car, raises the arm and requests track 0011.",
-      phase: "Entry / Authorised", description: "With five admission places available, PIC2 opens the entry arm, shows the stored name and requests track 10 + ID.",
+      phase: "Entry / Authorised", description: "PIC2 opens the arm and shows the enrolled user’s name. Fingerprint IDs 1–8 get personal tracks 0011–0018. Guest 1–4 hear the generic welcome, 0001.",
       detail: "PIC2 logs ‘I’ and reserves one place while the car is in transit. Physical occupancy stays at three.",
       source: "welcome", lcd: ["WELCOME!", "User 01"], track: ["0011", "User 01 greeting"], focus: "welcome"
     },
@@ -82,13 +82,13 @@
   ].map(slide => ({ ...slide, kind: "journey", chapter: "journey", caption: "Garage / Drag to orbit · Scroll to zoom" }));
 
   const modules = [
-    ["rc522", "RC522 RFID reader", "PCB antenna → UID → PIC1", "Reads a 13.56 MHz card at the median kiosk. PIC1 uses the four-byte UID to find a stored user.",
-      ["3.3 V rail", "SPI · 1.25 MHz"], "rc522", "Divider and BSS138 wiring follow the proposed brief. IRQ is unused."],
-    ["r307", "R307 fingerprint reader", "Optical image → template slot → PIC1", "The R307 captures the image and searches its library. PIC1 maps the returned slot to a user ID.",
-      ["5 V supply", "UART · 57,600 baud"], "r307", "Confirm the six-wire harness and proposed level shifter. Touch and touch supply are unused."],
+    ["rc522", "RC522 RFID reader", "PCB antenna → UID → PIC1", "Reads a 13.56 MHz guest card and looks up its UID in IDs 9–12. Four PIC outputs use 2.2 kΩ / 3.3 kΩ dividers. MISO returns through LS245 A2 (3) → B2 (17) with a 2.2 kΩ pull-up to 5 V.",
+      ["3.3 V rail", "SPI · 312 kHz (Fosc/64)"], "rc522", "", "IRQ is open. For bring-up, check 2.9–3.1 V at each divider node with the PIC output high."],
+    ["r307", "R307 fingerprint reader", "Optical image → template slot → PIC1", "Template slots 1–8 match fingerprint user IDs. TXD (3) returns through LS245 A1 (2) → B1 (18) with a 2.2 kΩ pull-up. PIC TX reaches RXD (4) through a 2.2 kΩ / 3.3 kΩ divider.",
+      ["Pin 1: 5 V", "UART · 57,600 baud"], "r307", "", "Pin 2 is GND. Leave TOUCH (5) open. Pin 6 takes 3.3 V for touch detection only. B1/RC7 should read ≥ 4.2 V at idle."],
     ["lcd", "16×2 LCD + contrast pot", "Six PIC2 outputs drive the display in 4-bit mode", "The HD44780-compatible display holds two 16-character lines. The 10 kΩ pot sets V0 and the 220 Ω resistor feeds the backlight.",
       ["5 V", "HD44780 · 4-bit"], "lcd", "", "D0–D3 are unused. RW is tied to GND."],
-    ["audio", "DFPlayer Mini + speaker", "PIC2 TX queues the requested voice track", "The 4–8 Ω speaker connects across SPK_1 and SPK_2. PIC2’s RC6/TX reaches DFPlayer RX through 1 kΩ.",
+    ["audio", "DFPlayer Mini + speaker", "PIC2 TX queues the requested voice track", "PIC2 sends 0011–0018 for named fingerprint users and 0001 for guests. The 4–8 Ω speaker connects across SPK_1 and SPK_2. PIC2 RC6/TX reaches DFPlayer RX through 1 kΩ.",
       ["5 V", "UART · 9600 baud"], "audio", "Speaker model and clip files are illustrative.", "Command 0x03 selects a file by card order. Verify tracks 100 and 101 on the actual card."],
     ["eeprom", "AT24C256 log memory", "PIC2 writes timestamped events over I²C", "Each event takes eight bytes. The 32 KiB circular log holds 4,096 records. PIC2’s internal EEPROM keeps the write index.",
       ["5 V", "I²C · 100 kHz · 0x50"], "eeprom", "The model shows a four-pin breakout. The installed module is unconfirmed.", "A0–A2 and WP are grounded. SDA and SCL each have a 4.7 kΩ pull-up."],
@@ -98,11 +98,11 @@
       ["5 V", "Active-low digital in"], "slots", "Confirm OUT polarity and trim each module’s range on the physical build."],
     ["servos", "SG90 ×2", "Independent barrier pulses from the Timer1 interrupt", "PIC2 drives entry on RC2 and exit on RC1. The servo rail has its own 5 V supply and shares ground with PIC2.",
       ["20 ms frame", "1.443 / 2.000 ms"], "servos", "Pulse widths are firmware defaults. Calibrate both arm endpoints."],
-    ["shifter", "BSS138 level shifter", "Two return signals cross from 3.3 V to 5 V", "Channel 1 raises RC522 MISO for PIC1 RC4. Channel 2 raises R307 TXD for PIC1 RC7. Separate resistor dividers handle the five outbound lines.",
-      ["LV 3.3 V / HV 5 V", "Channels 1 and 2"], "shifter", "The BSS138 circuit is proposed. Confirm the hardware choice and check both edges on the bench."],
-    ["regulator", "AMS1117-3.3 regulator", "5 V logic rail → 3.3 V for RFID and LV reference", "The regulator feeds the RC522 and the level shifter’s low-voltage rail. Both voltage domains share ground.",
-      ["5 V in", "3.3 V out"], "regulator", "Regulator breakout and header order are unconfirmed. Verify its silkscreen."],
-    ["controls", "LEDs + push-buttons", "Board 1 enrols and deletes. Board 2 browses the log.", "PIC1 drives green, red and amber LEDs through 330 Ω paths. ENROL, DELETE and LOG pull their respective inputs low.",
+    ["shifter", "SN74LS245N level shifter", "Two 3.3 V return signals drive 5 V PIC inputs", "RC7 and RC4 are Schmitt inputs that need about 4.0 V high. The LS245 accepts 3.3 V, and each used B output needs a 2.2 kΩ pull-up because the chip alone outputs 2.4–3.4 V high.",
+      ["5 V only", "A → B · 20-pin DIP"], "shifter", "Check levels on the bench before plugging in the modules.", "Show power reveals VCC (20) and DIR (1) at 5 V, and GND (10), /OE (19) and A3–A8 (4–9) at GND. Fit 100 nF at VCC and leave B3–B8 open. Five dividers lower PIC outputs to 3.0 V because the LS245 uses a 5 V supply."],
+    ["regulator", "AMS1117-3.3 regulator", "5 V in. 3.3 V to RC522 and R307 pin 6.", "The RC522 runs entirely from 3.3 V. The R307’s pin 6 supplies touch detection only. Its main supply on pin 1 is 5 V. The rails share ground.",
+      ["5 V in", "3.3 V out"], "regulator", "Verify VIN, GND and VOUT on the installed module.", "With the PIC and modules out, the AMS1117 output should measure 3.2–3.4 V."],
+    ["controls", "LEDs + push-buttons", "Board 1 manages credentials. Board 2 browses the log.", "Press ENROL or DELETE, then tap a guest card or present a fingerprint. The LCD prompts Card or finger. Hold both buttons for 3 s to clear all credentials and fingerprint templates.",
       ["5 V logic", "Active-low buttons"], "controls", "Switch package and breadboard placement are illustrative."],
     ["power", "Logic + servo supplies", "Two 5 V rails with a common return", "The logic rail feeds both PICs. A separate supply powers the SG90 pair with 470–1000 µF of bulk capacitance.",
       ["Logic ≥2 A", "Servos ≥1 A"], "power", "Supply ratings, modules and breadboards follow the proposed build. Grounds are tied together."],

@@ -476,65 +476,54 @@
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz + 18) };
   }
 
-  function buildBSS138Shifter(bb, startCol, moduleId) {
+  function buildSN74LS245N(bb, startCol, moduleId) {
     const group = makeBBAttachedGroup(bb, moduleId);
-    const pL1 = bb.getHoleLocal('d', startCol);
-    const pL6 = bb.getHoleLocal('d', startCol + 5);
-    const pH1 = bb.getHoleLocal('g', startCol);
-    const cx = (pL1.x + pL6.x) / 2;
-    const cz = (pL1.z + pH1.z) / 2;
+    const first = bb.getHoleLocal('e', startCol);
+    const opposite = bb.getHoleLocal('f', startCol);
+    const cx = first.x + 4.5 * PITCH;
+    const cz = (first.z + opposite.z) / 2;
     const y0 = bb.topY;
-
-    const tex = makeCanvasTex(320, 256, (ctx, W, H) => {
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = '#60a5fa';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(4, 4, W - 8, H - 8);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 24px monospace';
+    const tex = makeCanvasTex(768, 188, (ctx, width, height) => {
+      ctx.fillStyle = '#1b1d22';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#080910';
+      ctx.beginPath();
+      ctx.arc(0, height / 2, 24, -Math.PI / 2, Math.PI / 2);
+      ctx.fill();
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = 'bold 39px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('BSS138 4-CH', W / 2, H / 2 - 12);
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 18px monospace';
-      ctx.fillText('HV 5V ↔ LV 3.3V', W / 2, H / 2 + 16);
-
-      const hvLabels = ['HV1', 'HV2', 'HV', 'GND', 'HV3', 'HV4'];
-      const lvLabels = ['LV1', 'LV2', 'LV', 'GND', 'LV3', 'LV4'];
-      ctx.font = 'bold 16px monospace';
-      for (let i = 0; i < 6; i++) {
-        const px = 30 + i * 52;
-        ctx.fillStyle = i === 2 ? '#f87171' : '#e2e8f0';
-        ctx.fillText(hvLabels[i], px, 26);
-        ctx.fillStyle = i === 2 ? '#fb923c' : '#e2e8f0';
-        ctx.fillText(lvLabels[i], px, H - 20);
-      }
+      ctx.fillText('SN74LS245N', width / 2, 108);
+      const rows = [
+        ['20 VCC', '19 /OE', '18 B1', '17 B2', '16 B3', '15 B4', '14 B5', '13 B6', '12 B7', '11 B8'],
+        ['1 DIR', '2 A1', '3 A2', '4 A3', '5 A4', '6 A5', '7 A6', '8 A7', '9 A8', '10 GND']
+      ];
+      ctx.font = 'bold 19px monospace';
+      ctx.fillStyle = '#a5d8f5';
+      rows.forEach((row, index) => row.forEach((label, offset) => {
+        ctx.fillText(label, 41 + offset * 76, index ? height - 18 : 31);
+      }));
+      ctx.beginPath();
+      ctx.arc(23, height - 49, 5, 0, Math.PI * 2);
+      ctx.fill();
     });
-
-    const pcb = new THREE.Mesh(
-      new THREE.BoxGeometry(16.0, 1.6, 14.5),
-      [MAT.pcbDarkBlue, MAT.pcbDarkBlue, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 }), MAT.pcbDarkBlue, MAT.pcbDarkBlue, MAT.pcbDarkBlue]
-    );
-    pcb.position.set(cx, y0 + 4.4, cz);
-    group.add(pcb);
-
-    for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.0, 1.4), MAT.darkIC);
-      m.position.set(cx - 5.2 + i * 3.5, y0 + 5.6, cz);
-      group.add(m);
-    }
-
-    for (let i = 0; i < 6; i++) {
-      ['d', 'g'].forEach((r) => {
-        const pt = bb.getHoleLocal(r, startCol + i);
-        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 4.6, 0.64), MAT.goldPin);
-        pin.position.set(pt.x, y0 + 2.3, pt.z);
+    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(25.4, 3.9, 6.35), [
+      MAT.darkIC, MAT.darkIC, top, MAT.darkIC, MAT.darkIC, MAT.darkIC
+    ]);
+    body.position.set(cx, y0 + 4.45, cz);
+    group.add(body);
+    const leg = new THREE.BoxGeometry(.65, 3.6, .75);
+    for (const row of ['e', 'f']) {
+      for (let offset = 0; offset < 10; offset++) {
+        const point = bb.getHoleLocal(row, startCol + offset);
+        const pin = new THREE.Mesh(leg, MAT.silverMetal);
+        pin.position.set(point.x, y0 + 1.8, point.z);
         group.add(pin);
-      });
+      }
     }
-
     tagModule(group, moduleId);
-    return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz) };
+    return { group, anchor: bb.localToWorldVec(cx, y0 + 7, cz) };
   }
 
   function buildContrastPot10k(bb, startCol, moduleId) {
@@ -1214,7 +1203,7 @@
   global.ParkingModels = {
     buildPIC16F877A, buildResistor, buildCeramicCap, buildCrystal20MHz,
     buildElectrolyticCap, buildICSPHeader, buildPushButton, buildLED,
-    buildAMS1117, buildBSS138Shifter, buildContrastPot10k, buildAT24C256,
+    buildAMS1117, buildSN74LS245N, buildContrastPot10k, buildAT24C256,
     buildDFPlayerMini, buildRC522InKiosk, buildR307InTower, buildLCDInWall,
     buildHCSR04InPortal, buildSG90InPillar, buildFC51InBay, buildSpeaker,
     buildPowerSupply

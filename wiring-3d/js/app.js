@@ -123,9 +123,18 @@
     z: 92,
     rotY: -Math.PI / 2,
     title: 'BOARD 1 · PIC1 AUTH (830-pt)',
-    topRailLabel: '+5V LOGIC / GND',
-    botRailLabel: '+3.3V (AMS1117) / GND',
+    topRailLabelA: '+5V LOGIC / GND (bridged 31↔33)',
+    topRailLabelB: '+5V LOGIC (PSU col 58) / GND',
+    botRailLabelA: '+3.3V AMS1117 / GND',
+    botRailLabelB: '+3.3V (bridged 31↔33) / GND',
     botRailColor: '#ea580c',
+    topEdgeTag: '+5 V LOGIC RAIL  ·  COMMON GND',
+    topEdgeSub: 'Fed by 5V PSU (col 58) · Split bridged 31↔33',
+    topEdgeColor: '#dc2626',
+    botEdgeTag: '+3.3 V (AMS1117)  ·  COMMON GND',
+    botEdgeSub: 'Fed by AMS1117 VOUT (col 4) · Split bridged 31↔33',
+    botEdgeColor: '#ea580c',
+    edgeTextFlip: false,
     plaqueTitle: 'BOARD 1 · PIC1 (AUTH)',
     plaqueSub: 'Front-Left · 830-pt [ASSUMPTION]',
     accent: '#38bdf8'
@@ -137,10 +146,20 @@
     z: 92,
     rotY: -Math.PI / 2,
     title: 'BOARD 2 · PIC2 LOT & GATES (830-pt)',
-    topRailLabel: '+5V LOGIC / GND',
-    botRailLabel: 'SEPARATE SERVO +5V / COMMON GND',
+    topRailLabelA: '+5V LOGIC (PSU col 3) / GND',
+    topRailLabelB: '+5V LOGIC (bridged 31↔33) / GND',
+    botRailLabelA: 'UNUSED (+rail open) / COMMON GND',
+    botRailLabelB: '+5V SERVO ONLY (col 60) / GND',
+    botRailColorA: '#64748b',
     botRailColor: '#9333ea',
     botRailDashed: true,
+    topEdgeTag: '+5 V LOGIC RAIL  ·  COMMON GND',
+    topEdgeSub: 'PIC2, LCD, AT24C256, DFPlayer, 8×FC-51, 2×HC-SR04 · 31↔33 bridge',
+    topEdgeColor: '#dc2626',
+    botEdgeTag: '+5 V SERVO ONLY (cols 33–61)  ·  COMMON GND',
+    botEdgeSub: 'Separate Servo PSU (col 60 + 1000µF) · ONLY SG90 ×2 on +rail',
+    botEdgeColor: '#9333ea',
+    edgeTextFlip: true,
     plaqueTitle: 'BOARD 2 · PIC2 (GATES/LOT)',
     plaqueSub: 'Front-Right under LCD · 830-pt [ASSUMPTION]',
     accent: '#a855f7'
@@ -162,8 +181,8 @@
   const badgeEl = document.getElementById('self-check-badge');
   if (selfCheck.ok) {
     badgeEl.className = 'check-pill ok';
-    badgeEl.textContent = `✓ ${selfCheck.counts.total} wires · 0 PIC conflicts`;
-    badgeEl.title = `Sec4: ${selfCheck.counts.sec4Count} · Sec5: ${selfCheck.counts.sec5Count} · MinSys: ${selfCheck.counts.sec2Count} · Power: ${selfCheck.counts.sec3Count} · Garage STLs: ${garage.partCount}/9`;
+    badgeEl.textContent = `✓ ${selfCheck.counts.total} wires · 0 PIC conflicts · Rails OK`;
+    badgeEl.title = `Sec4: ${selfCheck.counts.sec4Count} · Sec5: ${selfCheck.counts.sec5Count} · MinSys: ${selfCheck.counts.sec2Count} · Power: ${selfCheck.counts.sec3Count} · All used rail halves powered & isolated · Garage STLs: ${garage.partCount}/9`;
   } else {
     badgeEl.className = 'check-pill err';
     badgeEl.textContent = `✗ Self-check: ${selfCheck.errors.length} error(s)`;
@@ -519,8 +538,8 @@
         if (entry.module === state.selectedModuleId) set.add(entry.id);
         else if (state.selectedModuleId === 'PIC1' && (entry.picBoard === 'PIC1' || entry.picBoard === 'BOTH')) set.add(entry.id);
         else if (state.selectedModuleId === 'PIC2' && (entry.picBoard === 'PIC2' || entry.picBoard === 'BOTH')) set.add(entry.id);
-        else if (state.selectedModuleId === 'DIVIDERS' && entry.via && entry.via.includes('2.2')) set.add(entry.id);
-        else if (state.selectedModuleId === 'BSS138' && entry.via && entry.via.includes('BSS138')) set.add(entry.id);
+        else if (state.selectedModuleId === 'DIVIDERS' && entry.via && entry.via.includes('3.3 kΩ')) set.add(entry.id);
+        else if (state.selectedModuleId === 'LS245' && entry.via && entry.via.includes('SN74LS245N')) set.add(entry.id);
       });
     }
     return set;
@@ -627,7 +646,7 @@
   const GROUP_ORDER = [
     { key: 'Power',      label: 'Power Rails & Regulators (Sec 3)', test: (e) => e.section === 'sec3' },
     { key: 'B1-Min',     label: 'Board 1 · PIC1 MinSys & ICSP (Sec 2)', test: (e) => e.section === 'sec2' && e.board === 'Board 1' },
-    { key: 'B1-RC522',   label: 'Board 1 · RC522 RFID & BSS138 (Sec 4)', test: (e) => e.section === 'sec4' && (e.module === 'RC522' || e.module === 'BSS138') },
+    { key: 'B1-RC522',   label: 'Board 1 · RC522 RFID & SN74LS245N (Sec 4)', test: (e) => e.section === 'sec4' && (e.module === 'RC522' || e.module === 'LS245') },
     { key: 'B1-R307',    label: 'Board 1 · R307 Fingerprint (Sec 4)', test: (e) => e.section === 'sec4' && e.module === 'R307' },
     { key: 'B1-UI',      label: 'Board 1 · Buttons & Status LEDs (Sec 4)', test: (e) => e.section === 'sec4' && e.module === 'B1_UI' },
     { key: 'Link',       label: 'Inter-Board UART Link + GND (Sec 4 & 5)', test: (e) => e.section === 'sec4+sec5' },
@@ -753,8 +772,8 @@
       if (e.module === modId) return true;
       if (modId === 'PIC1' && (e.picBoard === 'PIC1' || e.picBoard === 'BOTH')) return true;
       if (modId === 'PIC2' && (e.picBoard === 'PIC2' || e.picBoard === 'BOTH')) return true;
-      if (modId === 'DIVIDERS' && e.via && e.via.includes('2.2')) return true;
-      if (modId === 'BSS138' && e.via && e.via.includes('BSS138')) return true;
+      if (modId === 'DIVIDERS' && e.via && e.via.includes('3.3 kΩ')) return true;
+      if (modId === 'LS245' && e.via && e.via.includes('SN74LS245N')) return true;
       return false;
     });
 
@@ -1300,6 +1319,9 @@
     renderer.setSize(w, h);
   }
   window.addEventListener('resize', onResize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(onResize).observe(viewport);
+  }
 
   renderNetlistPanel();
   refreshSceneVisuals();

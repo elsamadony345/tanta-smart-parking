@@ -1,11 +1,11 @@
 /**
  * Smart Parking — Single Source of Truth Netlist & Module Metadata
- * Generated directly from docs/PROJECT_BRIEF.md (revised 3 Dec 2026:
- *   - 1 kΩ / 2.2 kΩ voltage dividers
+ * Based on esp-main docs/PROJECT_BRIEF.md and SmartParking-XC8/README.md (4 Dec 2026):
+ *   - SN74LS245N with 2.2 kΩ pull-ups and 2.2 kΩ / 3.3 kΩ voltage dividers
  *   - 2 × 830-point breadboards, one per board [ASSUMPTION]
  *   - Physical placement at Front-Left (Board 1) & Front-Right (Board 2) of the 3D-printed garage
  *   - Real cable routes via gate shafts, median spine, outer hall trays, and LCD wall
- *   - Revised Section 8 bring-up order)
+ *   - Revised Board 1 bring-up order
  * and verified against module datasheets in ./datasheets/.
  */
 (function (global) {
@@ -121,13 +121,13 @@
       step: 8,
       briefStep: 8,
       title: 'Step 8 · Board 1 LEDs, Buttons, RC522 & Link',
-      desc: 'Wire Board 1 LEDs (RD0–RD2 + 330 Ω), ENROL (RB2) & DELETE (RB4) buttons, BSS138 shifter (ch1 MISO), 4× 1kΩ/2.2kΩ dividers for RC522, and Inter-Board Link RD7 → RC7 + GND. Verify UID on LCD.'
+      desc: 'Wire Board 1 LEDs (RD0–RD2 + 330 Ω), ENROL (RB2) & DELETE (RB4) buttons, SN74LS245N (A2 → B2 + 2.2 kΩ pull-up for MISO), four 2.2 kΩ / 3.3 kΩ dividers for RC522, and Inter-Board Link RD7 → RC7 + GND. Complete the Board 1 bring-up checks in the guide.'
     },
     {
       step: 9,
       briefStep: 9,
       title: 'Step 9 · R307 Fingerprint Sensor',
-      desc: 'Wire R307 tower via median spine channel: 5 V/GND, RXD via 1kΩ/2.2kΩ divider from RC6/TX, TXD via BSS138 ch2 to RC7/RX. Enrol card + finger via ENROL button; pass: "USER SAVED".'
+      desc: 'Wire R307 tower via median spine channel: 5 V/GND, 3.3 V on pin 6 for touch detection, RXD via a 2.2 kΩ / 3.3 kΩ divider, and TXD via A1 → B1 with a 2.2 kΩ pull-up. Enrol a fingerprint user independently of guest cards.'
     },
     {
       step: 10,
@@ -145,7 +145,7 @@
       step: 12,
       briefStep: 12,
       title: 'Step 12 · Seed Users & Voice Clips',
-      desc: 'Populate users_seed.h (card UIDs) and users_table.h (names ≤10 chars); record & load voice clips (0001 welcome, 0002 denied, 0011–0030 users, 0100 full, 0101 goodbye) onto microSD.'
+      desc: 'Set the names of fingerprint users (IDs 1–8) in users_table.h. Guest cards use IDs 9–12 and can optionally be seeded by UID. Load 0001 for guests, 0011–0018 for fingerprint users, 0002 for denial, 0100 for full and 0101 for goodbye.'
     },
     {
       step: 13,
@@ -246,8 +246,8 @@
       board: 'Board 1',
       step: 2,
       size: '12 × 11 mm breakout module',
-      desc: 'Steps 5 V logic rail down to 3.3 V on Board 1 bottom rail for the RC522 RFID reader and BSS138 LV side.',
-      assumptions: ['ASSUMPTION (Brief Sec 3): AMS1117-3.3 module not yet confirmed in BOM. Standard VIN / GND / VOUT pinout assumed.']
+      desc: 'Steps 5 V logic rail down to 3.3 V on Board 1 bottom rail for the RC522 VCC and the R307 touch supply (pin 6).',
+      assumptions: ['Verify the VIN, GND and VOUT order on the installed regulator breakout.']
     },
     RC522: {
       id: 'RC522',
@@ -272,33 +272,31 @@
       desc: 'Optical fingerprint sensor mounted window-UP in the median Fingerprint_Tower (street side). 6-wire JST lead drops straight through the gate tile into the underside spine channel to BB1. Pin order (Mantech datasheet): 1:5V, 2:GND, 3:TXD, 4:RXD, 5:TOUCH, 6:3.3VT.',
       assumptions: [],
       extraPins: [
-        { pin: '5: TOUCH', target: 'Not connected', note: 'Unused finger-induction wire (Brief Sec 4)' },
-        { pin: '6: 3.3VT', target: 'Not connected', note: 'Unused touch 3.3V wire (Brief Sec 4)' }
+        { pin: '5: TOUCH', target: 'Not connected', note: 'Firmware polls GenImg' }
       ]
     },
-    BSS138: {
-      id: 'BSS138',
-      name: 'BSS138 4-Ch Logic Level Shifter',
-      shortName: 'BSS138 Shifter',
+    SN74LS245N: {
+      id: 'SN74LS245N',
+      name: 'TI SN74LS245N Level Shifter',
+      shortName: 'SN74LS245N',
       board: 'Board 1',
       step: 8,
-      size: '16.0 × 13.5 mm (4-ch bidirectional)',
-      desc: '4-ch MOSFET bidirectional 3.3 V ↔ 5 V shifter on BB1. Shifts 3.3 V outputs from RC522 MISO (ch1) and R307 TXD (ch2) to 5 V for PIC1 Schmitt-trigger inputs RC4 & RC7 (~4 V VIH).',
-      assumptions: ['ASSUMPTION (Brief Sec 9): Level shifter not yet bought (BSS138/2N7000 module or 74HCT buffer). Standard 6+6 pinout (HV1, HV2, HV, GND, HV3, HV4) assumed.'],
+      size: '20-pin, 0.3-inch DIP',
+      desc: 'Raises R307 TXD on A1/B1 and RC522 MISO on A2/B2. Each B output uses a 2.2 kΩ pull-up to 5 V for PIC1 Schmitt inputs RC7 and RC4 (~4.0 V VIH).',
+      assumptions: ['Check the output levels in Board 1 bring-up.'],
       extraPins: [
-        { pin: 'Ch3 (LV3/HV3)', target: 'Not connected (spare)', note: 'Unused shifter channel' },
-        { pin: 'Ch4 (LV4/HV4)', target: 'Not connected (spare)', note: 'Unused shifter channel' }
+        { pin: 'B3–B8 (pins 16–11)', target: 'Not connected', note: 'Unused outputs' }
       ]
     },
     DIVIDERS: {
       id: 'DIVIDERS',
-      name: '5× Voltage Dividers (1 kΩ / 2.2 kΩ)',
-      shortName: '1k/2.2k Dividers',
+      name: '5× Voltage Dividers (2.2 kΩ / 3.3 kΩ)',
+      shortName: '2.2k/3.3k dividers',
       board: 'Board 1',
       step: 8,
-      size: '5× (1 kΩ series + 2.2 kΩ to GND → 3.44 V)',
-      desc: 'Five resistive voltage dividers stepping 5 V PIC1 outputs down to ~3.44 V (Brief Sec 4 & 9): RC522 SDA (RB0), RST (RB1), SCK (RC3), MOSI (RC5), and R307 RXD (RC6/TX).',
-      assumptions: ['Placed on BB1 cols 46, 48, 50, 52, 54 straddling the centre channel (1 kΩ across f→e, 2.2 kΩ from b→GND).']
+      size: '5× (2.2 kΩ from PIC + 3.3 kΩ to GND → 3.0 V)',
+      desc: 'Five dividers lower PIC1 outputs to 3.0 V: RC522 SDA (RB0), RST (RB1), SCK (RC3), MOSI (RC5), and R307 RXD (RC6/TX).',
+      assumptions: ['Illustrated across BB1 cols 47, 49, 51, 53 and 55.']
     },
     B1_UI: {
       id: 'B1_UI',
@@ -422,6 +420,9 @@
   // Endpoint helpers
   const hole = (bb, row, col) => ({ type: 'hole', bb, row, col });
   const rail = (bb, side, col) => ({ type: 'rail', bb, side, col });
+  const ls245Column = 37;
+  const ls245 = (pin, row = pin <= 10 ? 'a' : 'j') =>
+    hole('BB1', row, ls245Column + (pin <= 10 ? pin - 1 : 20 - pin));
   const mpin = (mod, pin) => ({ type: 'pin', mod, pin });
   // Optional 3D world-coordinate cable-route waypoint [x, y, z]
   const wp = (x, y, z) => [x, y, z];
@@ -523,24 +524,24 @@
       id: 'PWR-AMS-VIN', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'VIN (5V)',
       via: '—', picBoard: null, picPinName: 'BB1 +5V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): AMS1117-3.3 regulator powered from Board 1 5 V rail (confirm in BOM).',
-      assumption: true,
+      color: 'red', note: 'AMS1117-3.3 VIN is powered from the Board 1 5 V rail.',
+      assumption: false,
       segments: [[hole('BB1', 'b', 2), rail('BB1', 'top+', 6), 16]]
     },
     {
       id: 'PWR-AMS-GND', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'GND',
       via: '—', picBoard: null, picPinName: 'BB1 GND rail', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION (Sec 3): AMS1117-3.3 ground reference.',
-      assumption: true,
+      color: 'black', note: 'AMS1117-3.3 uses common ground.',
+      assumption: false,
       segments: [[hole('BB1', 'a', 3), rail('BB1', 'bot-', 3), 10]]
     },
     {
       id: 'PWR-AMS-VOUT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'VOUT (3.3V)',
       via: '—', picBoard: null, picPinName: 'BB1 +3.3V rail', picPinNum: null,
-      color: 'orange', note: 'ASSUMPTION (Sec 3): Regulated 3.3 V output driving BB1 bottom rail (RC522 + BSS138 LV).',
-      assumption: true,
+      color: 'orange', note: '3.3 V output feeds RC522 VCC and R307 pin 6 (touch supply only).',
+      assumption: false,
       segments: [[hole('BB1', 'a', 4), rail('BB1', 'bot+', 4), 10]]
     },
     {
@@ -737,7 +738,7 @@
     },
 
     // =========================================================================
-    // SECTION 4 — BOARD 1 NETLIST (PIC1, Authentication) — 19 Board-1 + 2 Inter-Board = 21
+    // SECTION 4 — BOARD 1 NETLIST (PIC1, Authentication)
     // =========================================================================
     {
       id: 'B1-RC522-3V3', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
@@ -758,56 +759,57 @@
     {
       id: 'B1-RC522-SDA', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SDA (SS/CS)',
-      via: '1 kΩ series / 2.2 kΩ to GND', picBoard: 'PIC1', picPinName: 'RB0', picPinNum: 33,
-      color: 'blue', note: 'PIC→RC522, 5 V→3.44 V via 1k/2.2k Divider 1 (BB1 col 46).',
+      shift: { kind: 'divider' }, via: '2.2 kΩ from PIC, 3.3 kΩ from module node to GND', picBoard: 'PIC1', picPinName: 'RB0', picPinNum: 33,
+      color: 'blue', note: 'PIC→RC522, 5 V → 3.0 V via divider 1 (BB1 col 47).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 23), hole('BB1', 'j', 46), 18],
-        [hole('BB1', 'a', 46), mpin('RC522', 'SDA'), 16, ROUTE_KIOSK(-2).slice().reverse()]
+        [hole('BB1', 'j', 23), hole('BB1', 'j', 47), 18],
+        [hole('BB1', 'a', 47), mpin('RC522', 'SDA'), 16, ROUTE_KIOSK(-2).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-RST', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'RST',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RB1', picPinNum: 34,
-      color: 'green', note: 'PIC→RC522 reset, 5 V→3.44 V via 1k/2.2k Divider 2 (BB1 col 48).',
+      shift: { kind: 'divider' }, via: '2.2 kΩ from PIC, 3.3 kΩ from module node to GND', picBoard: 'PIC1', picPinName: 'RB1', picPinNum: 34,
+      color: 'green', note: 'PIC→RC522 reset, 5 V → 3.0 V via divider 2 (BB1 col 49).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 22), hole('BB1', 'j', 48), 21],
-        [hole('BB1', 'a', 48), mpin('RC522', 'RST'), 16, ROUTE_KIOSK(0).slice().reverse()]
+        [hole('BB1', 'j', 22), hole('BB1', 'j', 49), 21],
+        [hole('BB1', 'a', 49), mpin('RC522', 'RST'), 16, ROUTE_KIOSK(0).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-SCK', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SCK',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RC3', picPinNum: 18,
-      color: 'blue', note: 'SPI clock Fosc/16 = 1.25 MHz via 1k/2.2k Divider 3 (BB1 col 50).',
+      shift: { kind: 'divider' }, via: '2.2 kΩ from PIC, 3.3 kΩ from module node to GND', picBoard: 'PIC1', picPinName: 'RC3', picPinNum: 18,
+      color: 'blue', note: 'SPI clock Fosc/64 ≈ 312 kHz via divider 3 (BB1 col 51).',
       assumption: false,
       segments: [
-        [hole('BB1', 'b', 33), hole('BB1', 'j', 50), 24],
-        [hole('BB1', 'a', 50), mpin('RC522', 'SCK'), 16, ROUTE_KIOSK(2).slice().reverse()]
+        [hole('BB1', 'b', 33), hole('BB1', 'j', 51), 24],
+        [hole('BB1', 'a', 51), mpin('RC522', 'SCK'), 16, ROUTE_KIOSK(2).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-MOSI', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'MOSI',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RC5/SDO', picPinNum: 24,
-      color: 'blue', note: 'SPI MOSI 5 V→3.44 V via 1k/2.2k Divider 4 (BB1 col 52).',
+      shift: { kind: 'divider' }, via: '2.2 kΩ from PIC, 3.3 kΩ from module node to GND', picBoard: 'PIC1', picPinName: 'RC5/SDO', picPinNum: 24,
+      color: 'blue', note: 'SPI MOSI 5 V → 3.0 V via divider 4 (BB1 col 53).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 32), hole('BB1', 'j', 52), 18],
-        [hole('BB1', 'a', 52), mpin('RC522', 'MOSI'), 16, ROUTE_KIOSK(4).slice().reverse()]
+        [hole('BB1', 'j', 32), hole('BB1', 'j', 53), 18],
+        [hole('BB1', 'a', 53), mpin('RC522', 'MOSI'), 16, ROUTE_KIOSK(4).slice().reverse()]
       ]
     },
     {
       id: 'B1-RC522-MISO', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'MISO',
-      via: 'BSS138 shifter ch1 (LV=RC522, HV=PIC)', picBoard: 'PIC1', picPinName: 'RC4/SDI', picPinNum: 23,
-      color: 'blue', note: 'Needs a real shifter: RC4 Schmitt input needs ~4 V.',
+      shift: { kind: 'up', input: 'A2 (3)', output: 'B2 (17)' },
+      via: 'SN74LS245N A2 (3) → B2 (17) · 2.2 kΩ pull-up to 5 V', picBoard: 'PIC1', picPinName: 'RC4/SDI', picPinNum: 23,
+      color: 'blue', note: 'RC4 needs ~4.0 V. With MISO high, check B2 ≥ 4.2 V.',
       assumption: false,
       segments: [
-        [mpin('RC522', 'MISO'), hole('BB1', 'a', 38), 16, ROUTE_KIOSK(6)],
-        [hole('BB1', 'j', 38), hole('BB1', 'j', 33), 14]
+        [mpin('RC522', 'MISO'), ls245(3), 16, ROUTE_KIOSK(6)],
+        [ls245(17), hole('BB1', 'j', 33), 14]
       ]
     },
     {
@@ -829,52 +831,50 @@
     {
       id: 'B1-R307-RXD', section: 'sec4', board: 'Board 1', category: 'signal', step: 9,
       module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'RXD (wire 4)',
-      via: '1 kΩ / 2.2 kΩ divider', picBoard: 'PIC1', picPinName: 'RC6/TX', picPinNum: 25,
-      color: 'white', note: '57600 baud UART TX→R307 RX via 1k/2.2k Divider 5 (BB1 col 54).',
+      shift: { kind: 'divider' }, via: '2.2 kΩ from PIC, 3.3 kΩ from module node to GND', picBoard: 'PIC1', picPinName: 'RC6/TX', picPinNum: 25,
+      color: 'white', note: '57600 baud UART TX→R307 RX via divider 5 (BB1 col 55).',
       assumption: false,
       segments: [
-        [hole('BB1', 'j', 31), hole('BB1', 'j', 54), 22],
-        [hole('BB1', 'a', 54), mpin('R307', 'RXD'), 16, ROUTE_R307(2).slice().reverse()]
+        [hole('BB1', 'j', 31), hole('BB1', 'j', 55), 22],
+        [hole('BB1', 'a', 55), mpin('R307', 'RXD'), 16, ROUTE_R307(2).slice().reverse()]
       ]
     },
     {
       id: 'B1-R307-TXD', section: 'sec4', board: 'Board 1', category: 'signal', step: 9,
       module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'TXD (wire 3)',
-      via: 'BSS138 shifter ch2 (LV=R307, HV=PIC)', picBoard: 'PIC1', picPinName: 'RC7/RX', picPinNum: 26,
-      color: 'white', note: '57600 baud R307 TX→PIC RX; RC7 Schmitt input needs ~4 V.',
+      shift: { kind: 'up', input: 'A1 (2)', output: 'B1 (18)' },
+      via: 'SN74LS245N A1 (2) → B1 (18) · 2.2 kΩ pull-up to 5 V', picBoard: 'PIC1', picPinName: 'RC7/RX', picPinNum: 26,
+      color: 'white', note: '57,600 baud. RC7 needs ~4.0 V. At R307 idle, check B1 ≥ 4.2 V.',
       assumption: false,
       segments: [
-        [mpin('R307', 'TXD'), hole('BB1', 'a', 39), 16, ROUTE_R307(4)],
-        [hole('BB1', 'j', 39), hole('BB1', 'j', 30), 16]
+        [mpin('R307', 'TXD'), ls245(2), 16, ROUTE_R307(4)],
+        [ls245(18), hole('BB1', 'j', 30), 16]
       ]
     },
     {
-      id: 'B1-SHIFTER-LV', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'BSS138', moduleLabel: 'BSS138 Shifter', modulePin: 'LV',
+      id: 'B1-R307-3V3T', section: 'sec4', board: 'Board 1', category: 'power', step: 9,
+      module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: '3.3VT (pin 6)',
       via: '—', picBoard: null, picPinName: '3.3 V rail', picPinNum: null,
-      color: 'orange', note: '4-ch BSS138 module low-voltage reference (3.3 V).',
+      color: 'orange', note: 'AMS1117 output supplies touch detection only. R307 main VCC (pin 1) uses 5 V.',
       assumption: false,
-      segments: [[hole('BB1', 'a', 40), rail('BB1', 'bot+', 40), 10]]
+      segments: [[mpin('R307', '3.3VT'), rail('BB1', 'bot+', 43), 16, ROUTE_R307(6)]]
     },
-    {
-      id: 'B1-SHIFTER-HV', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'BSS138', moduleLabel: 'BSS138 Shifter', modulePin: 'HV',
-      via: '—', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: '4-ch BSS138 module high-voltage reference (5 V).',
-      assumption: false,
-      segments: [[hole('BB1', 'j', 40), rail('BB1', 'top+', 40), 10]]
-    },
-    {
-      id: 'B1-SHIFTER-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'BSS138', moduleLabel: 'BSS138 Shifter', modulePin: 'GND (LV & HV)',
-      via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: '4-ch BSS138 module ground on both HV and LV rails.',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'j', 41), rail('BB1', 'top-', 41), 10],
-        [hole('BB1', 'a', 41), rail('BB1', 'bot-', 41), 10]
-      ]
-    },
+    ...[
+      ['VCC', 'VCC (20)', '5 V rail', 'red', '100 nF from VCC to GND beside the DIP.',
+        [[ls245(20), rail('BB1', 'top+', 36), 10]]],
+      ['DIR', 'DIR (1)', '5 V rail', 'red', 'DIR high selects A → B.',
+        [[ls245(1), rail('BB1', 'top+', 35), 10]]],
+      ['GND', 'GND (10)', 'GND', 'black', 'Common ground.',
+        [[ls245(10), rail('BB1', 'bot-', 46), 10]]],
+      ['OE', '/OE (19)', 'GND', 'black', 'Active low, tied to ground to enable the outputs.',
+        [[ls245(19), rail('BB1', 'top-', 38), 10]]],
+      ['UNUSED-A', 'A3–A8 (4–9)', 'GND', 'black', 'Ground unused TTL inputs. Leave B3–B8 (16–11) open.',
+        Array.from({ length: 6 }, (_, i) => [ls245(i + 4), rail('BB1', 'bot-', 39 + i), 10])]
+    ].map(([suffix, modulePin, picPinName, color, note, segments]) => ({
+      id: `B1-SHIFTER-${suffix}`, section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: 'SN74LS245N', moduleLabel: 'SN74LS245N', modulePin,
+      via: '—', picBoard: null, picPinName, picPinNum: null, color, note, assumption: false, segments
+    })),
     {
       id: 'B1-BTN-ENROL', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'B1_UI', moduleLabel: 'ENROL Button', modulePin: 'Switch',
@@ -1317,12 +1317,12 @@
   ];
 
   const EXPECTED_COUNTS = {
-    sec4Total: 21,       // 19 Board-1 + 2 Inter-Board (Link TX + Common GND)
+    sec4Total: 24,       // 22 Board-1 + 2 Inter-Board (Link TX + Common GND)
     sec5Total: 64,       // 62 Board-2 + 2 Inter-Board (Link RX + Common GND)
-    sec4And5Unique: 83,  // 19 + 62 + 2 shared inter-board = 83 unique wires
+    sec4And5Unique: 86,  // 22 + 62 + 2 shared inter-board = 86 unique nets
     sec2MinSys: 20,      // 10 per PIC × 2 boards
     sec3Power: 12,       // Power supply feeds, rail bridges, AMS1117, Servo PSU (2-breadboard plan)
-    totalWires: 115      // 83 + 20 + 12
+    totalWires: 118      // 86 + 20 + 12
   };
 
   function runNetlistSelfCheck(renderedCount) {
@@ -1408,6 +1408,7 @@
 
   global.PARKING_DATA = {
     PIC_PINOUT,
+    ls245Column,
     WIRE_COLORS,
     BUILD_STEPS,
     MODULES,

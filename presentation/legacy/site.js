@@ -11,6 +11,8 @@
   const repoFile = path => encodeURI('https://github.com/elsamadony345/tanta-smart-parking/blob/main/' + path);
   const sources = {
     brief: repoFile('docs/PROJECT_BRIEF.md'),
+    board1Checklist: repoFile('docs/board1-wiring-checklist.md'),
+    bom: repoFile('docs/bom.md'),
     handoff: repoFile('HANDOFF-DETAILS.md'),
     firmware: repoFile('SmartParking-XC8/README.md'),
     player: repoFile('datasheets/10 - DFPlayer Mini/FN-M16P (MP3-TF-16P, YX5200-compatible) - Flyron Datasheet.pdf'),
@@ -67,7 +69,7 @@
   }
 
   const teamRoles = [
-    ['1','Lead / integration'],['2','RFID'],['3','Fingerprint'],['4','Board 1 main'],
+    ['1','Lead / integration · Mohamed'],['2','RFID'],['3','Fingerprint'],['4','Board 1 main'],
     ['5','Board 2 main'],['6','Gates / servos'],['7','Logging'],['8','User records'],
     ['9','Audio'],['10','Model and power']
   ];
@@ -174,13 +176,15 @@
       const x = (minX+maxX)/2, z = (minZ+maxZ)/2;
       const large = part.external || ['pic','display','shifter','eeprom','audio','header','regulator'].includes(part.type);
       const current = part.step === n;
+      const dip = ['pic', 'shifter'].includes(part.type);
       const solder = points.map(p=>`<circle cx="${p.x}" cy="${p.z}" r=".27" fill="#daf3e9"/>`).join('');
       const shortName = part.name.replace(' · PIC16F877A','').replace(' UART series','');
       let shape;
       if (large) {
         const halfX = Math.max(part.external ? 2.5 : .64,(maxX-minX)/2+.5);
         const halfZ = part.external ? .64 : Math.max(.55,(maxZ-minZ)/2+.34);
-        shape = `<rect x="${x-halfX}" y="${z-halfZ}" width="${halfX*2}" height="${halfZ*2}" rx=".3" fill="#284c3e" stroke="${green}" stroke-width=".14"/>
+        shape = `<rect x="${x-halfX}" y="${z-halfZ}" width="${halfX*2}" height="${halfZ*2}" rx=".3" fill="${dip ? '#19262a' : '#284c3e'}" stroke="${green}" stroke-width=".14"/>
+          ${dip ? `<path d="M${x-halfX} ${z-.4}a.4 .4 0 0 1 0 .8" fill="none" stroke="${green}" stroke-width=".14"/>` : ''}
           <text x="${part.external ? minX : x}" y="${part.external ? z-1.02 : z+.21}" ${part.external ? '' : 'text-anchor="middle"'} font-size=".74" fill="${white}">${esc(shortName)}</text>`;
       } else {
         shape = `<path d="M${minX} ${minZ}L${maxX} ${maxZ}" stroke="#456c5c" stroke-width=".29"/>
@@ -225,7 +229,7 @@
         <div class="title-copy"><p>At the gate, drivers need to know whether they can enter and whether a space is free.</p>
         <p>Two PIC16F877A boards check a card or finger at one shared kiosk, operate the barriers and log each trip.</p></div>
       </div>${lotDiagram()}</div>
-      <div class="title-facts"><div><b>Integration</b><span>Team lead</span></div><div><b>11</b><span>Team members</span></div><div><b>1:64</b><span>Printed model scale</span></div></div>
+      <div class="title-facts"><div><b>Mohamed</b><span>Team lead</span></div><div><b>11</b><span>Team members</span></div><div><b>1:64</b><span>Printed model scale</span></div></div>
     </section>` +
     slide('team','Tanta University','Project roles',`<div class="slide-columns">
       <div>${table(['Role','Original assignment'],teamRoles.slice(0,5))}</div>
@@ -233,17 +237,17 @@
       <p style="margin-top:.65em">The 11-person plan uses Integrators A/B/C and M1–M8. The original 29 November deadline passed. A replacement demo date is open.</p>`)+
     slide('system','System','Two boards, one kiosk',`<div class="slide-columns">
       <figure class="diagram-frame">${systemDiagram()}<figcaption>One-way PIC1 → PIC2 link with a common ground.</figcaption></figure>
-      <div class="panel"><h2>PIC1 sends the user ID</h2><p>RC522 or R307 recognises the user. The ENROL and DELETE buttons stay on PIC1.</p>
+      <div class="panel"><h2>PIC1 sends the user ID</h2><p>R307 recognises fingerprint users (IDs 1–8). RC522 reads guest cards (IDs 9–12). Each credential has its own ID.</p>
       <h2 style="margin-top:.7em">PIC2 checks the lane</h2><p>The two HC-SR04s locate the car. Eight FC-51 sensors report the free count. LCD, voice and logging are on PIC2.</p></div></div>`)+
     slide('decisions','System','Four team decisions',`<div class="slide-columns"><div class="decisions">
       <div class="decision"><b>A</b><p><strong>PIC2 chooses the lane.</strong> PIC1 only identifies the user.</p></div>
       <div class="decision"><b>B</b><p><strong>Ultrasonic at the gates.</strong> HC-SR04s detect cars in both lanes. FC-51s monitor the parking spaces.</p></div>
       <div class="decision"><b>C</b><p><strong>PIC1 keeps credentials.</strong> PIC2 keeps names, voice, inside/outside state, free spots and the log.</p></div>
-      <div class="decision"><b>D</b><p><strong>Seed team cards.</strong> Register additional users with ENROL and follow the PIC2 LCD prompts.</p></div>
+      <div class="decision"><b>D</b><p><strong>Enrol a card or a finger.</strong> Guests share welcome track 0001. Named fingerprint users have their own greetings 0011–0018.</p></div>
       </div>${lotDiagram()}</div>`)+
     slide('user-flow','System','What drivers see',`<div class="panel-grid">
       <div class="panel"><h2>Waiting to scan</h2>${lcdScreen('ENTRY: scan card','or fingerprint')}</div>
-      <div class="panel"><h2>Entry or exit</h2>${lcdScreen('WELCOME!','[user name]')}<p>Exit uses “GOODBYE!” with the same name line.</p></div>
+      <div class="panel"><h2>Entry or exit</h2>${lcdScreen('WELCOME!','[user name]')}<p>The name line shows the fingerprint user’s name or Guest 1–4. Exit uses “GOODBYE!”.</p></div>
       <div class="panel"><h2>Denied card</h2>${lcdScreen('ACCESS DENIED','UID A3 1F 5C 9D')}</div>
       <div class="panel"><h2>Entry when full</h2>${lcdScreen('PARKING FULL!','NO FREE SPACES')}</div>
       </div><p style="margin-top:.6em">Firmware screens from the handoff. The UID is its worked example.</p>`)+
@@ -254,12 +258,12 @@
       <div class="panel"><h2>Available spots</h2><p>FC-51 free count minus admitted cars still in transit. A car parking consumes a transit reservation.</p></div>
       </div>`)+
     slide('hardware','Hardware','What goes on each board?',`<div class="panel-grid">
-      <div class="panel"><h2>Board 1 · Authentication</h2><p>RC522 RFID, R307 fingerprint sensor, BSS138 level shifter and dividers, ENROL and DELETE, three status LEDs.</p></div>
+      <div class="panel"><h2>Board 1 · Authentication</h2><p>RC522 RFID, R307 fingerprint sensor, SN74LS245N with 2.2 kΩ pull-ups and five 2.2 kΩ / 3.3 kΩ dividers, ENROL and DELETE, three status LEDs.</p></div>
       <div class="panel"><h2>Board 2 · Gates and lot</h2><p>8 × FC-51, 2 × HC-SR04, 2 × SG90, 16×2 LCD, DFPlayer Mini, AT24C256, software clock and log button.</p></div>
       </div><div class="test-box" style="margin-top:.75em"><p><strong>On both:</strong> PIC16F877A DIP-40 at 20 MHz, two supply pairs, decoupling, MCLR pull-up and K150 ICSP header.</p></div>`)+
     slide('power-link','Hardware','Power and the four-byte link',`<div class="slide-columns">
       <div class="panel"><h2>Assumption – confirm</h2><p>Regulated 5 V ≥2 A logic feed. Separate 5 V ≥1 A for the servos and 470–1000 µF on that rail. All grounds common.</p>
-      <p>RC522 only at 3.3 V. Proposed AMS1117-3.3 module needs confirmation.</p></div>
+      <p>The AMS1117 feeds RC522 VCC and R307 pin 6 (touch supply). R307 pin 1 and the SN74LS245N use 5 V.</p></div>
       <div><h2>PIC1 → PIC2 · 9600 baud</h2>${topFrame()}<p style="margin-top:.55em">A auth · D denied · S prompt · N saved · X deleted · E error · H hello.</p></div></div>
       <div class="panel" style="margin-top:.75em">${legend()}</div>`)+
     slide('uid-link','Hardware','One denied card, five frames',`<div class="slide-columns">
@@ -284,8 +288,8 @@
       ['Log and power cycle','RB4 scrolls log. Enrolled users still authenticate.']
     ])+`<p style="margin-top:.65em"><a href="guide.html#acceptance">Full test matrix ↗</a></p>`)+
     slide('open-items','Acceptance','Confirm before the demo',`<div class="panel-grid">
-      <div class="panel"><h2>Firmware and UID</h2><p>Firmware is written. Host tests passed 10/10 and 22/22. XC8 builds and hardware runs remain open.</p></div>
-      <div class="panel"><h2>Power and level shifting</h2><p>Confirm the regulator, both 5 V supplies and the BSS138 or equivalent shifter. Verify the raised signals at PIC1.</p></div>
+      <div class="panel"><h2>Firmware and UID</h2><p>Firmware is written. Host tests passed 24/24 and 26/26. XC8 builds and hardware runs remain open.</p></div>
+      <div class="panel"><h2>Power and level shifting</h2><p>Check the 5 V and 3.3 V rails, the LS245 output highs and the 3.0 V divider nodes before connecting the modules.</p></div>
       <div class="panel"><h2>Audio</h2><p>Current command 0x03 follows copy order. The proposed 0x12 /MP3/ fix is open. Verify tracks 100 and 101.</p></div>
       <div class="panel"><h2>Lane and user state</h2><p>Firmware already serves the longest-waiting lane. Verify that and user persistence on real hardware.</p></div></div>`)+
     slide('closing','Demo','Show one complete trip',`<div class="slide-columns">
@@ -431,6 +435,7 @@
     const rows = items.map(part=>{
       const points = Object.values(part.pins);
       const locations = part.type === 'pic' ? 'E6–E25 for pins 1–20. F25–F6 for pins 21–40.' :
+        part.type === 'shifter' ? 'E53–E62 for pins 1–10. F62–F53 for pins 11–20.' :
         part.external ? points.map(p=>p.label).join(' · ') : points.map(p=>`${p.label}: ${p.hole}`).join(' · ');
       return [`${esc(part.name)}<span class="coord">${part.external ? 'Off-board' : boards[part.board].title}</span>`,
         esc(locations),esc(part.note || (part.external ? 'Connect using the labelled module pins.' : 'Fit these leads on separate terminal strips as listed.'))];
@@ -457,26 +462,26 @@
     3:'Disconnect USB and the ICSP cable before seating the chip in the ZIF socket. For separate ICSP use, match VPP, VDD, GND, PGD and PGC by signal name and use a single target power source. Optional reset goes from MCLR to GND.',
     5:'Servo power comes from the separate 5 V supply with 470–1000 µF bulk capacitance. Keep fingers and cables clear of moving arms.',
     6:'Boot with both lanes empty. The firmware uses five readings per lane to establish its baseline, and only detects a car if reading + 15 mm is strictly less than that baseline.',
-    8:'Use 3.3 V only at the RC522. Four 1 kΩ / 2.2 kΩ dividers run from PIC to reader. MISO needs the real LV-to-HV shifter on RC4. A three-second ENROL+DELETE hold clears credentials.',
-    9:'R307 VCC is 5 V. RXD uses a 1 kΩ / 2.2 kΩ divider. TXD uses LV2 → HV2 for the PIC’s approximately 4 V high threshold.',
+    8:'RC4 and RC7 require about 4.0 V high. The LS245 accepts 3.3 V, but its 2.4–3.4 V high requires a 2.2 kΩ pull-up on each used output. It runs on 5 V, so use the resistor dividers for the five outbound signals.',
+    9:'Check common ground, DIR at 5 V, /OE at GND and both output pull-ups before troubleshooting. Match the R307 pin numbers on the connector.',
     10:'Speaker leads go across physical pins 6 and 8. DFPlayer TX is left open so PIC2 RC7 stays available to the PIC1 link.',
     11:'Check whether the module has pull-ups. A0–A2 low selects 0x50 and WP low permits writes.',
     13:'Power off during mounting. Recheck the RC522 3.3 V feed and keep logic and servo positives separate.'
   };
 
   const audioTable = () => table(['File prefix','Role'],[
-    ['0001','Generic welcome reference · not used in main.c'],['0002','Denied'],['0011–0030','Personal greetings for IDs 1–20 · 10 + ID'],
+    ['0001','Generic welcome for guest card IDs 9–12'],['0002','Denied'],['0011–0018','Personal greetings for fingerprint IDs 1–8 · 10 + ID'],
     ['0100','Parking full'],['0101','Goodbye']
   ]);
 
-  const programmerCommand = '<p><code>picpro program -p /dev/cu.usbserial-EXAMPLE -t 16F877A -i FILE.hex</code></p>';
+  const programmerCommand = '<p><code>~/picpro-env/bin/picpro program -p /dev/cu.usbserial-110 -t 16F877A -i FILE.hex</code></p>';
 
   function stepDetails(step) {
     if (step.n === 0) return `<h3>Working K150 setup</h3>
       <p>Confirm firmware 3 and protocol P18A in Tanta Burners. The programmer can be detected with an empty socket. <a href="#programming-pics">Open the step 3 flashing walkthrough ↓</a></p>`;
     if (step.n === 1) return `<h3>Record both build reports</h3>
       ${table(['Build','Flash used','RAM used','Warning 1393'],[['Board 1','________','________','Absent required'],['Board 2','________','________','Absent required']])}
-      <p>Recorded host results are 10/10 and 22/22. XC8 totals are unmeasured. The host-reviewed worst path is 7 of 8 stack levels on each PIC, including the PIC2 interrupt. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
+      <p>Recorded host results are 24/24 and 26/26. XC8 totals are unmeasured. The host-reviewed worst path is 7 of 8 stack levels on each PIC, including the PIC2 interrupt. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
     if (step.n === 3) {
       const { title, steps, configWord, fuseSettings, firstFlash } = ParkingProgramming;
       const deckSlide = new URL("../index.html#programming-pics", assets).href;
@@ -503,22 +508,48 @@
     }
     if (step.n === 4) return `<h3>Expected boot screen</h3>${lcdScreen('SMART PARKING','Starting...')}`;
     if (step.n === 6) return `<h3>Expected entry prompt</h3>${lcdScreen('ENTRY: scan card','or fingerprint')}`;
-    if (step.n === 8) return `<h3>Capture a card UID</h3>${lcdScreen('ACCESS DENIED','UID A3 1F 5C 9D')}
-      <p>This is the handoff example. Each frame has a start byte, type, argument and check byte, with <code>check = type ^ arg ^ 0x55</code>.</p>
+    if (step.n === 8) return `<section id="board1-bring-up" aria-labelledby="board1-bring-up-title">
+      <h3 id="board1-bring-up-title">Board 1 bring-up</h3>
+      <p>Run these checks in order. Keep the RC522 and R307 unplugged until their respective steps, and stop at the first failed check. Disconnect power before connecting either reader.</p>
+      ${table(['#','Test','Pass'],[
+        ['1','Power only, PIC and readers out. Measure LS245 VCC (20), GND (10), DIR (1), /OE (19), and AMS1117 VOUT.','VCC and DIR: 5 V (VCC 4.75–5.25 V); GND and /OE: 0 V; AMS1117: 3.2–3.4 V.'],
+        ['2','Temporarily ground A1 (2) and A2 (3). Measure B1 (18) and B2 (17).','Both outputs read 0.2–0.5 V.'],
+        ['3','Temporarily connect A1 to 3.3 V and check B1. Repeat for A2 and B2, then remove the temporary input jumpers.','Each output reads ≥ 4.2 V. Around 3.4 V suggests a missing pull-up.'],
+        ['4','Drive RC3, RC5, RC6, RB0 and RB1 high with test firmware. Alternatively, leave the PIC out and jumper each divider’s PIC-side node to 5 V. Check each module-side node.','RC522 SCK, MOSI, SDA and RST, plus R307 RXD, each read 2.9–3.1 V. Fit and check the fifth divider in step 9 before plugging in the readers.'],
+        ['5','Plug in the R307 first. With it powered and its TXD idle, measure B1 / RC7.','≥ 4.2 V.'],
+        ['6','Plug in the RC522. Run Board 1 firmware with Board 2 connected and read a card in ENROL mode.','A genuine RC522 reports version 0x91 or 0x92. The LCD shows no BOARD 1 ERROR / Card reader, and the ENROL card read works.'],
+        ['7','Enrol a fingerprint.','The sequence completes with USER SAVED and the user’s name, with no BOARD 1 ERROR / Fingerprint.']
+      ], { name: 'Board 1 bring-up measurements' })}
+      <p>Record the voltages you measured in the firmware README’s measurement table. <a href="${sources.firmware}#board-1-measured-levels">Board 1 measured levels ↗</a> · <a href="${sources.board1Checklist}">Board 1 wiring checklist ↗</a> · <a href="${assetURL('sn74ls245.pdf')}">TI SN74LS245N datasheet ↗</a></p>
+      </section>
+      <h3>Capture an optional guest UID</h3>${lcdScreen('ACCESS DENIED','UID A3 1F 5C 9D')}
+      <p>Scan an unregistered card and copy its UID into <code>board1/users_seed.h</code> if you want to preconfigure that guest card. The worked example uses <code>check = type ^ arg ^ 0x55</code>.</p>
       ${table(['Frame bytes (hex)','Payload'],uidFrames)}
-      <p>At PIC1 startup, the LCD can show “BOARD 1 ERROR” / “Fingerprint” because the R307 has yet to be fitted. The RFID test still runs. Confirm header orientation using the module silk. <a href="${sources.rfid}">RC522 pinout ↗</a></p>`;
-    if (step.n === 9) return `<h3>Expected confirmation</h3>${lcdScreen('USER SAVED','[user name]')}
-      ${table(['Action','LCD line 1','LCD line 2'],[
-        ['Press ENROL','ADD USER','Scan card...'],['Tap card','ADD USER','Place finger'],['Lift finger','ADD USER','Remove finger'],
-        ['Present same finger again','ADD USER','Same finger agai'],['Adding a finger to a known card','Known card','New finger...']
+      <p><a href="${sources.rfid}">RC522 pinout ↗</a></p>`;
+    if (step.n === 9) return `<h3>Enrol, delete and clear credentials</h3>${lcdScreen('ADD USER/GUEST','Card or finger')}
+      <p>Each ID has one credential. Named fingerprint users occupy IDs 1–8. Guest cards occupy IDs 9–12.</p>
+      ${table(['Action or result','LCD line 1','LCD line 2'],[
+        ['Press ENROL (yellow LED on)','ADD USER/GUEST','Card or finger'],
+        ['Tap a new card','USER SAVED','Guest 1–4'],
+        ['Tap an enrolled card','ADD GUEST','Card already in'],
+        ['Try to add a fifth guest','ADD GUEST','Guests full (4)'],
+        ['After the first finger capture','ADD USER','Remove finger'],
+        ['After lifting the finger','ADD USER','Same finger agn'],
+        ['Complete fingerprint enrolment','USER SAVED','[user name]'],
+        ['Present an enrolled finger / try to add a ninth user','ADD USER','Finger used / Users full (8)'],
+        ['No scan within ~10–15 s','ADMIN','Timeout'],
+        ['Press DELETE','DELETE','Card or finger'],
+        ['Tap a saved card or present a saved finger','USER DELETED','[user or guest name]'],
+        ['Scan an unknown credential in DELETE','DELETE USER','Unknown card / Unknown finger'],
+        ['Hold ENROL + DELETE together for 3 s','CLEAR ALL','Clearing... → All deleted']
       ])}
-      <p>“Same finger agai” is the actual 16-character truncation. Use the matching harness reference. <a href="${sources.finger}">Hangzhou Grow R307 manual ↗</a></p>`;
+      <p>Deleting a fingerprint also removes its R307 template. Clearing all removes both types of credentials. <a href="#board1-bring-up">Board 1 voltage and reader checks ↑</a> · <a href="${sources.finger}">Hangzhou Grow R307 manual ↗</a></p>`;
     if (step.n === 10 || step.n === 12) return `<h3>microSD tracks</h3>${audioTable()}
       <p>Current play-track-1 frame: <code>7E FF 06 03 00 00 01 FE F7 EF</code>. Command 0x12 with file-number addressing in <code>/MP3/</code> is proposed. Confirm actual speaker pad labels. <a href="${sources.player}">Flyron datasheet ↗</a></p>`;
     if (step.n === 11) return `<h3>Storage and expected log format</h3>${lcdScreen('#12 IN  User 03','d0 14:32:07 F5')}
       ${table(['Memory','Layout'],[
-        ['PIC1 internal EEPROM','20 × 6 B · flag, UID[4], finger ID · record address (ID−1) × 6'],
-        ['PIC2 internal EEPROM','0x00–0x02 log index/wrap · 0x11–0x24 inside flags (0x10 + ID)'],
+        ['PIC1 internal EEPROM','0x00–0x07: fingerprint user flags (R307 slot = ID) · 0x10–0x23: four guest records, each with a flag and UID[4]'],
+        ['PIC2 internal EEPROM','0x00–0x02 log index/wrap · 0x11–0x1C inside flags (0x10 + ID)'],
         ['AT24C256 at 0x50','4096 × 8 B · day, hour, min, sec, event, ID, free spots, 0x5A · wraps to oldest']
       ])}`;
     if (step.n === 13) return `<h3>Printed model and cable paths</h3>
@@ -555,7 +586,7 @@
     $('#toc').innerHTML = tocItems.map(([id,index,title])=>`<a href="#${id}"><span>${index}</span>${esc(title)}</a>`).join('');
     $('#guide').innerHTML = `<section class="guide-intro" aria-labelledby="guide-title">
       <p class="kicker">Tanta University · Embedded Systems</p><h1 id="guide-title">Smart Parking<br>Build guide</h1>
-      <p class="lede">Build and verify two 20 MHz PIC16F877A systems from the bench to the 1:64 model.</p>
+      <p class="lede">Build and verify two 20 MHz PIC16F877A systems from the bench to the 1:64 model. Team lead Mohamed coordinates the 11-person course team.</p>
       <div class="guide-actions"><a href="#step-0">Start at step 0 ↓</a><a href="#pin-maps">PIC pin maps ↓</a><a href="#bom">BOM checklist ↓</a></div></section>
     <section class="guide-section" id="bench">
       <h2>Read the coordinates</h2>
@@ -571,7 +602,7 @@
       <p>The idle screen shows the actual free count and software clock. Example with five places free.</p>
       ${lcdScreen('SMART PARKING','FREE: 05   14:32')}
       ${table(['Scenario','Action','Expected result'],scenario,{name:'Acceptance test matrix'})}</section>
-    <section class="guide-section" id="open-items"><h2>Open items</h2>
+    <section class="guide-section" id="open-items"><h2>Open items for Mohamed</h2>
       <div class="reference-list">${issues.map(([title,description])=>`<div class="panel"><strong>${esc(title)}</strong><p>${esc(description)}</p></div>`).join('')}</div>
       <h3>Original November plan</h3>
       <p>Simulation 17–20, hardware checks 21–23, board integration 23–24, core model demo 25, add-on merge and feature freeze 26–27, rehearsal 28, original deadline 29. The 11-person team plan uses Integrators A/B/C and M1–M8.</p>
@@ -583,7 +614,7 @@
       <h3>PIC2 · BB2</h3>${table(['Pin','Name','Socket','Assignment'],data.assignments('a'),{name:'PIC2 full pin map'})}
     </section>
     <section class="guide-section printed-bom" id="bom"><h2>Printable BOM checklist</h2>
-      <p>Pack the bench supplies, modules and printed parts before starting. Reuse a status LED and resistor for the temporary blink tests.</p>
+      <p>Pack the bench supplies, modules and printed parts before starting. Reuse a status LED and resistor for the temporary blink tests. <a href="${sources.bom}">Project bill of materials ↗</a></p>
       <div class="guide-actions" style="margin-bottom:.7em"><button id="print-bom" type="button">Print BOM only</button><button id="print-guide" type="button">Print full guide</button></div>
       ${table(['Packed','Group','Part or tool','Quantity'],bom.map(([group,part,quantity])=>[
         `<input type="checkbox" aria-label="Packed ${esc(part)}">`,esc(group),esc(part),esc(quantity)

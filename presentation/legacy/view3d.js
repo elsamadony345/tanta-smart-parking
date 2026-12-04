@@ -329,7 +329,7 @@
       const group = new T.Group();
 
       let body;
-      if (part.type === 'pic') {
+      if (['pic','shifter'].includes(part.type)) {
         body = this.box(xMax-xMin+1.1,1.05,zMax-zMin-.38,0x23322d,alpha);
         body.position.set(x,.85,z);
         const notch = this.box(.14,.07,1.02,0xc7e6d4,alpha);
@@ -352,7 +352,7 @@
         for (const p of points) group.add(this.segment(new T.Vector3(p.x,.1,p.z),new T.Vector3(x,.77,z),.065,0x9aa7a2,alpha));
       } else {
         const fill = { display:0x387a82, sonar:0x206894, ir:0x3c8052, servo:0x3973a6, rfid:0x2c668d,
-          finger:0x52615e, audio:0x355152, regulator:0x4b7256, shifter:0x48794c, eeprom:0x48624a };
+          finger:0x52615e, audio:0x355152, regulator:0x4b7256, eeprom:0x48624a };
         body = this.box(Math.max(external ? 3 : 1.12,xMax-xMin+1.02),external ? .88 : .56,
           Math.max(external ? 1.4 : .78,zMax-zMin+.65),fill[part.type] ?? 0x41564d,alpha);
         body.position.set(x,external ? .56 : .46,z);
@@ -361,7 +361,7 @@
       if (!['resistor','cap','crystal','bulk','led'].includes(part.type)) {
         for (const p of points) {
           const pad = this.box(.22,.16,.22,0xb1d5bf,alpha);
-          pad.position.set(p.x,external ? 1.04 : part.type === 'pic' ? .34 : .76,p.z);
+          pad.position.set(p.x,external ? 1.04 : ['pic','shifter'].includes(part.type) ? .34 : .76,p.z);
           group.add(pad);
         }
       }

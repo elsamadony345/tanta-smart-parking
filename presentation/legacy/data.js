@@ -9,7 +9,7 @@
   ];
   const pinLabel = number => `${pinNames[number]} · pin ${number}`;
   const boards = {
-    b1: { title: 'BB1', name: 'PIC1 · Authentication', x: 0, z: 0, aux: 'RC522 3.3 V' },
+    b1: { title: 'BB1', name: 'PIC1 · Authentication', x: 0, z: 0, aux: '3.3 V · RC522 / R307 touch' },
     a: { title: 'BB2', name: 'PIC2 · Gates and lot', x: 0, z: 30, aux: 'Servo 5 V' }
   };
   const colors = {
@@ -78,7 +78,7 @@
     {
       "n": 2,
       "title": "Build the power rails",
-      "goal": "Establish common ground, logic 5 V, servo 5 V and RC522 3.3 V.",
+      "goal": "Establish common ground, logic 5 V, servo 5 V and the Board 1 3.3 V rail.",
       "kit": "Two regulated supplies, 3.3 V regulator and three bulk capacitors.",
       "actions": [
         "Assumption – confirm: use the planned two 830-point boards. Measure the 5 V logic supply (≥2 A) and the separate 5 V servo supply (≥1 A) before connecting them.",
@@ -92,8 +92,8 @@
           "Top rails on BB1 and BB2"
         ],
         [
-          "RC522 3.3 V",
-          "BB1 auxiliary from AMS1117-3.3"
+          "Board 1 3.3 V",
+          "AMS1117-3.3 → RC522 VCC and R307 pin 6 (touch supply)"
         ],
         [
           "Servo 5 V",
@@ -259,68 +259,45 @@
     },
     {
       "n": 8,
-      "title": "Bring up RFID and the board link",
-      "goal": "Verify PIC1 admin I/O and capture a real card UID on PIC2.",
-      "kit": "Three LEDs and 330 Ω resistors, two buttons, RC522, four 1 kΩ / 2.2 kΩ pairs, shifter and UART jumper.",
+      "title": "Wire Board 1 level shifting, RFID and the link",
+      "goal": "Build both signal interfaces and verify the voltages before plugging in the readers.",
+      "kit": "TI SN74LS245N (DIP-20), 100 nF, seven 2.2 kΩ and five 3.3 kΩ resistors for the full Board 1, RC522, two buttons, three LEDs with 330 Ω resistors, and jumpers.",
       "actions": [
-        "Fit the three LEDs and their individual 330 Ω returns. Connect ENROL and DELETE to GND through the switches. Verify released HIGH and pressed LOW. Use a scratch database if you later test the dual-button erase.",
-        "Verify the RC522 power rail measures 3.3 V. Build each divider with 1 kΩ from the PIC, the reader input at the midpoint and 2.2 kΩ from midpoint to GND. Connect MISO through shifter LV1/HV1 and leave IRQ open.",
-        "Connect PIC1 RD7 to PIC2 RC7 with a dedicated GND return. Confirm the link is 9600 baud, 8N1. With PIC2’s LCD working, scan an unregistered card.",
-        "Copy all four bytes from the displayed UID into the correct users_seed.h record."
+        "Wire SN74LS245N pin 20 and DIR (pin 1) to 5 V. Fit 100 nF from pin 20 to GND close to the chip. Ground pin 10, /OE (pin 19) and A3–A8 (pins 4–9). Leave B3–B8 (pins 11–16) open.",
+        "Fit a 2.2 kΩ pull-up from each used B output to 5 V. Route RC522 MISO through A2 (pin 3) → B2 (pin 17) → PIC1 RC4 (pin 23). Leave RC522 IRQ open.",
+        "Build the four RC522 dividers. Use 2.2 kΩ from each PIC output to the reader input and 3.3 kΩ from that input to GND. Step 9 adds the fifth divider for R307 RXD.",
+        "Fit the LEDs with their 330 Ω returns and the two active-low buttons. Connect PIC1 RD7 to PIC2 RC7 (9600 baud, 8N1) and join board grounds.",
+        "Complete voltage checks 1–4 below. Keep the RC522 and R307 unplugged until their checks in step 9."
       ],
       "summary": [
-        [
-          "Admin LEDs",
-          "RD0–RD2 (19, 20, 21) · 330 Ω each"
-        ],
-        [
-          "ENROL / DELETE",
-          "RB2 (35) / RB4 (37)"
-        ],
-        [
-          "RC522 SS / RST / SCK / MOSI",
-          "RB0 (33) / RB1 (34) / RC3 (18) / RC5 (24)"
-        ],
-        [
-          "MISO",
-          "LV1 → HV1 → RC4 (23)"
-        ],
-        [
-          "Link",
-          "PIC1 RD7 (30) → PIC2 RC7 (26) + GND"
-        ]
+        ["Admin I/O", "RD0–RD2 (19–21) with 330 Ω each · RB2 (35) ENROL / RB4 (37) DELETE"],
+        ["RC522 SDA (NSS) / RST / SCK / MOSI", "RB0 (33) / RB1 (34) / RC3 (18) / RC5 (24) via dividers"],
+        ["RC522 MISO", "A2 (3) → B2 (17) with 2.2 kΩ to 5 V → RC4 (23)"],
+        ["Link", "PIC1 RD7 (30) → PIC2 RC7 (26) + common GND"]
       ],
-      "test": "Scan an unknown card on the linked boards.",
-      "pass": "“ACCESS DENIED” then “UID xx xx xx xx” on the second line.",
-      "mistakes": "Powering RC522 at 5 V, wiring MISO straight to RC4 or plugging the link into RC6/TX."
+      "test": "Check the rails, both LS245 outputs and the reader-side divider nodes before connecting the readers.",
+      "pass": "B1 and B2 reach ≥ 4.2 V on a high input. Each divider reads 2.9–3.1 V with its PIC side high.",
+      "mistakes": "Feeding the RC522 5 V, skipping a B output pull-up or plugging the interboard link into RC6/TX."
     },
     {
       "n": 9,
-      "title": "Wire and enrol the R307",
-      "goal": "Bind a card and fingerprint to the same user ID.",
-      "kit": "R307, one 1 kΩ / 2.2 kΩ divider and shifter channel 2.",
+      "title": "Wire the R307 and test both readers",
+      "goal": "Verify the SPI and UART paths, then enrol a guest card and a separate fingerprint user.",
+      "kit": "R307 harness, one 2.2 kΩ / 3.3 kΩ divider, the wired SN74LS245N and a test card.",
       "actions": [
-        "Check the actual R307 harness before power. Connect VCC and GND. Leave Touch and finger-detect 3V3 individually insulated.",
-        "Route RC6/TX through the divider to R307 RXD. Route R307 TXD to LV2 and HV2 to PIC1 RC7/RX. PIC1 hardware UART is 57600 baud.",
-        "Press ENROL, tap a card and follow the LCD prompts to place, remove and replace the same finger. Boot and calibrate a lane before testing a known scan at the gate."
+        "Check the harness pin numbers. Pin 1 takes 5 V, pin 2 goes to GND, and pin 6 takes 3.3 V from the AMS1117 for touch detection only. Leave pin 5 (TOUCH) open.",
+        "Route PIC1 RC6/TX (25) through the fifth divider to R307 RXD (4). Route R307 TXD (3) through A1 (2) → B1 (18), with its 2.2 kΩ pull-up to 5 V, to PIC1 RC7/RX (26). The UART runs at 57,600 baud.",
+        "Verify the fifth divider using check 4 before powering either reader. Connect the R307 first and complete check 5. Then connect the RC522 to the 3.3 V supply and complete checks 6–7.",
+        "Press ENROL and tap a card to save a guest (IDs 9–12). For a fingerprint user (IDs 1–8), press ENROL again, present a finger, lift it, then present the same finger again."
       ],
       "summary": [
-        [
-          "R307 RXD",
-          "PIC1 RC6/TX (25) via 1 kΩ / 2.2 kΩ"
-        ],
-        [
-          "R307 TXD",
-          "LV2 → HV2 → PIC1 RC7/RX (26)"
-        ],
-        [
-          "Power",
-          "5 V / GND · Touch and 3V3 open"
-        ]
+        ["R307 RXD (4)", "RC6/TX (25) → 2.2 kΩ → RXD; 3.3 kΩ from RXD to GND"],
+        ["R307 TXD (3)", "A1 (2) → B1 (18) with 2.2 kΩ to 5 V → RC7/RX (26)"],
+        ["R307 power", "Pin 1: 5 V · pin 2: GND · pin 6: 3.3 V · pin 5 open"]
       ],
-      "test": "Enrol a test card and finger, then authenticate each at a waiting lane.",
-      "pass": "“USER SAVED” appears. Both credentials authenticate the same user and open the gate.",
-      "mistakes": "TX-to-TX wiring, trusting harness colours or confusing R307’s 57600 baud with link 9600."
+      "test": "Enrol a guest card and a fingerprint separately, then authenticate each at a waiting lane.",
+      "pass": "USER SAVED appears with the enrolled name or Guest 1–4. Each credential opens the gate under its own ID.",
+      "mistakes": "Swapping TXD and RXD, powering pin 1 at 3.3 V or treating a fingerprint and card as a single enrolment."
     },
     {
       "n": 10,
@@ -381,30 +358,30 @@
     {
       "n": 12,
       "title": "Prepare the user data and audio",
-      "goal": "Keep the same user ID in the credential, name and voice tables.",
+      "goal": "Match named fingerprint users to their own voices and give guest cards a shared welcome.",
       "kit": "Captured card UIDs, names, clips, firmware sources and microSD.",
       "actions": [
-        "Copy the verified four-byte UIDs into Board 1 users_seed.h in ID order. Use the same order for Board 2 users_table.h. Keep names at or below 10 characters.",
-        "Record per-user clips as 10 + ID for IDs 1–20 (0011–0030). Also prepare denied, full and goodbye clips. 0001 is the generic welcome reference.",
+        "Set the eight names in Board 2 users_table.h in fingerprint enrolment order. The first finger gets ID 1. Leave IDs 9–12 as Guest 1–4. To seed guest cards, optionally copy verified UIDs into Board 1 users_seed.h.",
+        "Record personal clips 0011–0018 (track 10 + ID) for fingerprint users. Prepare 0001 for all guests, plus denial, full and goodbye clips.",
         "Build and flash the updated images, then check a known ID maps to the right person. Validate track numbers according to the resolved SD command."
       ],
       "summary": [
         [
           "PIC1",
-          "users_seed.h · four-byte UIDs"
+          "users_seed.h · optional guest card UIDs"
         ],
         [
           "PIC2",
-          "users_table.h · names ≤10 characters"
+          "users_table.h · names for IDs 1–8, Guest 1–4 for 9–12"
         ],
         [
           "Audio",
-          "User IDs 1–20 → tracks 0011–0030"
+          "Fingerprints 0011–0018 · guests 0001"
         ]
       ],
-      "test": "Scan one known credential and check the LCD name and voice mapping.",
-      "pass": "The card, name and clip correspond to the same ID in the bench records.",
-      "mistakes": "Changing the ID order between boards or assuming 0x03 plays by filename."
+      "test": "Scan a known fingerprint and guest card separately. Check each LCD name and voice track.",
+      "pass": "The fingerprint plays its personal greeting. The guest displays Guest 1–4 and plays 0001.",
+      "mistakes": "Enrolling fingers in an order different from users_table.h or assuming 0x03 plays by filename."
     },
     {
       "n": 13,
@@ -475,7 +452,8 @@
 
   const scenario = [
     ['Boot and idle','Boot with both lanes empty.','SMART PARKING / Starting..., then FREE: 05   14:32 is the format when five spaces are free. Clock example only.'],
-    ['Known entry','Leave a free space and scan for the entry lane.','WELCOME! / name, track 10 + ID, entry arm opens, I log. Available count deducts a car in transit.'],
+    ['Fingerprint entry','Leave a free space and present a known fingerprint at the entry lane.','WELCOME! / name, personal track 0011–0018, entry arm opens, I log. One place is reserved.'],
+    ['Guest entry','Tap a known guest card with a space free.','WELCOME! / Guest 1–4, generic track 0001, entry arm opens, I log.'],
     ['Known exit','Scan at the waiting exit lane.','GOODBYE! / name, track 0101, exit arm opens, O log.'],
     ['Denied card','Tap an unregistered card with a lane occupied.','ACCESS DENIED / Unknown card, then UID xx xx xx xx. Track 0002 and D log.'],
     ['Denied finger','Scan an unenrolled fingerprint.','ACCESS DENIED / Unknown finger. Track 0002 and D log.'],
@@ -483,6 +461,8 @@
     ['Barrier hold','Keep the car under the sensor, then clear the lane.','Arm stays open while a car is seen and closes 1.5 s after detection clears.'],
     ['Two lanes or neither','Queue a car first at one lane, then the other. Also scan with neither lane waiting.','Longest-waiting lane wins. With no lane waiting, the LCD shows the user name / Drive to a gate and neither opens.'],
     ['Log scroll','Press PIC2 RB4 after a set of logged events.','Newest first, each press moves back, then idle after 5 s.'],
+    ['Delete individually','Press DELETE and scan a saved card or finger.','USER DELETED with the matching name. Its credential is denied afterward.'],
+    ['Clear all','With test credentials, hold ENROL + DELETE for 3 s.','CLEAR ALL / All deleted. Fingerprint templates and guest cards are cleared.'],
     ['Power cycle','Power-cycle and scan seeded and live-enrolled credentials.','Saved credentials remain usable. Verify three clean full runs.']
   ];
   const bom = [
@@ -492,9 +472,10 @@
     ['Core', '10 kΩ MCLR resistor · optional reset switch', '2 resistors · up to 2 switches'],
     ['Power', '830-point breadboard · 47–100 µF electrolytic', '2 of each · Assumption – confirm actual count'],
     ['Power', 'Regulated 5 V ≥2 A logic supply (or set LM2596) · separate 5 V ≥1 A servo supply', '1 of each · Assumption – confirm'],
-    ['Power', 'AMS1117-3.3 module · 470–1000 µF servo bulk cap', '1 of each · Assumption – confirm regulator purchase and supply sizing'],
+    ['Power', 'AMS1117-3.3 module · 470–1000 µF servo bulk cap', '1 of each · verify regulator pin labels and supply sizing'],
     ['PIC1', 'RC522 and team cards · R307 with matching connector', '1 reader · team cards · 1 fingerprint module'],
-    ['PIC1', '4-channel BSS138 module · 1 kΩ / 2.2 kΩ divider resistors', '1 module · 5 of each resistor'],
+    ['PIC1', 'TI SN74LS245N DIP-20 · 100 nF ceramic', '1 of each'],
+    ['PIC1', '2.2 kΩ · 3.3 kΩ divider resistors and pull-ups', '7 × 2.2 kΩ (five dividers, two pull-ups) · 5 × 3.3 kΩ'],
     ['PIC1', 'Green, red and yellow LEDs · 330 Ω', '1 of each LED · 3 resistors'],
     ['PIC1', 'ENROL and DELETE momentary buttons', '2'],
     ['PIC2', '16×2 LCD · 10 kΩ contrast pot · 220 Ω', '1 of each'],
@@ -506,11 +487,11 @@
     ['Model', 'Gate units · barrier arms', '2 of each']
   ];
   const issues = [
-    ['XC8 build and hardware acceptance','Both firmware images are written. Recorded host results are PIC1 10/10 and PIC2 22/22. XC8 memory usage, hardware calibration and three clean hardware runs are still open.'],
-    ['Old design files','The garage drawings label the FC-51 inputs RB0–RB7. Use RD0–RD7 from the current brief. The firmware README still says 2 kΩ for divider shunts. Sections 4 and 7 of the revised brief specify 2.2 kΩ.'],
+    ['XC8 build and hardware acceptance','Both firmware images are written. Recorded host results are PIC1 24/24 and PIC2 26/26. XC8 memory usage, hardware calibration and three clean hardware runs are still open.'],
+    ['Old design files','The garage drawings label the FC-51 inputs RB0–RB7. Use RD0–RD7 from the current brief.'],
     ['DFPlayer file addressing','The firmware uses 0x03, which indexes the copy order. The handoff recommends 0x12 with /MP3/0001.mp3-style numeric filenames. This has not been applied. Tracks 0100 and 0101 only work with the current command if those copy positions exist.'],
     ['DFPlayer speaker labels','The Flyron drawing agrees with the brief but its pin table swaps the speaker labels. Connect the speaker across physical pins 6 and 8 and check the actual silk.'],
-    ['Power and level shifting','Supplies, the AMS1117 regulator and actual breadboard count are unconfirmed. Assumption – confirm the BSS138 module choice for RC522 MISO and R307 TX. A 1 kΩ / 2.2 kΩ divider gives about 3.44 V unloaded from 5 V. Verify actual levels on the bench.'],
+    ['Power and level shifting','The LS245 and dividers are designed. Run the Board 1 bring-up checks and record actual measurements.'],
     ['Demo schedule','The original deadline was 29 Nov 2026 and has passed. A replacement demo date has not been set.']
   ];
   const modelParts = [
@@ -749,38 +730,47 @@
   wire(rail('b1','L−'),rail('a','L−'),'black','Dedicated ground return alongside UART');
 
   function divider(board,pin,col,target,color) {
-    part(board,target.part+' '+target.label+' 1 kΩ','resistor',{ 'PIC side':'F'+col, Junction:'E'+col });
-    part(board,target.part+' '+target.label+' 2.2 kΩ','resistor',{ Junction:'B'+col, GND:railNear(board,'L−',col-1) });
-    const feed = { ...point(board,'G'+col), name: `${target.part} ${target.label} 1 kΩ PIC side` };
-    const node = { ...point(board,'C'+col), name: `${target.part} ${target.label} divider midpoint` };
-    wire(pic(board,pin),feed,color,'To 1 kΩ PIC side · 1 kΩ then connects to the divider midpoint');
-    wire(node,target,color,`${pinLabel(pin)} → 1 kΩ → midpoint · 2.2 kΩ midpoint to GND`);
+    part(board,target.part+' '+target.label+' 2.2 kΩ','resistor',{ 'PIC side':'F'+col, Junction:'E'+col });
+    part(board,target.part+' '+target.label+' 3.3 kΩ','resistor',{ Junction:'B'+col, GND:railNear(board,'L−',col-1) });
+    const feed = { ...point(board,'G'+col), name: `${target.part} ${target.label} 2.2 kΩ PIC side` };
+    const node = { ...point(board,'C'+col), name: `${target.part} ${target.label} 3.0 V midpoint` };
+    wire(pic(board,pin),feed,color,'To 2.2 kΩ PIC side');
+    wire(node,target,color,`${pinLabel(pin)} → 2.2 kΩ → midpoint · 3.3 kΩ midpoint to GND`);
   }
 
-  const shifter = part('b1','BSS138 shifter','shifter',
-    { LV:'E54', LV1:'E55', LV2:'E56', GND:'E57', HV:'F54', HV1:'F55', HV2:'F56' },
-    { note: 'Assumption – confirm: place a named adapter across the trench. Leave unused channels open. If both sides have GND pins, follow the module markings and use common ground.' });
+  const lsPins = ['DIR', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'GND',
+    'B8', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1', '/OE', 'VCC'];
+  const shifter = part('b1','SN74LS245N','shifter',
+    Object.fromEntries(lsPins.map((name, i) => [`${name} (${i+1})`, i < 10 ? `E${53+i}` : `F${72-i}`])),
+    { note: 'Notch toward column 53. A → B. Leave B3–B8 (pins 11–16) open.' });
+  capacitor('b1','100 nF at SN74LS245N VCC (20)',point('b1','G53'),point('b1','G54'));
+  for (const pin of ['VCC (20)', 'DIR (1)']) wire(rail('b1','L+'),shifter[pin],'red','+5 V');
+  for (const pin of ['GND (10)', '/OE (19)', ...lsPins.slice(3,9).map((name,i) => `${name} (${4+i})`)]) {
+    wire(rail('b1','L−'),shifter[pin],'black','Common GND');
+  }
+  for (const [output, col] of [['B1 (18)',55],['B2 (17)',56]]) {
+    part('b1',`SN74LS245N ${output} 2.2 kΩ pull-up`,'resistor',
+      { [output]: 'G'+col, '+5 V': railNear('b1','L+',col-1) });
+  }
   const rfid = part('b1','RC522','rfid',
     { 'SDA / SS':'', SCK:'', MOSI:'', MISO:'', IRQ:'', GND:'', RST:'', '3.3 V':'' },
-    { external:[70,3], note: 'Pin labels follow the common board reference. Confirm the actual silk. Leave IRQ open.' });
-  wire(rail('b1','A+'),shifter.LV,'orange');
-  wire(rail('b1','L+'),shifter.HV,'red');
-  wire(rail('b1','L−'),shifter.GND,'black');
-  wire(rail('b1','A+'),rfid['3.3 V'],'orange');
+    { external:[70,3], note: 'Match the pin labels on the reader. Leave IRQ open.' });
+  wire(rail('b1','A+'),rfid['3.3 V'],'orange','AMS1117-3.3 output');
   wire(rail('b1','L−'),rfid.GND,'black');
-  for (const [label,pin,col] of [['SDA / SS',33,58],['RST',34,59],['SCK',18,60],['MOSI',24,61]]) divider('b1',pin,col,rfid[label],'blue');
-  wire(rfid.MISO,shifter.LV1,'blue','LV side · BSS138 channel 1');
-  wire(shifter.HV1,pic('b1',23),'blue','HV side · BSS138 channel 1');
+  for (const [label,pin,col] of [['SDA / SS',33,37],['RST',34,38],['SCK',18,39],['MOSI',24,40]]) divider('b1',pin,col,rfid[label],'blue');
+  wire(rfid.MISO,shifter['A2 (3)'],'blue','3.3 V MISO input to SN74LS245N A2');
+  wire(shifter['B2 (17)'],pic('b1',23),'blue','B2 with 2.2 kΩ pull-up to 5 V');
 
   step = 9;
   const finger = part('b1','R307','finger',
-    { '5 V':'', GND:'', TXD:'', RXD:'', Touch:'', 'Finger-detect 3V3':'' },
-    { external:[70,12], note: 'Verify your connector. Leave Touch and finger-detect 3V3 open.' });
-  wire(rail('b1','L+'),finger['5 V'],'red');
-  wire(rail('b1','L−'),finger.GND,'black');
-  divider('b1',25,62,finger.RXD,'white');
-  wire(finger.TXD,shifter.LV2,'white','LV side · BSS138 channel 2');
-  wire(shifter.HV2,pic('b1',26),'white','HV side · BSS138 channel 2');
+    { 'VCC (1)':'', 'GND (2)':'', 'TXD (3)':'', 'RXD (4)':'', 'TOUCH (5)':'', '3.3VT (6)':'' },
+    { external:[70,12], note: 'Verify harness pin numbers. Leave TOUCH (5) open. Pin 6 supplies touch detection only.' });
+  wire(rail('b1','L+'),finger['VCC (1)'],'red','5 V main supply');
+  wire(rail('b1','L−'),finger['GND (2)'],'black');
+  wire(rail('b1','A+'),finger['3.3VT (6)'],'orange','AMS1117-3.3 output · touch supply only');
+  divider('b1',25,41,finger['RXD (4)'],'white');
+  wire(finger['TXD (3)'],shifter['A1 (2)'],'white','3.3 V TXD input to SN74LS245N A1');
+  wire(shifter['B1 (18)'],pic('b1',26),'white','B1 with 2.2 kΩ pull-up to 5 V');
 
   step = 10;
   const audio = part('a','DFPlayer Mini','audio',
@@ -820,10 +810,10 @@
       31:'GND', 32:'5 V · 100 nF to VSS 31', 39:'ICSP PGC', 40:'ICSP PGD'
     };
     const boardPins = board === 'b1' ? {
-      18:'RC522 SCK · 1 kΩ / 2.2 kΩ divider', 19:'Green status LED · 330 Ω',
-      20:'Red status LED · 330 Ω', 21:'Yellow admin LED · 330 Ω', 23:'RC522 MISO · BSS138 CH1',
-      24:'RC522 MOSI · 1 kΩ / 2.2 kΩ divider', 25:'R307 RXD · 1 kΩ / 2.2 kΩ divider', 26:'R307 TXD · BSS138 CH2',
-      30:'Link TX to PIC2 RC7 (26)', 33:'RC522 SDA/SS · 1 kΩ / 2.2 kΩ divider', 34:'RC522 RST · 1 kΩ / 2.2 kΩ divider',
+      18:'RC522 SCK · 2.2 kΩ / 3.3 kΩ divider', 19:'Green status LED · 330 Ω',
+      20:'Red status LED · 330 Ω', 21:'Yellow admin LED · 330 Ω', 23:'RC522 MISO · SN74LS245N A2 (3) → B2 (17), 2.2 kΩ to 5 V',
+      24:'RC522 MOSI · 2.2 kΩ / 3.3 kΩ divider', 25:'R307 RXD · 2.2 kΩ / 3.3 kΩ divider', 26:'R307 TXD · SN74LS245N A1 (2) → B1 (18), 2.2 kΩ to 5 V',
+      30:'Link TX to PIC2 RC7 (26)', 33:'RC522 SDA/SS · 2.2 kΩ / 3.3 kΩ divider', 34:'RC522 RST · 2.2 kΩ / 3.3 kΩ divider',
       35:'ENROL button · pull-up', 37:'DELETE button · pull-up'
     } : {
       2:'LCD D4', 3:'LCD D5', 4:'LCD D6', 5:'LCD D7', 8:'LCD RS', 9:'LCD E',

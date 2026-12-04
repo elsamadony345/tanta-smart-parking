@@ -34,7 +34,7 @@
   const journeyFunctions = {
     idle: ["Spots_Update()", "countFree()", "LCD_ShowNormalStatus()"],
     arrive: ["Sonar_ReadMM()", "Sonar_Update()", "LCD_ShowScanPrompt()"],
-    authenticate: ["RFID_GetCard()", "fp_identify()", "User_FindByCard()"],
+    authenticate: ["fp_identify()", "User_FindByFinger()", "RFID_ReadCard()", "User_FindByCard()"],
     transmit: ["Link_SendAuth()", "Link_RxIsr()", "Link_Poll()"],
     welcome: ["entry_open()", "LCD_ShowWelcome()", "DF_PlayTrack()", "Log_Write()"],
     pass: ["Sonar_Update()", "arm()", "entry_close()"],
@@ -54,7 +54,7 @@
     sonar: ["06 - HC-SR04 Ultrasonic/HC-SR04 - Datasheet (ElecFreaks, via SparkFun).pdf", "ElecFreaks HC-SR04"],
     slots: ["07 - FC-51 IR Sensor/FC-51 - Module Guide (Italian).pdf", "FC-51 module guide"],
     servos: ["08 - SG90 Servo/SG90 - Datasheet (TowerPro).pdf", "TowerPro SG90"],
-    shifter: ["11 - Level Shifters/BSS138 - onsemi Datasheet.pdf", "onsemi BSS138"],
+    shifter: ["assets/sn74ls245.pdf", "TI SN74LS245N"],
     pic1: ["01 - PIC16F877A (MCU)/PIC16F87XA (PIC16F877A) - Datasheet (DS39582C).pdf", "Microchip PIC16F877A"],
     pic2: ["01 - PIC16F877A (MCU)/PIC16F87XA (PIC16F877A) - Datasheet (DS39582C).pdf", "Microchip PIC16F877A"]
   };
@@ -77,8 +77,8 @@
   function systemDetails() {
     details.append(el("h2", "detail-head", "Installed electronics"));
     for (const [title, copy] of [
-      ["PIC1 · Authentication", "RC522 and R307 map credentials to a user ID stored in the PIC’s internal EEPROM."],
-      ["PIC2 · Parking control", "Checks each lane, counts eight bays, opens the barriers and drives the LCD, speaker and event log."]
+      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. The SN74LS245N raises the return signals, and dividers lower the PIC outputs to 3.0 V."],
+      ["PIC2 · Parking control", "Counts eight bays and operates both gates. The LCD shows the user’s name or Guest 1–4. The speaker plays personal tracks 0011–0018 or the generic guest welcome 0001."]
     ]) {
       const board = el("div", "board-card");
       board.append(el("strong", "", title), line(copy));
@@ -155,7 +155,7 @@
     if (datasheets[slide.id]) {
       const [file, title] = datasheets[slide.id];
       const a = el("a", "datasheet", `${title} ↗`);
-      a.href = encodeURI(`${repoFiles}datasheets/${file}`);
+      a.href = encodeURI(slide.id === "shifter" ? file : `${repoFiles}datasheets/${file}`);
       a.target = "_blank";
       a.rel = "noopener";
       details.append(a);
@@ -171,7 +171,7 @@
     const table = el("table", "trace-table");
     table.setAttribute("aria-label", "Wire legend");
     const row = table.createTHead().insertRow();
-    for (const key of ["#", "Module / source", "PIC / endpoint"]) row.append(el("th", "", key));
+    for (const key of ["#", "Trace start", "Trace end"]) row.append(el("th", "", key));
     traceTable = table.createTBody();
     for (const wire of wiring.layout.traces) {
       const item = traceTable.insertRow();

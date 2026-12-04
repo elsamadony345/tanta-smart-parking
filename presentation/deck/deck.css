@@ -268,6 +268,8 @@ dialog::backdrop { background: #070b13b8; }
 .module-title.wide { font-size: 17px; }
 .module-port { fill: #d0e7ec; font-size: 12px; font-weight: 600; }
 .wiring-svg .port-left { text-anchor: start; }
+.interface-body { stroke: var(--wire); stroke-width: 1.5; }
+.interface-text { font-size: 10px; }
 .trace-item { cursor: pointer; outline: none; }
 .trace-item:focus-visible .module-body, .trace-item:focus-visible .trace-badge { stroke: white; stroke-width: 2.5; }
 .trace-item:focus-visible .trace-stroke { stroke-width: 5; }

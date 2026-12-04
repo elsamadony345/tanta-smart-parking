@@ -4,7 +4,7 @@
   const initialBays = [1, 4, 6];
   const fullBays = [1, 2, 3, 4, 5, 6, 7, 8];
   const allModules = ["RC522", "R307", "LCD1602", "DFPLAYER", "AT24C256", "HCSR04_ENTRY",
-    "HCSR04_EXIT", "SERVO_ENTRY", "SERVO_EXIT", "FC51_ARRAY", "BSS138", "AMS1117",
+    "HCSR04_EXIT", "SERVO_ENTRY", "SERVO_EXIT", "FC51_ARRAY", "SN74LS245N", "AMS1117",
     "DIVIDERS", "B1_UI", "B2_LOG_BTN", "PSU_5V", "PSU_SERVO"];
 
   function stlGeometry(data) {
@@ -213,7 +213,7 @@
   const shots = {
     hall: [[0, 4, -31], [12, 288, 201], 294],
     entry: [[-20, 25, 61], [-108, 155, 201], 185],
-    kiosk: [[-9, 35, 65], [-167, 142, 139], 153],
+    kiosk: [[-9, 31, 102], [-167, 143, 169], 157],
     link: [[0, 10, 92], [2, 255, 191], 245],
     welcome: [[38, 25, 53], [-107, 169, 208], 245],
     inside: [[-30, 18, 9], [-145, 151, 175], 201],
@@ -226,7 +226,7 @@
   const story = {
     idle: { length: 2, modules: [] },
     arrive: { length: 5.2, modules: ["HCSR04_ENTRY"] },
-    authenticate: { length: 3.6, modules: ["RC522"] },
+    authenticate: { length: 3.6, modules: ["R307"] },
     transmit: { length: 2, modules: [] },
     welcome: { length: 4.35, modules: ["SERVO_ENTRY", "DFPLAYER", "SPEAKER"] },
     pass: { length: 4.55, modules: ["HCSR04_ENTRY", "SERVO_ENTRY"] },
@@ -304,9 +304,6 @@
         beam.receiveShadow = false;
         return beam;
       });
-      const cardMat = mat(0xd9e3ed, .43, .22);
-      this.card = box(this.scene, .85, 10, 16, -19, 55, 66, cardMat);
-      box(this.card, .15, 1.85, 7, -.5, 2.5, 2.4, mat(0x324c65));
       this.clock = 0;
     }
 
@@ -345,8 +342,7 @@
         part.position.copy(offset).multiplyScalar(exploded);
         if (hinge) hinge.rotation.z = status ? (name.endsWith("Entry") ? status.entry : -status.exit) * 1.28 : 0;
         const cutaway = slide.id === "transmit" && name === "Gate_Tile" ||
-          slide.id === "authenticate" && name === "RFID_Kiosk" ||
-          slide.id === "exit-scan" && name === "Fingerprint_Tower" ||
+          ["authenticate", "exit-scan"].includes(slide.id) && name === "Fingerprint_Tower" ||
           this.lightNames.includes("SERVO_ENTRY") && name === "Gate_Unit_Entry" ||
           this.lightNames.includes("SERVO_EXIT") && name === "Gate_Unit_Exit";
         material.transparent = cutaway;
@@ -376,8 +372,6 @@
         const driving = prior && (Math.abs(x - prior[0]) + Math.abs(z - prior[1]) > .1);
         this.wheels.forEach(wheel => { wheel.rotation.x = driving ? lapsed * 11 : 0; });
       }
-      this.card.visible = slide.id === "authenticate";
-      if (this.card.visible) this.card.position.x = -29 + 13 * smooth(lapsed / 1.8);
       this.sonar[0].visible = ["arrive", "pass", "welcome"].includes(slide.id);
       this.sonar[1].visible = slide.id === "exit-scan" && lapsed > 3.2 || slide.id === "goodbye";
       const animate = mode === "system" && lapsed < 1.6 || journey && lapsed < step.length;
@@ -387,7 +381,7 @@
         const expand = animate ? 1 + .17 * Math.sin(lapsed * 6) : 1;
         beacon.scale.setScalar(expand);
         if (name !== "SPEAKER" && name !== "DFPLAYER") {
-          const tag = name.replace("HCSR04", "HC-SR04").replace("LCD1602", "LCD")
+          const tag = name === "R307" && slide.id === "authenticate" ? "R307 · ID 01" : name.replace("HCSR04", "HC-SR04").replace("LCD1602", "LCD")
             .replace("SERVO", "SG90").replaceAll("_", " / ");
           labels.push([beacon.position, tag, "#9bd6ff", 0, -12]);
         }
@@ -397,7 +391,6 @@
         [v(-56, 34, -65), "8 FC-51 bays", "#a4e5cf", 0, -6],
         [v(-35, 110, 37), "Entry portal", "#9bd6ff", 0, -10],
         [v(58, 115, 159), "Exit portal", "#c7a6ff", 0, -10]);
-      if (slide.id === "authenticate") labels.push([v(-28, 61, 66), "CARD → UID", "#ffbd81", -26, 10]);
       if (slide.id === "park") labels.push([v(-137, 14, -70), parked ? "BAY 2 · OCCUPIED" : "BAY 2 · FREE", parked ? "#ffc4ad" : "#a4e5cf", -20, -10]);
       if (slide.id === "transmit") labels.push([v(0, 13, 87), "AA  41  01  15", "#f1f5fa", 0, -6]);
       this.electronics.setLcd(status?.lcd || ParkingDeck.idleRows(5), status?.highlight);

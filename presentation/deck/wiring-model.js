@@ -1,7 +1,7 @@
 (() => {
   const { T, v, world, theme, disposeTree } = ParkingScene;
   const { NETLIST, PIC_PINOUT, WIRE_COLORS } = PARKING_DATA;
-  const { electronics, firstColumn } = ParkingHardware;
+  const { electronics, firstColumn, dividerColumns, pullUpColumns } = ParkingHardware;
   const B = BREADBOARD;
   const offboard = {
     RC522: [-21, 3, -58],
@@ -30,16 +30,16 @@
     ]))
   };
   const slides = {
-    rc522: [1, "RC522", "DIVIDERS", "BSS138"],
-    r307: [1, "R307", "DIVIDERS", "BSS138"],
+    rc522: [1, "RC522", "DIVIDERS", "SN74LS245N", "AMS1117"],
+    r307: [1, "R307", "DIVIDERS", "SN74LS245N", "AMS1117"],
     lcd: [2, "LCD1602"],
     audio: [2, "DFPLAYER"],
     eeprom: [2, "AT24C256"],
     sonar: [2, "HCSR04_ENTRY", "HCSR04_EXIT"],
     slots: [2, "FC51_ARRAY"],
     servos: [2, "SERVO_ENTRY", "SERVO_EXIT"],
-    shifter: [1, "BSS138", "RC522", "R307"],
-    regulator: [1, "AMS1117", "RC522", "BSS138", "PSU_5V"],
+    shifter: [1, "SN74LS245N", "RC522", "R307", "AMS1117"],
+    regulator: [1, "AMS1117", "RC522", "R307", "PSU_5V"],
     controls: [0, "B1_UI", "B2_LOG_BTN"],
     power: [0, "PSU_5V", "PSU_SERVO", "AMS1117", "SERVO_ENTRY", "SERVO_EXIT"],
     pic1: [1],
@@ -61,7 +61,7 @@
         [[-11, -43, 0], [11, 39, 0]],
       modules, positions, rotations, sonarFacesUp: true, recessedChannel: true,
       minimum: id === "pic1" || id === "pic2" || id === "power",
-      dividerColumns: id === "rc522" ? [46, 48, 50, 52] : [54]
+      dividerColumns: id === "rc522" ? dividerColumns.slice(0, 4) : dividerColumns.slice(4)
     };
   }
 
@@ -88,6 +88,13 @@
     }
     if (layout.modules.includes("AT24C256")) {
       for (const col of [38, 39]) usedRails.add(`BB2top+${B.nearestRailCol(col)}`);
+    }
+
+    if (layout.modules.includes("SN74LS245N")) {
+      for (const col of pullUpColumns) usedRails.add(`BB1top+${B.nearestRailCol(col)}`);
+    }
+    if (layout.modules.includes("DIVIDERS")) {
+      for (const col of layout.dividerColumns) usedRails.add(`BB1bot-${B.nearestRailCol(col)}`);
     }
 
     function resolve(desc) {
