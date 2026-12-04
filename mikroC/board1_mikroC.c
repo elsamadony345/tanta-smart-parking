@@ -14,8 +14,8 @@
  *
  *  PIN MAP - BOARD 1
  *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 SDA(CS)  RB1 RST ... RC522 (3.3 V only!)
- *        SCK/MOSI through the BSS138 converter, MISO back through it, SDA/RST 1k/2.2k dividers
- *    RC6 TX -> 1 kOhm -> R307 RXD     R307 TXD -> converter -> RC7 RX   (57600 baud)
+ *        MISO -> SN74LS245 A2->B2 + 2.2k pull-up -> RC4; SCK/MOSI/SDA/RST via 2.2k/3.3k dividers
+ *    RC6 TX -> 2.2k/3.3k divider -> R307 RXD     R307 TXD -> SN74LS245 A1->B1 + 2.2k pull-up -> RC7 RX   (57600 baud)
  *    RD7 ............... link TX -> Board 2 RC7 (9600)   (RD6 = unused soft-UART RX)
  *    RB2 ............... ENROL button  (to GND, internal pull-up)
  *    RB4 ............... DELETE button (to GND, internal pull-up)
@@ -290,7 +290,7 @@ unsigned char fp_delete(unsigned int id) {
 unsigned char fp_delete_all() { fp_cmd[0] = 0x0D; return fp_command(1); }
 
 /* ====================================================================================
- *  RC522 RFID (hardware SPI, mode 0, 312 kHz because of the BSS138 shifter)
+ *  RC522 RFID (hardware SPI, mode 0, 312 kHz, conservative speed for first bring-up)
  * ==================================================================================== */
 #define CommandReg    0x01
 #define CommIrqReg    0x04
@@ -390,6 +390,9 @@ unsigned char RFID_Init() {                         /* returns VersionReg (0x91/
     RC522_CS = 1;
     RC522_RST = 0; Delay_ms(50);
     RC522_RST = 1; Delay_ms(50);
+    /* 312 kHz (Fosc/64): conservative speed for first bring-up. With an LS245 + 2.2k
+       pull-up on MISO and 2.2k/3.3k dividers on SCK/MOSI, DIV16 (1.25 MHz) is electrically
+       fine but NOT yet tested. */
     SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV64, _SPI_DATA_SAMPLE_MIDDLE,
                        _SPI_CLK_IDLE_LOW, _SPI_HIGH_2_LOW);     /* mode 0, 312 kHz */
     RC522_Write(CommandReg, 0x0F);                  /* soft reset */

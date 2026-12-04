@@ -13,8 +13,10 @@
  *    users_seed.h    hard-coded team cards
  *
  *  PIN MAP - BOARD 1
- *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 CS  RB1 RST ... RC522 (3.3 V! BSS138 shifter + dividers)
- *    RC6 TX  RC7 RX ................................. R307 (57600, shifter on R307 TX)
+ *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 CS  RB1 RST ... RC522 (3.3 V only!)
+ *        MISO -> SN74LS245 A2->B2 + 2.2k pull-up -> RC4; SCK/MOSI/CS/RST via 2.2k/3.3k dividers
+ *    RC6 TX  RC7 RX ................................. R307 (57600 baud)
+ *        R307 TXD -> SN74LS245 A1->B1 + 2.2k pull-up -> RC7; RC6 -> 2.2k/3.3k divider -> R307 RXD
  *    RD7 ............................................ link TX -> Board 2 RC7 (9600)
  *    RB2 ............................................ ENROL button  (to GND, internal pull-up)
  *    RB4 ............................................ DELETE button (to GND, internal pull-up)

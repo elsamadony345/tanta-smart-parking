@@ -43,8 +43,8 @@ A smart parking lot on **two PIC16F877A boards at 20 MHz**. Everything is at **H
 **Board 1 (PIC1)**
 | Function | Pins |
 |---|---|
-| RC522 | RC3 SCK, RC4 MISO, RC5 MOSI, RB0 CS, RB1 RST (**3.3 V; level-shift** the PIC→RC522 lines; MISO→RC4 needs a real shifter) |
-| R307 | RC6 TX → R307 RX (divider), R307 TX → RC7 (**level shifter**, RC7 needs ~4 V), 57600 |
+| RC522 | RC3 SCK, RC4 MISO, RC5 MOSI, RB0 CS, RB1 RST (**3.3 V**; 2.2k/3.3k dividers on SCK/MOSI/CS/RST; MISO → SN74LS245N + 2.2k pull-up → RC4) |
+| R307 | RC6 TX → 2.2k/3.3k divider → R307 RX, R307 TX → SN74LS245N + 2.2k pull-up → RC7 (RC7 needs ~4 V), 57600 |
 | Link TX | RD7 (software UART 9600) |
 | Buttons | ENROL RB2, DELETE RB4 (to GND, internal pull-ups); hold both 3 s = clear all |
 | LEDs | RD0 green, RD1 red, RD2 yellow (admin) |
@@ -154,10 +154,9 @@ README.md (setup, pins, wiring, SD-card files)                                (T
   - Makers Electronics order (1,422.50 EGP).
   - Flux order: 2 × PIC16F877A + K150.
 - **Previously flagged as missing:** 2nd SG90, DFPlayer, microSD, header pins, more M-F jumpers.
-- **Level shifting still needed** (the 74ACT245 was out of stock). Use BSS138/2N7000 or a 74HCT buffer for:
-  - R307 TX → RC7
-  - RC522 MISO → RC4
-  - Dividers or a shifter for SCK/MOSI/CS/RST into the RC522
+- **Level shifting: decided 4 Dec 2026** (see SmartParking-XC8/README.md section 2):
+  - R307 TX → RC7 and RC522 MISO → RC4: SN74LS245N at 5 V + 2.2 kΩ pull-up to 5 V on each
+  - SCK/MOSI/CS/RST into the RC522 and RC6 → R307 RX: 2.2 kΩ / 3.3 kΩ dividers
 - **Crystal:** 20 MHz everywhere (16 MHz OK; avoid 4 and 8 MHz because of 57600 baud).
 - **Servo:** "9g" is the servo's weight. Torque is ~1.8 kg·cm; the arm needs <1 %.
 - **Servo test wiring:** brown = GND, red = 5 V from a separate ≥1 A supply plus a 470–1000 µF capacitor, orange = signal pin. Software 50 Hz pulses; the 877A's CCP PWM can't do 50 Hz at 20 MHz.

@@ -1,3 +1,6 @@
+# 2026-12-04 – Board 1 shifter
+SN74LS245N (up, with 2.2k pull-ups to 5 V) + 2.2k/3.3k dividers (down, incl. R307 RX). BSS138 module removed. No firmware behaviour change; SPI stays DIV64 (comment now says: conservative speed for first bring-up). Docs: SmartParking-XC8/README.md (section 2 + bring-up + measured-levels table), docs/PROJECT_BRIEF.md, HANDOFF-DETAILS.md, docs/smart-parking-handoff.md, new docs/bom.md and docs/board1-wiring-checklist.md. Designed, not yet measured.
+
 # Update 4 Dec 2026: fingerprint users + guest cards
 
 ## Decision
@@ -7,7 +10,7 @@
 - **ENROL (one-shot):** "Card or finger". A card → next free guest; a finger → next free user.
 - **DELETE (one-shot):** tap the card or place the finger.
 - **ENROL + DELETE 3 s:** delete everyone.
-- RC522 SPI slowed to **312 kHz (Fosc/64)** because of the BSS138 level shifter.
+- RC522 SPI slowed to **312 kHz (Fosc/64)** (first chosen for a BSS138 shifter; kept with the SN74LS245N as a conservative bring-up speed, see the entry above).
 
 ## Link protocol
 Same 4-byte frames. New status codes:

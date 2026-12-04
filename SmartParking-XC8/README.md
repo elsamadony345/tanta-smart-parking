@@ -73,15 +73,68 @@ Notes:
 
 Connect the **GND of both boards together** (the link needs it).
 
-### Level shifting (the RC522 and R307 are 3.3 V parts)
-| Line | Fix |
-|---|---|
-| PIC → RC522: SCK, MOSI, SDA, RST | 1 kΩ + 2 kΩ divider each, or a shifter |
-| RC522 MISO → RC4 | real shifter (BSS138/2N7000 or 74HCT125 on 5 V). RC4 needs ~4 V for a '1' |
-| PIC RC6 → R307 RX | divider |
-| R307 TX → RC7 | real shifter (same reason) |
+### Board 1 level shifting: SN74LS245N up, resistor dividers down (decided 4 Dec 2026, designed / not yet measured)
+**Why.** The PIC runs at 5 V. RC7/RX (USART) and RC4/SDI (MSSP) have **Schmitt-trigger inputs**, which need about 0.8 × VDD = **4.0 V** for a '1' (PIC16F877A datasheet DS39582, VIH). The R307 TX and RC522 MISO are 3.3 V signals, so they need shifting up. The team used a TI **SN74LS245N** (LS-TTL; "17CHQ4KE4" on the chip is a TI date/lot code). Its TTL inputs read 3.3 V as a clean '1' (VIH 2.0 V), but its output high is only **2.4 V min / 3.4 V typ**, which is below the 4.0 V the Schmitt inputs need. A **2.2 kΩ pull-up to 5 V** on each used output finishes the high (the classic TTL-to-CMOS interface; the LS245 sinks up to 24 mA when low). Going down does **not** work through the LS245: at 5 V its high (~3.4–4 V) is too much for the 3.3 V-only RC522, and the chip can't run at 3.3 V (VCC 4.75–5.25 V). So every PIC → module line uses a **2.2 kΩ / 3.3 kΩ divider** (5 × 3.3 / 5.5 = **3.0 V**; RC522 VIH ≈ 2.3 V, max ≈ 3.8 V). The RC522 SPI stays at **312 kHz (Fosc/64)**, a conservative speed for the first bring-up.
 
-Power: the RC522 at **3.3 V only**. Give the servos their own 5 V ≥ 1 A with 470–1000 µF, with GND shared.
+**Up-shift through the SN74LS245N (module → PIC)**
+| Signal | 3.3 V source | LS245 in | LS245 out | PIC pin | Pull-up to 5 V |
+|---|---|---|---|---|---|
+| R307 TX → PIC RX | R307 pin 3 (TXD) | pin 2 (A1) | pin 18 (B1) | RC7/RX (pin 26) | 2.2 kΩ |
+| RC522 MISO → PIC SDI | RC522 MISO | pin 3 (A2) | pin 17 (B2) | RC4/SDI (pin 23) | 2.2 kΩ |
+
+**Down-shift through 2.2 kΩ / 3.3 kΩ dividers (PIC → module)**: 2.2 kΩ from the PIC pin to the module pin, 3.3 kΩ from the module pin to GND.
+| Signal | PIC pin | Module pin |
+|---|---|---|
+| SPI clock | RC3/SCK (pin 18) | RC522 SCK |
+| SPI data out | RC5/SDO (pin 24) | RC522 MOSI |
+| RC522 chip select | RB0 (pin 33) | RC522 SDA (NSS) |
+| RC522 reset | RB1 (pin 34) | RC522 RST |
+| PIC TX → R307 RX | RC6/TX (pin 25) | R307 pin 4 (RXD) |
+
+**SN74LS245N housekeeping pins**
+| LS245 pin | Connect to | Why |
+|---|---|---|
+| 20 VCC | +5 V, with a 100 nF ceramic to GND right at the pin | LS-TTL draws current spikes when it switches |
+| 10 GND | common GND | one ground for PIC, AMS1117, R307, RC522 |
+| 19 /OE | GND | always enabled |
+| 1 DIR | +5 V | A → B (module side → PIC side) |
+| 4–9 (A3–A8) | GND | unused inputs; a floating LS input reads high and picks up noise |
+| 11–16 (B8–B3) | not connected | unused outputs |
+
+R307 pin 5 (TOUCH) is not used by the firmware (it polls with GenImg): leave it unconnected. RC522 IRQ: not connected.
+
+**Power**
+| Rail | Source | Feeds |
+|---|---|---|
+| +5 V | board supply | PIC, LS245 VCC, R307 pin 1 (VCC, 4.2–6 V, ~50 mA typ / 80 mA peak), the 2.2 kΩ pull-ups |
+| +3.3 V | AMS1117-3.3 module, from 5 V | RC522 VCC, R307 pin 6 (3.3 V touch-detect supply only) |
+| GND | common | everything |
+
+Don't use the PIC's internal weak pull-ups for RC7/RC4: only PORTB has them. Parts: see [`../docs/bom.md`](../docs/bom.md). Printable wiring sheet: [`../docs/board1-wiring-checklist.md`](../docs/board1-wiring-checklist.md).
+
+### Board 1 bring-up
+Do these in order, with the modules unplugged until the step that needs them. Stop at the first failure.
+1. **Power only, PIC and modules out:** 5 V at LS245 pin 20, 0 V at pin 10, 3.3 V at the AMS1117 output, pin 1 (DIR) = 5 V, pin 19 (/OE) = 0 V.
+2. **LS245 outputs with the inputs grounded:** B1 (pin 18) and B2 (pin 17) read about 0.2–0.5 V (driven low).
+3. **Pull-up check:** temporarily connect A1 to 3.3 V. B1 must read **≥ 4.2 V** (without the pull-up it would read about 3.4 V, which is why the pull-up is there). Repeat for A2/B2.
+4. **Dividers:** with the PIC in and a test program driving RC3, RC5, RC6, RB0 and RB1 high (or just bridge each divider top to 5 V), every module-side node reads **2.9–3.1 V**.
+5. **Plug in the R307:** idle, B1/RC7 reads ≥ 4.2 V (the R307 TX idles high).
+6. **Plug in the RC522 and run the Board 1 firmware:** an RC522 that answers its version register (0x91 or 0x92; otherwise Board 2 shows BOARD 1 ERROR / Card reader), and a card read in ENROL mode, prove the SPI path. A fingerprint enrol proves the UART path.
+7. Write what you measured into the table below. Fill in only what was actually measured.
+
+### Board 1 measured levels
+| Point | Expected | Measured | Date / who |
+|---|---|---|---|
+| LS245 pin 20 (VCC) | 4.75–5.25 V | | |
+| AMS1117 output | 3.2–3.4 V | | |
+| B1 (pin 18), A1 grounded | 0.2–0.5 V | | |
+| B1 (pin 18), A1 at 3.3 V | ≥ 4.2 V | | |
+| B2 (pin 17), A2 at 3.3 V | ≥ 4.2 V | | |
+| RC522 SCK / MOSI / SDA / RST node, PIC pin high | 2.9–3.1 V | | |
+| R307 RXD node, RC6 high | 2.9–3.1 V | | |
+| RC7 with R307 idle | ≥ 4.2 V | | |
+
+Power: give the servos (Board 2) their own 5 V ≥ 1 A with 470–1000 µF, with GND shared.
 
 ## 3. How it works
 1. A car stops under a gate beam, and that lane's HC-SR04 sees it. The LCD shows "ENTRY: scan card" or "EXIT: scan card".
@@ -163,4 +216,5 @@ If you add code: don't call the admin modes or `on_auth` from deeper inside help
   - Board 2: 26/26 (incl. guest names + generic voice); (servo frame timing in timer ticks, clock rollover, gate state machine, arm never closes on a car, transit, full lot, first-come lane choice, link parser resync, DFPlayer frame bytes match the teammate's verified frame, sonar maths).
 - ✅ Both `main.c` compile cleanly with gcc `-Wall -Wextra` against the EasyPIC headers.
 - ⏳ **Not yet built with XC8.** Build both projects in MPLAB X and run `bash tools/mac_verify.sh` in EasyPIC-XC8. Report any warning or error.
+- ⏳ **Board 1 level shifting** (SN74LS245N up + 2.2k/3.3k dividers down) is designed, **not yet measured** on the real board. See "Board 1 bring-up" in section 2.
 - ⏳ Not yet run on hardware or SimulIDE. Test each part on its own first: LCD, servo, one HC-SR04, link, then everything together.
