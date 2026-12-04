@@ -1,6 +1,6 @@
 # Board 1 wiring checklist (PIC1: RC522 + R307 + link)
 
-Printable. Tick ☐ each wire as you place it. Pin numbers are the PIC16F877A 40-pin DIP and the SN74LS245N 20-pin DIP. Source of truth: SmartParking-XC8/README.md section 2 (decided 4 Dec 2026, **designed / not yet measured**).
+Printable. Tick ☐ each wire as you place it. Pin numbers are the PIC16F877A 40-pin DIP and the SN74LS245N 20-pin DIP. Source of truth: SmartParking-XC8/README.md section 2, including the pin-by-pin "Board 1 – physical pin table" (every wire from both ends) (decided 4 Dec 2026, **designed / not yet measured**).
 
 Shifting rule: **3.3 V → 5 V goes through the SN74LS245N + a 2.2 kΩ pull-up to 5 V. 5 V → 3.3 V goes through a 2.2 kΩ / 3.3 kΩ divider** (2.2 kΩ from the PIC pin to the module pin, 3.3 kΩ from the module pin to GND).
 
@@ -22,6 +22,7 @@ Shifting rule: **3.3 V → 5 V goes through the SN74LS245N + a 2.2 kΩ pull-up t
 |---|---|---|
 | ☐ | +5 V | AMS1117 VIN |
 | ☐ | GND | AMS1117 GND |
+| ☐ | 10–100 µF electrolytic | where 5 V enters Board 1, + to 5 V |
 | ☐ | +5 V | LS245 pin 20 (VCC) |
 | ☐ | 100 nF | LS245 pin 20 → GND, right at the pin |
 | ☐ | GND | LS245 pin 10 (GND) |
@@ -48,6 +49,7 @@ Shifting rule: **3.3 V → 5 V goes through the SN74LS245N + a 2.2 kΩ pull-up t
 |---|---|---|---|
 | ☐ | +5 V | — | R307 pin 1 (VCC) |
 | ☐ | GND | — | R307 pin 2 (GND) |
+| ☐ | ~100 µF electrolytic | R307 pin 1 → GND, right at the connector (+ to 5 V) | — |
 | ☐ | R307 pin 3 (TXD) | LS245 pin 2 (A1) → pin 18 (B1) | PIC RC7/RX (pin 26) |
 | ☐ | 2.2 kΩ pull-up | LS245 pin 18 (B1) → +5 V | — |
 | ☐ | PIC RC6/TX (pin 25) | 2.2 kΩ, then 3.3 kΩ to GND | R307 pin 4 (RXD) |
