@@ -1,8 +1,8 @@
 /* fingerprint.h - R307 fingerprint sensor driver (Role 3, Smart Parking, Board 1)
  * Ported from mikroC to XC8 + EasyPIC-XC8. Function names unchanged.
  *
- * Wiring: PIC RC6/TX -> R307 RX (divider 5 V -> 3.3 V), PIC RC7/RX <- R307 TX (level shifter,
- * RC7 needs ~4 V for a '1'), 57600 baud. The hardware UART belongs to the R307 only:
+ * Wiring: PIC RC6/TX -> 2.2k/3.3k divider -> R307 RX (5 V -> 3.0 V); R307 TX -> SN74LS245
+ * A1->B1 + 2.2k pull-up to 5 V -> PIC RC7/RX (RC7 is a Schmitt input, needs ~4 V for a '1'), 57600 baud. The hardware UART belongs to the R307 only:
  * nothing else on Board 1 may call UART1_* (the link to Board 2 is a software UART on RD7).
  *
  * Results returned by every fp_ function:                                              */
