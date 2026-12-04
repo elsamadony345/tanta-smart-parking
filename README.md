@@ -21,9 +21,13 @@ Two PIC16F877A boards (20 MHz) running a 3D-printed Hot Wheels parking lot: RFID
 | [`k150-gui/`](k150-gui/) | Tanta Burners source (also published standalone at [tanta-burners](https://github.com/elsamadony345/tanta-burners)) |
 | [`datasheets/`](datasheets/) | Datasheets for every module, one folder each |
 
+## Build in MPLAB X
+
+Open `SmartParking-XC8/Board1.X` for authentication or `SmartParking-XC8/Board2.X` for gates and display. Both projects build for the PIC16F877A with XC8 v4.00 at `-O2`. [Library setup, command-line build and HEX paths](SmartParking-XC8/README.md#1-build-in-mplab-x)
+
 ## Flashing a board
 
 1. Plug the K150 into USB, open Tanta Burners: it finds the programmer by itself.
 2. Chip **16F877A**, seat the PIC in the ZIF (notch / pin 1 toward the lever).
-3. Choose `board1.hex` or `board2.hex`, click **Program + Verify**.
+3. Choose `Board1.X.production.hex` or `Board2.X.production.hex` for the corresponding board, click **Program + Verify**.
 4. Config word must be `0x3F72` (HS, WDT off, PWRTE on, BOR on, LVP off).

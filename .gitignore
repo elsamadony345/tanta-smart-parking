@@ -7,3 +7,10 @@ k150-gui/dist/
 site-dist/
 SmartParking-XC8/tests/test_board1
 SmartParking-XC8/tests/test_board2
+
+# MPLAB X generated files
+SmartParking-XC8/*.X/build/
+SmartParking-XC8/*.X/debug/
+SmartParking-XC8/*.X/dist/
+SmartParking-XC8/*.X/nbproject/private/
+SmartParking-XC8/*.X/nbproject/Makefile-*

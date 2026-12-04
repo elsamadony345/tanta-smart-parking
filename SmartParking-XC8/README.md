@@ -27,22 +27,33 @@ board2/  main.c             gates, spots, LCD, voice, log
 tests/                      host logic tests (gcc): make -C tests
 ```
 
-## 1. Build (MPLAB X on the Mac)
-Do this once per board:
-1. Create a new project: Standalone, device **PIC16F877A**, XC8 v4.00, Tool: none. Name it e.g. `Board1.X`.
-2. Add `board1/main.c` as the **only** source file. The `.h` files are included by `main.c`.
-3. Go to Project Properties → XC8 Compiler → Preprocessing and messages → **Include directories** and add:
-   - `~/MPLABXProjects/EasyPIC-XC8/include`
-   - this `board1` folder
-4. Build. The hex is in `dist/default/production/`. Program it with the K150:
-   - Windows: MicroBrn.
-   - Mac: `picpro program -p /dev/tty.usbserial-XXXX -i Board1.X.production.hex -t 16F877A`
+## 1. Build in MPLAB X
 
-Repeat with `board2/main.c` for Board 2.
+Open `Board1.X` or `Board2.X` in MPLAB X 6.35, right-click the project, and select **Build**. Both use the PIC16F877A, XC8 v4.00, the PIC16Fxxx_DFP 1.8.167 pack and optimization level 2. Hardware-stack warning 1393 is a build error. EasyPIC sets the configuration bits from the 20 MHz `_XTAL_FREQ` in each board's `main.c`.
 
-Notes:
-- **Don't** write `#pragma config`. EasyPIC sets HS oscillator, WDT off, LVP off and PWRT on from `_XTAL_FREQ`.
-- Use **EasyPIC-XC8 v0.6.0**. Both boards select their modules explicitly to fit the PIC16F877A.
+Install [EasyPIC-XC8 v0.6.0 or later](https://github.com/elsamadony345/EasyPIC-XC8) in `$HOME/MPLABXProjects/EasyPIC-XC8`, or set `EASYPIC_ROOT` to the absolute path of your checkout in the build environment. You can also select its `include` folder under **Project Properties → XC8 Compiler → Include directories**.
+
+For a command-line build, run this in **Bash** from the parking repository root. The EasyPIC environment script locates the installed device pack, and the MPLAB X generator writes the machine-local makefiles.
+
+```bash
+(
+    set -e
+    export EASYPIC_ROOT="${EASYPIC_ROOT:-$HOME/MPLABXProjects/EasyPIC-XC8}"
+    source "$EASYPIC_ROOT/tools/xc8_env.sh"
+    mplab_bin=/Applications/microchip/mplabx/v6.35/mplab_platform/bin
+    for project in SmartParking-XC8/Board{1,2}.X; do
+        "$mplab_bin/prjMakefilesGenerator.sh" "$PWD/$project"
+        make -C "$project" DFP_DIR="${DFP%/xc8}"
+    done
+)
+```
+
+| Board | Production HEX from the repository root |
+|---|---|
+| 1 · Authentication | `SmartParking-XC8/Board1.X/dist/default/production/Board1.X.production.hex` |
+| 2 · Gates and display | `SmartParking-XC8/Board2.X/dist/default/production/Board2.X.production.hex` |
+
+For K150 programming, select the board's HEX in MicroBrn on Windows, or pass it to `picpro program -p /dev/tty.usbserial-XXXX -i <hex-path> -t 16F877A` on macOS.
 
 ## 2. Pin maps
 ### Board 1
