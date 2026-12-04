@@ -13,7 +13,7 @@ board1/  main.c             authentication: RFID or fingerprint -> user ID -> Bo
          rfid.h             Role 2  RC522          RFID_Init RFID_GetCard RC522_* ...
          user_records.h     Role 8  user list      User_FindByCard AddUser_Mode DeleteUser_Mode ...
          link_tx.h          link (soft UART RD7)   Link_SendAuth Link_Status ...
-         users_seed.h       hard-coded team cards
+         users_seed.h       optional hard-coded GUEST cards
 board2/  main.c             gates, spots, LCD, voice, log
          ir_spots.h         IR module   Spots_Update countFree
          servo.h            Role 6      entry_open entry_close exit_open exit_close
@@ -73,34 +73,91 @@ Notes:
 
 Connect the **GND of both boards together** (the link needs it).
 
-### Level shifting (the RC522 and R307 are 3.3 V parts)
-| Line | Fix |
-|---|---|
-| PIC → RC522: SCK, MOSI, SDA, RST | 1 kΩ series + 2.2 kΩ to GND divider each (≈3.4 V), or a shifter |
-| RC522 MISO → RC4 | real shifter (BSS138/2N7000 or 74HCT125 on 5 V). RC4 needs ~4 V for a '1' |
-| PIC RC6 → R307 RX | 1 kΩ + 2.2 kΩ divider |
-| R307 TX → RC7 | real shifter (same reason) |
+### Board 1 level shifting: SN74LS245N up, resistor dividers down (decided 4 Dec 2026, designed / not yet measured)
+**Why.** The PIC runs at 5 V. RC7/RX (USART) and RC4/SDI (MSSP) have **Schmitt-trigger inputs**, which need about 0.8 × VDD = **4.0 V** for a '1' (PIC16F877A datasheet DS39582, VIH). The R307 TX and RC522 MISO are 3.3 V signals, so they need shifting up. The team used a TI **SN74LS245N** (LS-TTL; "17CHQ4KE4" on the chip is a TI date/lot code). Its TTL inputs read 3.3 V as a clean '1' (VIH 2.0 V), but its output high is only **2.4 V min / 3.4 V typ**, which is below the 4.0 V the Schmitt inputs need. A **2.2 kΩ pull-up to 5 V** on each used output finishes the high (the classic TTL-to-CMOS interface; the LS245 sinks up to 24 mA when low). Going down does **not** work through the LS245: at 5 V its high (~3.4–4 V) is too much for the 3.3 V-only RC522, and the chip can't run at 3.3 V (VCC 4.75–5.25 V). So every PIC → module line uses a **2.2 kΩ / 3.3 kΩ divider** (5 × 3.3 / 5.5 = **3.0 V**; RC522 VIH ≈ 2.3 V, max ≈ 3.8 V). The RC522 SPI stays at **312 kHz (Fosc/64)**, a conservative speed for the first bring-up.
 
-Power: the RC522 at **3.3 V only**. Give the servos their own 5 V ≥ 1 A with 470–1000 µF, with GND shared.
+**Up-shift through the SN74LS245N (module → PIC)**
+| Signal | 3.3 V source | LS245 in | LS245 out | PIC pin | Pull-up to 5 V |
+|---|---|---|---|---|---|
+| R307 TX → PIC RX | R307 pin 3 (TXD) | pin 2 (A1) | pin 18 (B1) | RC7/RX (pin 26) | 2.2 kΩ |
+| RC522 MISO → PIC SDI | RC522 MISO | pin 3 (A2) | pin 17 (B2) | RC4/SDI (pin 23) | 2.2 kΩ |
+
+**Down-shift through 2.2 kΩ / 3.3 kΩ dividers (PIC → module)**: 2.2 kΩ from the PIC pin to the module pin, 3.3 kΩ from the module pin to GND.
+| Signal | PIC pin | Module pin |
+|---|---|---|
+| SPI clock | RC3/SCK (pin 18) | RC522 SCK |
+| SPI data out | RC5/SDO (pin 24) | RC522 MOSI |
+| RC522 chip select | RB0 (pin 33) | RC522 SDA (NSS) |
+| RC522 reset | RB1 (pin 34) | RC522 RST |
+| PIC TX → R307 RX | RC6/TX (pin 25) | R307 pin 4 (RXD) |
+
+**SN74LS245N housekeeping pins**
+| LS245 pin | Connect to | Why |
+|---|---|---|
+| 20 VCC | +5 V, with a 100 nF ceramic to GND right at the pin | LS-TTL draws current spikes when it switches |
+| 10 GND | common GND | one ground for PIC, AMS1117, R307, RC522 |
+| 19 /OE | GND | always enabled |
+| 1 DIR | +5 V | A → B (module side → PIC side) |
+| 4–9 (A3–A8) | GND | unused inputs; a floating LS input reads high and picks up noise |
+| 11–16 (B8–B3) | not connected | unused outputs |
+
+R307 pin 5 (TOUCH) is not used by the firmware (it polls with GenImg): leave it unconnected. RC522 IRQ: not connected.
+
+**Power**
+| Rail | Source | Feeds |
+|---|---|---|
+| +5 V | board supply | PIC, LS245 VCC, R307 pin 1 (VCC, 4.2–6 V, ~50 mA typ / 80 mA peak), the 2.2 kΩ pull-ups |
+| +3.3 V | AMS1117-3.3 module, from 5 V | RC522 VCC, R307 pin 6 (3.3 V touch-detect supply only) |
+| GND | common | everything |
+
+Don't use the PIC's internal weak pull-ups for RC7/RC4: only PORTB has them. Parts: see [`../docs/bom.md`](../docs/bom.md). Printable wiring sheet: [`../docs/board1-wiring-checklist.md`](../docs/board1-wiring-checklist.md).
+
+### Board 1 bring-up
+Do these in order, with the modules unplugged until the step that needs them. Stop at the first failure.
+1. **Power only, PIC and modules out:** 5 V at LS245 pin 20, 0 V at pin 10, 3.3 V at the AMS1117 output, pin 1 (DIR) = 5 V, pin 19 (/OE) = 0 V.
+2. **LS245 outputs with the inputs grounded:** B1 (pin 18) and B2 (pin 17) read about 0.2–0.5 V (driven low).
+3. **Pull-up check:** temporarily connect A1 to 3.3 V. B1 must read **≥ 4.2 V** (without the pull-up it would read about 3.4 V, which is why the pull-up is there). Repeat for A2/B2.
+4. **Dividers:** with the PIC in and a test program driving RC3, RC5, RC6, RB0 and RB1 high (or just bridge each divider top to 5 V), every module-side node reads **2.9–3.1 V**.
+5. **Plug in the R307:** idle, B1/RC7 reads ≥ 4.2 V (the R307 TX idles high).
+6. **Plug in the RC522 and run the Board 1 firmware:** an RC522 that answers its version register (0x91 or 0x92; otherwise Board 2 shows BOARD 1 ERROR / Card reader), and a card read in ENROL mode, prove the SPI path. A fingerprint enrol proves the UART path.
+7. Write what you measured into the table below. Fill in only what was actually measured.
+
+### Board 1 measured levels
+| Point | Expected | Measured | Date / who |
+|---|---|---|---|
+| LS245 pin 20 (VCC) | 4.75–5.25 V | | |
+| AMS1117 output | 3.2–3.4 V | | |
+| B1 (pin 18), A1 grounded | 0.2–0.5 V | | |
+| B1 (pin 18), A1 at 3.3 V | ≥ 4.2 V | | |
+| B2 (pin 17), A2 at 3.3 V | ≥ 4.2 V | | |
+| RC522 SCK / MOSI / SDA / RST node, PIC pin high | 2.9–3.1 V | | |
+| R307 RXD node, RC6 high | 2.9–3.1 V | | |
+| RC7 with R307 idle | ≥ 4.2 V | | |
+
+Power: give the servos (Board 2) their own 5 V ≥ 1 A with 470–1000 µF, with GND shared.
 
 ## 3. How it works
 1. A car stops under a gate beam, and that lane's HC-SR04 sees it. The LCD shows "ENTRY: scan card" or "EXIT: scan card".
-2. The driver taps a card or a finger at the median kiosk. Board 1 sends the user ID.
+2. The driver puts a finger (user) or taps a card (guest) at the median kiosk. Board 1 sends the ID: 1–8 for fingerprint users, 9–12 for guest cards.
 3. Board 2 opens **the lane that has a car waiting**. If both lanes have one, the car that arrived first is served.
-   - **Entry:** if there are free spots, the arm opens. The LCD shows "WELCOME! / name", the user's voice clip plays, and the event is logged.
+   - **Entry:** if there are free spots, the arm opens. The LCD shows "WELCOME! / name" (guests: "Guest 1"–"Guest 4"), the user's own voice clip plays (guests: the generic welcome 0001), and the event is logged.
    - If the lot is full: "PARKING FULL!", track 100, logged.
    - **Exit:** the arm opens, "GOODBYE! / name", track 101, logged.
 4. The arm closes **1.5 s after the beam sees no car**, so it never closes on a car.
-5. Unknown card or finger: "ACCESS DENIED", track 2, logged. For an unknown card the LCD then shows its **UID**, which you can copy into `users_seed.h`.
+5. Unknown card or finger: "ACCESS DENIED", track 2, logged. For an unknown card the LCD then shows its **UID**, which you can copy into `users_seed.h` (optional hard-coded guest cards).
 6. Idle screen: `SMART PARKING / FREE: 05  14:32`. "Free" counts cars that were let in but have not parked yet, so two cars never get the last spot.
 7. **LOG button (Board 2):** shows the newest event; each press goes back one more. It leaves the log after 5 s.
 
-## 4. Adding users (decision D: both ways)
-- **Live, with no rebuild:** press **ENROL** on Board 1, tap a new card, then put the same finger down twice, following the prompts on Board 2's LCD. Saved as the next free ID.
-- **Hard-coded:** tap each card once while it's unregistered, copy the UID shown on the LCD into `board1/users_seed.h` in order, and rebuild Board 1. Then press ENROL and tap that card to give the user a finger.
-- **DELETE** then tap a card: deletes that user and their fingerprint.
+## 4. Adding users (decision 4 Dec 2026)
+Two kinds: **fingerprint users = IDs 1–8** (have names) and **guest cards = IDs 9–12** (no names). A user has a finger OR a card, not both.
+- **ENROL** (one press, yellow LED on): Board 2 shows "ADD USER/GUEST · Card or finger".
+  - **Tap a card** → saved as the next free guest (Guest 1–4). A card already stored → "Card already in". 5th guest → "Guests full (4)".
+  - **Place a finger** → remove → same finger again → saved as the next free user (1–8, R307 slot = ID). A finger that already belongs to someone → "Finger used". 9th → "Users full (8)".
+  - Nothing within ~10–15 s → "Timeout", back to normal.
+- **DELETE** (one press): tap the guest's card, or place the user's finger → that one is deleted (the finger also from the R307). Unknown → "Unknown card" / "Unknown finger".
 - **Hold ENROL + DELETE for 3 s:** deletes everyone, including all fingerprints.
-- **Names:** edit `board2/users_table.h`. Line n is user ID n, so keep the same order as `users_seed.h` or the order of enrolment.
+- **Names:** edit `board2/users_table.h`. Lines 1–8 = fingerprint users in the order you will enrol them (first finger = ID 1). Lines 9–12 stay "Guest 1"–"Guest 4".
+- **Optional hard-coded guest cards:** tap the card while unregistered, copy the UID shown on the LCD into `board1/users_seed.h`, rebuild Board 1.
 
 ## 5. SD card (DFPlayer)
 FAT32, files in the root, named with 4 digits first:
@@ -109,7 +166,8 @@ FAT32, files in the root, named with 4 digits first:
 |---|---|
 | `0001.mp3` | generic welcome |
 | `0002.mp3` | access denied |
-| `0011.mp3`, `0012.mp3` … | personal welcome of user 1, 2 … (user n = 10 + n) |
+| `0001.mp3` | generic welcome (all guests) |
+| `0011.mp3` … `0018.mp3` | personal welcome of fingerprint user 1 … 8 (user n = 10 + n) |
 | `0100.mp3` | parking full |
 | `0101.mp3` | goodbye |
 
@@ -138,8 +196,8 @@ The HC-SR04s measure the **empty floor at power-up**, so start Board 2 with no c
 ## 8. Memory used
 | Where | Contents |
 |---|---|
-| Board 1 EEPROM | 20 users × 6 B: flag, UID[4], finger ID. User n = R307 slot n |
-| Board 2 EEPROM | 0x00–0x02 log index; 0x10–0x24 inside/outside of users 1–20 |
+| Board 1 EEPROM | 0x00–0x07: used-flag of finger user 1–8 (R307 slot = ID); 0x10–0x23: guest 1–4 = flag + UID[4] |
+| Board 2 EEPROM | 0x00–0x02 log index; 0x11–0x1C inside/outside of IDs 1–12 |
 | AT24C256 | 4096 events × 8 B: day, h, m, s, event, user, free, 0x5A |
 
 ## 8b. Call-stack budget (important on the PIC16F877A)
@@ -147,15 +205,16 @@ The PIC16 return stack is only **8 levels** and it overflows silently (the progr
 
 | Board | Deepest chain | Interrupt | Total |
 |---|---|---|---|
-| 1 | 7: `main -> AddUser_Mode -> wait_card -> RFID_GetCard -> RC522_Anticoll -> RC522_Transceive -> RC522_Write -> SPI1_Write` | none | 7 / 8 |
+| 1 | 7: `main -> AddUser_Mode -> FP_Enroll -> fp_wait_remove -> fp_gen_img -> fp_command -> fp_flush -> UART1_Read` | none | 7 / 8 |
 | 2 | 6: `main -> on_auth -> LCD_ShowCarExiting -> LCD_ShowMessage -> Lcd_Chr_Cp -> ep_lcd_byte -> ep_lcd_nibble` | 1 (servo, clock and link RX are macros) | 7 / 8 |
 
 If you add code: don't call the admin modes or `on_auth` from deeper inside helpers, don't call functions from the ISR, and don't wrap `LCD_ShowMessage` in another layer. After every XC8 build, check the output has **no warning (1393) "possible hardware stack overflow"**.
 
 ## 9. Verification status
 - ✅ **Host logic tests** (gcc + EasyPIC mock), `make -C tests`:
-  - Board 1: 10/10 (user list add/find/delete/full, link check byte).
-  - Board 2: 22/22 (servo frame timing in timer ticks, clock rollover, gate state machine, arm never closes on a car, transit, full lot, first-come lane choice, link parser resync, DFPlayer frame bytes match the teammate's verified frame, sonar maths).
+  - Board 1: 24/24 (guest cards + fingerprint users: add/known/full/timeout, delete by card or finger, clear all, with fake R307/RC522).
+  - Board 2: 26/26 (incl. guest names + generic voice); (servo frame timing in timer ticks, clock rollover, gate state machine, arm never closes on a car, transit, full lot, first-come lane choice, link parser resync, DFPlayer frame bytes match the teammate's verified frame, sonar maths).
 - ✅ Both `main.c` compile cleanly with gcc `-Wall -Wextra` against the EasyPIC headers.
 - ⏳ **Not yet built with XC8.** Build both projects in MPLAB X and run `bash tools/mac_verify.sh` in EasyPIC-XC8. Report any warning or error.
+- ⏳ **Board 1 level shifting** (SN74LS245N up + 2.2k/3.3k dividers down) is designed, **not yet measured** on the real board. See "Board 1 bring-up" in section 2.
 - ⏳ Not yet run on hardware or SimulIDE. Test each part on its own first: LCD, servo, one HC-SR04, link, then everything together.

@@ -2,8 +2,9 @@
  * Ported from mikroC to XC8 + EasyPIC-XC8. Function names unchanged.
  *
  * Wiring: SCK -> RC3   MISO -> RC4   MOSI -> RC5   SDA(CS) -> RB0   RST -> RB1   IRQ: not used
- *         3V3 -> 3.3 V regulator, NEVER 5 V. The PIC is 5 V: put a level shifter (or a
- *         1k/2k divider) on SCK, MOSI, CS and RST, and a real shifter on MISO -> RC4.
+ *         3V3 -> 3.3 V regulator (AMS1117), NEVER 5 V. The PIC is 5 V:
+ *         MISO via SN74LS245 A2->B2 + 2.2k pull-up to 5 V (RC4 is a Schmitt input, needs ~4 V);
+ *         SCK/MOSI/SDA/RST via 2.2k/3.3k dividers (5 V -> 3.0 V).
  *
  *   RFID_Init();          once at start-up; returns the chip version (0x91 or 0x92 = OK,
  *                         0x00 / 0xFF = not connected or no power)
@@ -159,8 +160,10 @@ static unsigned char RFID_Init(void) {
     RC522_CS = 1;
     RC522_RST = 0; Delay_ms(50);         /* hardware reset */
     RC522_RST = 1; Delay_ms(50);
-    /* 1.25 MHz: safe through level shifters and jumper wires (review fix) */
-    SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV16, _SPI_DATA_SAMPLE_MIDDLE,
+    /* 312 kHz (Fosc/64): conservative speed for first bring-up. With an LS245 + 2.2k
+       pull-up on MISO and 2.2k/3.3k dividers on SCK/MOSI, DIV16 (1.25 MHz) is electrically
+       fine but NOT yet tested. */
+    SPI1_Init_Advanced(_SPI_MASTER_OSC_DIV64, _SPI_DATA_SAMPLE_MIDDLE,
                        _SPI_CLK_IDLE_LOW, _SPI_ACTIVE_2_IDLE);
     RC522_Init();
     rfid_present = 0;

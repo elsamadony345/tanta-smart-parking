@@ -72,6 +72,19 @@ int main(void) {
     CHECK((unsigned int)((291UL * 35UL) / 64UL) == 159, "291 ticks = 0.93 ms = 159 mm");
     /* 12. spots debounce */
     spot_state = 0; spot_last = 0; spot_same = 0;
+    /* 12b. guests: names + generic voice; fingerprint users: own clip */
+    { const char *g = User_Name(GUEST_ID_BASE), *u = User_Name(8), *x = User_Name(13);
+      CHECK(g[0]=='G' && g[6]=='1' && u[5]=='8' && x == USER_NAMES[0], "names: 8 users, Guest 1..4, out of range -> Guest"); }
+    gState[0] = gState[1] = G_IDLE; spot_state = 0x00; carsInTransit = 0; frames(1);
+    sonar_car[SONAR_EXIT] = 0; sonar_car[SONAR_ENTRY] = 1; frames(1);
+    dfHead = dfTail = dfCount = 0;
+    link(MSG_AUTH, GUEST_ID_BASE + 1);
+    CHECK(dfCount == 10 && dfQ[6] == DF_TRACK_WELCOME, "guest -> generic welcome track 1");
+    sonar_car[SONAR_ENTRY] = 0; frames(80);
+    sonar_car[SONAR_ENTRY] = 1; frames(1); dfHead = dfTail = dfCount = 0;
+    link(MSG_AUTH, 8);
+    CHECK(dfCount == 10 && dfQ[6] == DF_TRACK_USER(8), "user 8 -> own clip 0018");
+    CHECK(INSIDE_BASE + MAX_ID < 0x100 && INSIDE_BASE > 0x02, "inside flags fit the EEPROM, after the log index");
     /* 13. servo ISR macro: one frame = 20 ms, each pin high for exactly its pulse */
     { unsigned long total = 0, hiE = 0, hiX = 0; unsigned int pre; int k, starts = 0;
       entryPulse = SERVO_TICKS(OPEN_US); exitPulse = SERVO_TICKS(CLOSED_US); stage = 4;
