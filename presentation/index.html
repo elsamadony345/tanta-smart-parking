@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Smart Parking · Tanta University</title>
+<link rel="icon" type="image/png" href="assets/tanta-burners/tanta-burners-512.png">
+<link rel="stylesheet" href="deck/deck.css">
+<link rel="stylesheet" href="deck/programming.css">
+<script defer src="vendor/three-0.149.0.min.js"></script>
+<script defer src="vendor/OrbitControls.js"></script>
+<script defer src="deck/scene.js"></script>
+<script defer src="assets/garage-assembly.js"></script>
+<script defer src="deck/netlist.js"></script>
+<script defer src="deck/breadboard.js"></script>
+<script defer src="deck/models.js"></script>
+<script defer src="deck/content.js"></script>
+<script defer src="deck/source.js"></script>
+<script defer src="deck/hardware.js"></script>
+<script defer src="deck/garage.js"></script>
+<script defer src="deck/wiring.js"></script>
+<script defer src="deck/wiring-model.js"></script>
+<script defer src="deck/programming.js"></script>
+<script defer src="deck/deck.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a href="#title" class="brand"><span class="brand-mark" aria-hidden="true">P</span><span>Smart Parking<small>Tanta University · Embedded Systems</small></span></a>
+  <nav aria-label="Presentation sections">
+    <a href="#overview" data-section="system">System</a>
+    <a href="#idle" data-section="journey">Car journey</a>
+    <a href="#rc522" data-section="hardware">Hardware</a>
+  </nav>
+  <div class="header-actions">
+    <a href="guide.html">Build guide ↗</a>
+    <button type="button" id="theme" aria-label="Switch to light theme">Light mode</button>
+  </div>
+</header>
+<main id="slide" data-kind="cover" aria-labelledby="slide-title">
+  <section class="stage" aria-label="Presentation stage">
+    <div id="stage-views" class="stage-views">
+    <div class="scene-host" id="scene-host">
+      <div id="lcd-inset" class="lcd-inset" hidden><span>Model LCD</span></div>
+      <div id="scene-labels" class="scene-labels" aria-hidden="true"></div>
+      <p class="scene-error" id="scene-error" hidden>This browser could not start WebGL. Try opening the deck in Chrome or Safari with graphics acceleration enabled.</p>
+    </div>
+    <section id="wiring-host" class="wiring-host" aria-label="Wiring view" hidden>
+      <div class="wiring-toolbar">
+        <div class="view-switch" role="group" aria-label="Wiring view mode">
+          <button type="button" id="wiring-3d" aria-pressed="true">3D model</button>
+          <button type="button" id="wiring-2d" aria-pressed="false">2D schematic</button>
+          <button type="button" id="wiring-split" aria-pressed="false" hidden>Split</button>
+        </div>
+        <button type="button" id="power-toggle" aria-pressed="false">Show power</button>
+        <button type="button" id="next-wire">Next wire ▶</button>
+      </div>
+      <div class="wire-views">
+        <div id="wire-model" class="wire-model" hidden>
+          <div id="wire-model-canvas" class="wire-model-canvas"></div>
+          <p id="wire-model-error" class="scene-error" hidden>WebGL is unavailable. Open the 2D schematic to trace the wiring.</p>
+        </div>
+        <div id="wire-diagram" class="wire-diagram"></div>
+      </div>
+      <div class="rail-key" aria-label="Distribution rails">
+        <span>Distribution bus</span>
+        <span class="rail-logic">5 V</span><span class="rail-ground">GND</span>
+        <span class="rail-lv">3.3 V</span><span class="rail-servo" id="servo-rail" hidden>5 V servo</span>
+      </div>
+    </section>
+    <div id="programming-host" hidden></div>
+    </div>
+    <header class="slide-heading" id="slide-heading">
+      <p id="eyebrow" class="eyebrow"></p>
+      <h1 id="slide-title">Smart Parking</h1>
+      <p id="subtitle" class="subtitle"></p>
+      <div class="heading-actions" id="heading-actions"></div>
+    </header>
+    <div class="scene-hud" id="scene-hud">
+      <span id="scene-caption"></span>
+      <div>
+        <button type="button" id="replay">Replay</button>
+        <button type="button" id="focus-wire" hidden>Focus wire</button>
+        <button type="button" id="reset-view" title="Reset the 3D camera">Reset view</button>
+      </div>
+    </div>
+  </section>
+  <aside id="details" class="details" aria-label="Slide details"></aside>
+</main>
+<footer class="transport">
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <button type="button" id="open-index"><span aria-hidden="true">☷</span> All slides</button>
+  <div class="stepper">
+    <button type="button" id="prev" aria-label="Previous slide">←</button>
+    <output id="position" aria-live="polite"></output>
+    <button type="button" id="next" aria-label="Next slide">→</button>
+  </div>
+  <div class="transport-end"><span>← → / Space</span><button type="button" id="fullscreen" title="Toggle fullscreen (F)">Fullscreen <span aria-hidden="true">⛶</span></button></div>
+</footer>
+<dialog id="slide-index" aria-labelledby="index-title">
+  <div class="index-title"><h2 id="index-title">All slides</h2><button type="button" id="close-index">Close</button></div>
+  <div id="index-links"></div>
+</dialog>
+</body>
+</html>

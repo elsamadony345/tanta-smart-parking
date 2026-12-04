@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking — Interactive 3D Wiring Model (2× PIC16F877A)</title>
+  <link rel="icon" type="image/png" href="assets/tanta-burners-512.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <main id="viewport">
+      <!-- Floating Top Toolbar -->
+      <header id="toolbar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <div>
+            <h1>Smart Parking 3D Wiring</h1>
+            <span>2× PIC16F877A @ 20 MHz · Real Garage STL + Netlist</span>
+          </div>
+        </div>
+
+        <!-- Board Filter -->
+        <div class="tool-group" role="group" aria-label="Board Filter">
+          <button class="tool-btn active" data-board="all">All Boards</button>
+          <button class="tool-btn" data-board="Board 1">Board 1</button>
+          <button class="tool-btn" data-board="Board 2">Board 2</button>
+        </div>
+
+        <!-- Wire Category Filter -->
+        <div class="tool-group" role="group" aria-label="Wire Category Filter">
+          <button class="tool-btn active" data-cat="all">All</button>
+          <button class="tool-btn" data-cat="signal">Signals</button>
+          <button class="tool-btn" data-cat="power">Power</button>
+        </div>
+
+        <!-- 3D Garage Shell Display Mode -->
+        <div class="tool-group" role="group" aria-label="Garage Shell Mode">
+          <button class="tool-btn active" data-garage="xray" title="Translucent X-Ray 3D-printed garage">Garage X-Ray</button>
+          <button class="tool-btn" data-garage="solid" title="Opaque 3D-printed PLA garage">Solid</button>
+          <button class="tool-btn" data-garage="hidden" title="Hide garage shell">Off</button>
+        </div>
+
+        <!-- Camera Presets -->
+        <div class="tool-group" role="group" aria-label="Camera Presets">
+          <button class="tool-btn active" data-cam="assembly" title="Full 3D-printed garage model + breadboards">In Garage Model</button>
+          <button class="tool-btn" data-cam="breadboards" title="Focus on both breadboards only (hides garage shell)">Breadboards Only</button>
+          <button class="tool-btn" data-cam="board1">Board 1</button>
+          <button class="tool-btn" data-cam="board2">Board 2</button>
+          <button class="tool-btn" data-cam="top">Top</button>
+        </div>
+
+        <!-- Programming Station View / Step -->
+        <div class="tool-group" role="group" aria-label="PIC Programming">
+          <button class="tool-btn prog-btn" id="btn-program-pics" title="Fly to K150 programmer + Tanta Burners laptop & animate moving the PIC to Board 1 / Board 2">
+            <img src="assets/tanta-burners-512.png" alt="" class="btn-app-icon" />
+            <span>Program the PICs</span>
+          </button>
+        </div>
+
+        <div class="spacer"></div>
+
+        <!-- Mode & Display Controls -->
+        <div class="tool-group">
+          <button class="tool-btn" id="btn-step-mode" title="Walk through Section 8 build order step-by-step">Step Mode</button>
+          <button class="tool-btn active" id="btn-labels" title="Toggle 3D floating module labels">Labels</button>
+          <button class="tool-btn" id="btn-theme" title="Switch Light / Dark theme">☀ Light</button>
+          <button class="tool-btn active" id="btn-sidebar" title="Toggle netlist side panel">Panel</button>
+        </div>
+      </header>
+
+      <!-- 3D-Projected Labels Overlay (with SVG leader lines for anti-overlap offsets) -->
+      <svg id="labels-leaders" aria-hidden="true"></svg>
+      <div id="labels-layer"></div>
+
+      <!-- Hover Tooltip -->
+      <div id="hover-tooltip"></div>
+
+      <!-- Controls Hint -->
+      <div id="controls-hint">
+        Drag to orbit · Scroll to zoom · Right-drag to pan · Click any module or wire to inspect · Esc to clear
+      </div>
+
+      <!-- Program the PICs Floating Info Card (K150 + Tanta Burners) -->
+      <section id="programming-card" aria-label="Program the PICs Info Card">
+        <div class="prog-hdr">
+          <img src="assets/tanta-burners-512.png" alt="Tanta Burners" class="prog-icon" />
+          <div class="prog-hdr-text">
+            <h2>Program the PICs · Tanta Burners</h2>
+            <span>K150 Programmer (P18A, FW 3) · 40-pin ZIF</span>
+          </div>
+          <button class="prog-close" id="prog-close" title="Close Programming View" aria-label="Close">×</button>
+        </div>
+
+        <div class="prog-grid">
+          <div class="prog-row">
+            <span class="prog-k">Port</span>
+            <span class="prog-v"><span class="prog-dot"></span>Auto-detected USB-Serial · K150 (P18A)</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-k">Chip</span>
+            <span class="prog-v"><strong>PIC16F877A</strong> (40-pin DIP · Pin 1 at lever end)</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-k">HEX</span>
+            <div class="prog-hex-switch">
+              <button class="prog-pill active" data-hex="board1">board1.hex</button>
+              <button class="prog-pill" data-hex="board2">board2.hex</button>
+              <button class="prog-pill prog-verify-btn" id="btn-prog-verify" title="Run Program + Verify">⚡ Program + Verify</button>
+            </div>
+          </div>
+          <div class="prog-row">
+            <span class="prog-k">Config</span>
+            <span class="prog-v prog-mono"><strong>0x3F72</strong> · HS · WDT off · PWRTE on · BOR on · LVP off</span>
+          </div>
+        </div>
+
+        <div class="prog-status" id="prog-status">
+          PIC16F877A seated in K150 ZIF (Pin 1 at lever end, notch visible).
+        </div>
+
+        <div class="prog-actions">
+          <button class="prog-act-btn primary" id="btn-move-board1">Move chip → Board 1</button>
+          <button class="prog-act-btn primary" id="btn-move-board2">Move chip → Board 2</button>
+          <button class="prog-act-btn" id="btn-seat-zif" title="Seat chip back in K150 ZIF and refocus station">Reset to ZIF</button>
+        </div>
+      </section>
+
+      <!-- Step-by-Step Build Order Bar (Section 8) -->
+      <section id="step-bar" aria-label="Build Step Walkthrough">
+        <div class="step-nav">
+          <button id="step-prev">← Prev</button>
+          <button id="step-next">Next →</button>
+        </div>
+        <div class="step-info">
+          <div class="step-title" id="step-title">Step 2 · Power Rails</div>
+          <div class="step-desc" id="step-desc"></div>
+          <div class="step-progress" id="step-progress"></div>
+        </div>
+        <div class="step-nav">
+          <button id="step-exit">Exit Steps</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Collapsible Right Side Panel -->
+    <aside id="sidebar">
+      <div class="side-tabs">
+        <button class="side-tab active" data-tab="netlist">Netlist (<span id="tab-count">0</span>)</button>
+        <button class="side-tab" data-tab="inspector">Module Inspector</button>
+      </div>
+
+      <div class="side-search" id="netlist-controls">
+        <input type="search" id="search-input" placeholder="Search module, PIC pin (e.g. RC4, 23), colour, ASSUMPTION…" />
+        <div class="color-legend" id="color-legend"></div>
+      </div>
+
+      <div class="side-content">
+        <div class="tab-pane active" id="pane-netlist"></div>
+        <div class="tab-pane" id="pane-inspector">
+          <div class="inspector-empty">
+            Click any 3D module (PIC1, PIC2, RC522, R307, BSS138, LCD 16×2, DFPlayer, AT24C256, HC-SR04, FC-51, SG90, PSU) or floating label to highlight all of its wires and view its pin-by-pin table.
+          </div>
+        </div>
+      </div>
+
+      <footer class="side-footer">
+        <span class="check-pill ok" id="self-check-badge">Checking…</span>
+        <span id="visible-count" style="color: var(--text-muted);">—</span>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- Bundled Three.js r147 classic scripts (100% offline — works via file:// double-click or serve.sh) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="vendor/STLLoader.js"></script>
+
+  <!-- Project Data & 3D Scene Modules -->
+  <script src="js/garage_meshes.js"></script>
+  <script src="js/netlist.js"></script>
+  <script src="js/breadboard.js"></script>
+  <script src="js/modules.js"></script>
+  <script src="js/wires.js"></script>
+  <script src="js/programming_assets.js"></script>
+  <script src="js/programming.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
