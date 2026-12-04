@@ -12,15 +12,16 @@
  *    Data EE protection OFF, Flash write OFF, Code protection OFF
  *  Library Manager: SPI, UART, Software_UART, Button
  *
- *  PIN MAP - BOARD 1
- *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 SDA(CS)  RB1 RST ... RC522 (3.3 V only!)
+ *  PIN MAP - BOARD 1   (physical DIP-40 pin numbers; full table: README "Board 1 - physical pin table")
+ *    RC3 SCK (18)  RC4 MISO (23)  RC5 MOSI (24)  RB0 SDA/CS (33)  RB1 RST (34) ... RC522 (3.3 V only!)
  *        MISO -> SN74LS245 A2->B2 + 2.2k pull-up -> RC4; SCK/MOSI/SDA/RST via 2.2k/3.3k dividers
- *    RC6 TX -> 2.2k/3.3k divider -> R307 RXD     R307 TXD -> SN74LS245 A1->B1 + 2.2k pull-up -> RC7 RX   (57600 baud)
- *    RD7 ............... link TX -> Board 2 RC7 (9600)   (RD6 = unused soft-UART RX)
- *    RB2 ............... ENROL button  (to GND, internal pull-up)
- *    RB4 ............... DELETE button (to GND, internal pull-up)
- *    RD0 / RD1 / RD2 ... LED green (OK) / red (denied) / yellow (admin), 330 Ohm to GND
- *    RB6 RB7 MCLR ...... ICSP; MCLR 10 kOhm to 5 V
+ *    RC6 TX (25) -> 2.2k/3.3k divider -> R307 RXD     R307 TXD -> SN74LS245 A1->B1 + 2.2k pull-up -> RC7 RX (26)   (57600 baud)
+ *    RD7 (30) ............ link TX -> Board 2 RC7 (pin 26) (9600) + shared GND   (RD6 (29) = unused soft-UART RX)
+ *    RB2 (35) ............ ENROL button  (to GND, internal pull-up)
+ *    RB4 (37) ............ DELETE button (to GND, internal pull-up)
+ *    RD0 (19) / RD1 (20) / RD2 (21) ... LED green (OK) / red (denied) / yellow (admin), 330 Ohm to GND
+ *    MCLR (1)  RB6 PGC (39)  RB7 PGD (40) ... ICSP; MCLR 10 kOhm to 5 V
+ *    OSC1 (13) / OSC2 (14) 20 MHz + 22 pF; VDD 11/32, VSS 12/31 (100 nF per pair); all other pins unused
  *
  *  USERS
  *    fingerprint users  IDs 1..8   R307 slot = ID; names on Board 2 (same order)

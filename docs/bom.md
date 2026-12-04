@@ -11,6 +11,8 @@ Started 4 Dec 2026. Only the Board 1 level-shifting parts are filled in. Every o
 | 100 nF ceramic capacitor | 1 | to fill | to fill | LS245 decoupling, right at pin 20. |
 | 2.2 kΩ resistor | 7 (+ spares) | to fill | to fill | 2 pull-ups to 5 V on B1/B2 + 5 divider tops. |
 | 3.3 kΩ resistor | 5 (+ spares) | to fill | to fill | 5 divider bottoms (SCK, MOSI, SDA, RST, R307 RX). |
+| ~100 µF electrolytic (R307 VCC, at the connector) | 1 | to fill | to fill | Added with the Board 1 pin table (4 Dec). |
+| 10–100 µF electrolytic (Board 1 5 V entry) | 1 | to fill | to fill | Bulk capacitor where 5 V enters Board 1. |
 | AMS1117 3.3V Power Module Board 800mA | 1 | 15 EGP | [Mechatronics Store](https://www.mechatronics-store.com/pages/product-details.html?slug=ams1117-33v-power-module-board-800ma&lang=en) | 3.3 V for the RC522 (and R307 pin 6 touch supply). |
 
 Removed from earlier plans: the BSS138 4-channel level-shifter module (40 EGP, Mechatronics Store) and the 1 kΩ series resistor on R307 RX (now a 2.2k/3.3k divider). Rejected: 74HC245/74HC parts (a 74HC input at 5 V needs ~3.5 V for a '1', so it can't read 3.3 V reliably). A 74HCT245 would also work, but it's not what the team has.
