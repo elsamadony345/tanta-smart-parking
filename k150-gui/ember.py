@@ -2,6 +2,8 @@
 import math
 from pathlib import Path
 
+from firmware import DIP_PINS
+
 from PySide6.QtCore import Property, QEasingCurve, QEvent, QPointF, QPropertyAnimation, QRectF, Qt
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QIcon, QLinearGradient, QPainter,
                            QPainterPath, QPen, QRadialGradient, QTextCharFormat,
@@ -55,6 +57,12 @@ def style(c):
     QPushButton#main:disabled { background: %(inset)s; color: %(off)s; border-color: %(edge)s; }
     QPushButton#erase { color: %(red)s; } QPushButton#erase:disabled { color: %(off)s; }
     QPushButton#pill, QPushButton#main, QPushButton#erase { border-radius: 19px; padding: 9px 16px; }
+    QPushButton#segmentZIF { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    QPushButton#segmentICSP { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    QPushButton#segmentZIF:checked, QPushButton#segmentICSP:checked { color: %(cyan)s; border-color: %(cyan)s; }
+    QFrame#wiring { background: %(inset)s; border: 1px solid %(edge)s; border-radius: 10px; }
+    QLabel#pin { font-family: "JetBrains Mono"; color: %(cyan)s; }
+    QFrame#trace { background: %(dim)s; border: none; }
     QPushButton#flat { border: none; background: transparent; color: %(muted)s; }
     QPushButton#flat:hover { color: %(orange)s; }
     QComboBox { padding-right: 24px; }
@@ -280,7 +288,7 @@ class Socket(QWidget):
         p.setFont(font("JetBrains Mono",8))
         p.setPen(pen("#8fa9a5"))
         chip = self.owner.chip.currentText()
-        full = chip in ("16F877A", "16F874A")
+        full = DIP_PINS[chip] == 40
         count = 20 if full else 14
         p.drawText(9,13,"ZIF   /   TOP VIEW" if full else "DIP-28   /   PACKAGE VIEW")
         p.drawText(335,13,"0.1″ PITCH")

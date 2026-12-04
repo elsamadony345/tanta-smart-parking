@@ -98,6 +98,92 @@ class WindowTests(unittest.TestCase):
                 self.window.start_job(name)
         self.create_job.assert_not_called()
 
+    def switch(self, title):
+        next(b for b in self.window.socket_buttons.buttons() if b.text() == title).click()
+
+    def test_socket_choice_persists_without_confirmations(self):
+        window = self.window
+        self.assertEqual(window.socket_mode, "ZIF")
+        self.assertTrue(window.checklist.isHidden())
+        self.switch("ICSP (on board)")
+        for check in window.checks.values():
+            check.setChecked(True)
+        restored = Window()
+        self.addCleanup(restored.close)
+        self.wait_for_scan(restored)
+        self.assertEqual(restored.socket_mode, "ICSP")
+        self.assertEqual(restored.socket_buttons.checkedButton().text(), "ICSP (on board)")
+        self.assertTrue(restored.socket.isHidden())
+        self.assertFalse(restored.checklist.isHidden())
+        self.assertFalse(any(c.isChecked() for c in restored.checks.values()))
+        self.switch("ZIF")
+        self.assertEqual(window.settings.value("socket_mode"), "ZIF")
+        self.assertFalse(window.socket.isHidden())
+
+    def test_icsp_gates_buttons_and_launch_for_every_check(self):
+        window = self.window
+        window.select_file(SAMPLE)
+        self.switch("ICSP (on board)")
+        self.assertTrue(window.detect.isEnabled())
+        self.assert_writes(False)
+        for action in ("Read", "Verify"):
+            self.assertFalse(window.actions[action].isEnabled())
+            with patch.object(window, "prepare_job") as prepare:
+                window.start_job(action)
+                prepare.assert_not_called()
+        window.checks["cable"].setChecked(True)
+        for action in ("Read", "Verify"):
+            self.assertTrue(window.actions[action].isEnabled())
+        self.assert_writes(False)
+        for check in window.checks.values():
+            check.setChecked(True)
+        for check in window.checks.values():
+            check.setChecked(False)
+            self.assert_writes(False)
+            check.setChecked(True)
+        self.assert_writes(True)
+        window.actions["Program + Verify"].click()
+        self.assertEqual(self.create_job.call_args.kwargs["socket_mode"], "ICSP")
+        self.assertTrue(all(not b.isEnabled() for b in window.socket_buttons.buttons()))
+        window.job.action = "Program + Verify"
+        window.job.programmer_mismatch = False
+        window.job_done("Success", "Verified.")
+        self.assertIn("Plug the MCLR 10 kΩ pull-up back into +5 V", window.status.text())
+
+    def test_icsp_checks_reset_on_mode_change_and_reconnect(self):
+        window = self.window
+        window.select_file(SAMPLE)
+        self.switch("ICSP (on board)")
+        for check in window.checks.values():
+            check.setChecked(True)
+        self.scan("COM42")
+        self.assert_writes(True)
+        self.scan()
+        self.scan("COM42")
+        self.choose("COM42")
+        self.assertFalse(any(c.isChecked() for c in window.checks.values()))
+        self.assert_writes(False)
+        window.checks["cable"].setChecked(True)
+        self.switch("ZIF")
+        self.assert_writes(True)
+        self.switch("ICSP (on board)")
+        self.assertFalse(window.actions["Read"].isEnabled())
+        self.assert_writes(False)
+
+    def test_pin_diagram_tracks_selected_dip_part(self):
+        self.switch("ICSP (on board)")
+        for chip, pins in (
+            ("16F877A", ["1", "11 + 32", "12 + 31", "40", "39"]),
+            ("16F874A", ["1", "11 + 32", "12 + 31", "40", "39"]),
+            ("16F876A", ["1", "20", "8 + 19", "28", "27"]),
+            ("16F873A", ["1", "20", "8 + 19", "28", "27"]),
+        ):
+            with self.subTest(chip=chip):
+                self.window.chip.setCurrentText(chip)
+                diagram = self.window.icsp_diagram
+                self.assertIn(chip, diagram.target.text())
+                self.assertEqual([n.text() for n in diagram.numbers], pins)
+
     def test_hotplug_retains_target_and_disarms_on_loss(self):
         self.window.select_file(SAMPLE)
         self.scan("COM42", "COM5")

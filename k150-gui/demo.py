@@ -12,8 +12,9 @@ class SimulatedJob(QObject):
     device_id = Signal(int)
     done = Signal(str,str)
 
-    def __init__(self, window):
+    def __init__(self, window, action):
         super().__init__(window)
+        self.action = action
         self.cancelled = False
         self.events = []
         self.clock = QTimer(self)
@@ -35,7 +36,7 @@ class SimulatedJob(QObject):
 
 
 def simulation(window, action):
-    job = SimulatedJob(window)
+    job = SimulatedJob(window, action)
     window.job = job
     window.bind_job(action)
     window.append_log(f"\n{action} · PIC{window.chip.currentText()} · simulated port\n")
@@ -87,7 +88,7 @@ def present(window, state):
         return
     window.select_file(DEMO_HEX, remember=False)
     window.append_log(f"Loaded {DEMO_HEX.name} · configuration 0x{window.firmware.expected:04X}\n")
-    if state == "hex":
+    if state in ("icsp", "hex"):
         return
     if state == "run":
         start_simulation(window,"Program + Verify")

@@ -23,7 +23,7 @@ folder = COLLECT(window, helper, gui.binaries, gui.datas, cli.binaries, cli.data
                  name="Tanta Burners", upx=False)
 if sys.platform == "darwin":
     app = BUNDLE(folder, name="Tanta Burners.app", icon=icon,
-                 bundle_identifier="edu.tanta.burners",
+                 bundle_identifier="edu.tanta.burners", version="1.1.0",
                  info_plist={"CFBundleName":"Tanta Burners", "CFBundleDisplayName":"Tanta Burners",
                              "LSBackgroundOnly": False, "NSHighResolutionCapable": True,
                              "NSRequiresAquaSystemAppearance": False})

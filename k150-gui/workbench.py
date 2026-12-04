@@ -1,13 +1,13 @@
 """Layout for the native programmer window."""
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
-from PySide6.QtWidgets import (QComboBox, QFrame, QGraphicsDropShadowEffect, QGraphicsOpacityEffect,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGraphicsDropShadowEffect, QGraphicsOpacityEffect,
                                QGridLayout, QHBoxLayout, QLabel, QMenu, QPlainTextEdit,
                                QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from ember import (ICON, ConsoleColors, DropZone, Feedback, Orb, Pill, Socket, Timeline, animate,
                    line, pen, tint)
-from firmware import CHIP_IDS
+from firmware import CHIP_IDS, DIP_PINS, ICSP_PINS
 
 
 def label(text="", role="", wrap=False):
@@ -99,6 +99,38 @@ def card(window, title, kind, meta=""):
         heading.addWidget(label(meta,"meta"))
     layout.addLayout(heading)
     return frame,layout
+
+
+class IcspDiagram(QFrame):
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("wiring")
+        grid = QGridLayout(self)
+        grid.setContentsMargins(13, 10, 13, 10)
+        grid.setColumnStretch(1, 1)
+        grid.addWidget(label("K150 HEADER", "meta"), 0, 0, 1, 2)
+        self.target = label("", "meta")
+        grid.addWidget(self.target, 0, 2, 1, 2)
+        self.numbers = []
+        for row, (source, target) in enumerate((
+            ("VPP", "MCLR"), ("VDD", "+5 V"), ("GND", "VSS"),
+            ("PGD", "RB7"), ("PGC", "RB6"), ("PGM/NC", "Leave open")
+        ), 1):
+            grid.addWidget(label(source), row, 0)
+            grid.addWidget(label(target), row, 2)
+            if source != "PGM/NC":
+                trace = divider()
+                trace.setObjectName("trace")
+                grid.addWidget(trace, row, 1)
+                number = label("", "pin")
+                self.numbers.append(number)
+                grid.addWidget(number, row, 3, Qt.AlignmentFlag.AlignRight)
+
+    def set_chip(self, chip):
+        pins = DIP_PINS[chip]
+        self.target.setText(f"PIC{chip} · DIP-{pins}")
+        for field, number in zip(self.numbers, ICSP_PINS[pins]):
+            field.setText(number)
 
 
 def build(w):
@@ -204,8 +236,30 @@ def build(w):
     w.chip.setAccessibleName("Target PIC")
     w.chip.addItems(CHIP_IDS.keys())
     layout.addWidget(w.chip)
+    modes = QHBoxLayout()
+    modes.setSpacing(0)
+    modes.addWidget(label("Socket  ", "sub"))
+    w.socket_buttons = QButtonGroup(w)
+    for mode, title in (("ZIF", "ZIF"), ("ICSP", "ICSP (on board)")):
+        segment = QPushButton(title)
+        segment.setCheckable(True)
+        segment.setObjectName("segment" + mode)
+        segment.setChecked(mode == w.socket_mode)
+        segment.clicked.connect(lambda checked, mode=mode: w.set_socket_mode(mode))
+        w.socket_buttons.addButton(segment)
+        modes.addWidget(segment)
+    modes.addStretch()
+    layout.addLayout(modes)
     w.socket = Socket(w)
     layout.addWidget(w.socket,1)
+    w.icsp_diagram = IcspDiagram()
+    layout.addWidget(w.icsp_diagram)
+    w.header_note = label("Header pin order varies by K150 revision — follow the silkscreen.", "sub", True)
+    layout.addWidget(w.header_note)
+    w.mclr_note = label("Without a diode, unplug the +5 V end of the 10 kΩ pull-up and reconnect "
+                        "it after programming. For a 1N4148 or 1N4007, connect the anode to +5 V "
+                        "and the cathode through 10 kΩ to MCLR.", "sub", True)
+    layout.addWidget(w.mclr_note)
     w.id_label = label("","meta",True)
     layout.addWidget(w.id_label)
     hardware.addWidget(chip,1)
@@ -234,6 +288,24 @@ def build(w):
     software.addWidget(hex_card)
 
     ops,layout = card(w,"Chip operations","action")
+    w.checklist = QWidget()
+    checks = QVBoxLayout(w.checklist)
+    checks.setContentsMargins(0, 0, 0, 4)
+    checks.setSpacing(4)
+    checks.addWidget(label("ICSP CHECKLIST", "eyebrow"))
+    w.checks = {}
+    for key, title in (
+        ("cable", "ICSP cable wired as shown, with leads under about 15 cm"),
+        ("zif", "ZIF socket empty"),
+        ("power", "Board 5 V off and servo supply unplugged (K150 powers the PIC)"),
+        ("mclr", "MCLR protected by diode or 10 kΩ pull-up disconnected from +5 V"),
+        ("data", "RB6 and RB7 free of other modules"),
+    ):
+        check = QCheckBox(title)
+        check.toggled.connect(w.sync)
+        checks.addWidget(check)
+        w.checks[key] = check
+    layout.addWidget(w.checklist)
     row = QHBoxLayout()
     row.setSpacing(6)
     w.actions = {}

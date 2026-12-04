@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
+from PySide6.QtCore import QCoreApplication, QEventLoop, QProcess, QTimer
 
 from firmware import inspect
 from jobs import Job
@@ -19,9 +19,9 @@ class JobTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QCoreApplication.instance() or QCoreApplication([])
 
-    def simulate(self, action, replies, destination=None, cancel=False):
+    def simulate(self, action, replies, destination=None, cancel=False, mode="ZIF"):
         """Exercise the Qt subprocess lifecycle with local stubs. No serial calls."""
-        job = Job(action, "FAKE", "16F877A", inspect(SAMPLE.read_bytes(), "16F877A"), destination)
+        job = Job(action, "FAKE", "16F877A", inspect(SAMPLE.read_bytes(), "16F877A"), destination, socket_mode=mode)
         calls, result, output = [], [], []
         loop = QEventLoop()
         timeout = QTimer()
@@ -33,6 +33,7 @@ class JobTests(unittest.TestCase):
             calls.append(cmd)
             code = replies[len(calls) - 1]
             arguments = [step.args[step.args.index("-o") + 1]] if "-o" in step.args else []
+            proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
             proc.start(sys.executable, ["-u", "-c", code, *arguments])
 
         def on_log(part):
@@ -74,6 +75,22 @@ class JobTests(unittest.TestCase):
                 self.assertEqual(calls, ["dump"])
                 self.assertEqual(result[0], "Failed")
                 self.assertIn("Read chip ID", result[1])
+
+    def test_icsp_id_errors_in_preflight_and_destructive_session(self):
+        refused = 'import sys; sys.exit("Refused: Read chip ID 0x3FFF, expected 16F877A.")'
+        good = self.write_output(device_dump(0x0E28, 0x3FFF))
+        for replies in ([self.write_output(device_dump(0, 0))], [good, refused]):
+            _, result, _ = self.simulate("Program", replies, mode="ICSP")
+            self.assertEqual(result[0], "Failed")
+            self.assertIn("Read chip ID", result[1])
+            self.assertIn("silkscreen", result[1])
+            self.assertNotIn("ZIF", result[1])
+
+    def test_icsp_fuse_mismatch_includes_board_checks(self):
+        _, result, _ = self.simulate("Verify", [VERIFIED, self.write_output(device_dump(0x0E28, 0x3F7E))],
+                                     mode="ICSP")
+        self.assertIn("Fuse mismatch", result[1])
+        self.assertIn("MCLR", result[1])
 
     def test_verify_catches_fuse_mismatch(self):
         _, result, _ = self.simulate("Verify", [VERIFIED, self.write_output(device_dump(0x0E28, 0x3F7E))])

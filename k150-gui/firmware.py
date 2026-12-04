@@ -7,6 +7,12 @@ from intelhex import IntelHex, IntelHexError
 from picpro.protocol.ChipConfig import ChipConfig
 
 CHIP_IDS = {"16F877A": 0x0E20, "16F876A": 0x0E00, "16F874A": 0x0E60, "16F873A": 0x0E40}
+# PDIP pin diagrams, Microchip DS39582C pp. 2–3. picpro's socket_image gives the package.
+DIP_PINS = {"16F877A": 40, "16F874A": 40, "16F876A": 28, "16F873A": 28}
+ICSP_PINS = {
+    40: ("1", "11 + 32", "12 + 31", "40", "39"),
+    28: ("1", "20", "8 + 19", "28", "27"),
+}
 CONFIG_ADDR = 0x400E
 FUSE_MASK = 0x2FCF
 ERASED = 0x3FFF
@@ -105,7 +111,7 @@ class DeviceIdMismatch(ValueError):
     def __init__(self, actual: int, chip: str):
         self.actual = actual
         super().__init__(f"Read chip ID 0x{actual:04X}, expected {chip} "
-                         f"(0x{CHIP_IDS[chip]:04X} excluding revision). Check the chip and ZIF position.")
+                         f"(0x{CHIP_IDS[chip]:04X} excluding revision).")
 
 
 def require_device_id(actual: int, chip: str):
