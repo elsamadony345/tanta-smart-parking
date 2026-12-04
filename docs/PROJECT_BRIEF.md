@@ -139,14 +139,14 @@ Hardware bring-up first, then the firmware bring-up order from the original inte
 7. FC-51 ×8 on RD0–RD7, tune each pot with the real toy cars. Pass: free count drops when a car parks; fix CAR_PRESENT if inverted.
 8. Board 1: LEDs, buttons, RC522 (2.2k/3.3k dividers on SCK/MOSI/SDA/RST, LS245 + pull-up on MISO), link wire RD7 → RC7 + GND. Pass: unknown card → "ACCESS DENIED" + "UID xx xx xx xx" on Board 2; copy UIDs into users_seed.h.
 9. R307 (2.2k/3.3k divider on RX, LS245 + pull-up on TX). ENROL a card + finger. Pass: "USER SAVED"; card and finger both open the gate.
-10. DFPlayer + microSD + speaker. Pass: the right clip plays. Known issue: firmware uses cmd 0x03 (plays by copy order); recommended fix cmd 0x12 with files in /MP3/0001.mp3… Files: 0001 welcome, 0002 denied, 0011–0030 user greetings (10+ID), 0100 full, 0101 goodbye.
+10. DFPlayer + microSD + speaker. Pass: the right clip plays. XC8 and mikroC select numbered files with command 0x12, starting at /MP3/0001.mp3. Files: 0001 welcome, 0002 denied, 0011–0018 fingerprint user greetings (10+ID), 0100 full, 0101 goodbye.
 11. AT24C256 + 4.7 k pull-ups. Pass: the log button (RB4) shows entries with times.
 12. Fill users_seed.h (UIDs) and users_table.h (names ≤10 chars); record voice clips.
 13. Mount into the 3D model (placement and cable routes in section 7).
 14. Full system test, three clean runs in a row: entry OK, exit OK, denied card, denied finger, lot full, arm never closes on a car, log scroll, power-cycle keeps users.
 
 ## 9. Known status / risks
-- Firmware for both boards is WRITTEN and host-tested (Board 1 10/10, Board 2 22/22), not yet built with XC8 or tested on hardware. Code is in ./SmartParking-XC8/; details in ./HANDOFF-DETAILS.md. Files: board1/{main.c,fingerprint.h,rfid.h,user_records.h,link_tx.h,users_seed.h}, board2/{main.c,servo.h,soft_clock.h,ultrasonic.h,ir_spots.h,dfplayer.h,link_rx.h,lcd_display.h,users_table.h,logbook.h}.
+- The XC8 firmware passed 24/24 and 26/26 host checks and built at -O0 and -O2 with zero warnings. Physical testing of these images is pending. The current stack and resource measurements are in SmartParking-XC8/README.md. Files: board1/{main.c,fingerprint.h,rfid.h,user_records.h,link_tx.h,users_seed.h}, board2/{main.c,servo.h,soft_clock.h,ultrasonic.h,ir_spots.h,dfplayer.h,link_rx.h,lcd_display.h,users_table.h,logbook.h}.
 - Level shifting DECIDED 4 Dec 2026: SN74LS245N up (R307 TX → RC7, RC522 MISO → RC4, each with a 2.2 kΩ pull-up to 5 V) and 2.2k/3.3k dividers down (SCK, MOSI, SDA, RST, R307 RX). Designed, not yet measured; bring-up steps in SmartParking-XC8/README.md. The garage drawings still need this redraw.
 - SPI (Board 1) and I2C (Board 2) both use the MSSP; each board uses only one, so OK.
 - Datasheets are in ./datasheets/<module>/.

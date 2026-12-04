@@ -34,7 +34,20 @@
 #define SOFT_UART_TX_Direction  TRISD7_bit
 #define SOFT_UART_BAUD          9600UL
 
+#define LINK_MODE               LINK_SOFT_TX
+#define FP_LIB_SIZE             32u
+#define RC522_CS                RB0_bit
+#define RC522_CS_Direction      TRISB0_bit
+#define RC522_RST               RB1_bit
+#define RC522_RST_Direction     TRISB1_bit
+#define RC522_SPI_CLOCK         _SPI_MASTER_OSC_DIV64  /* 312.5 kHz for first bring-up */
+
+#define EASYPIC_CORE_ONLY
 #include "EasyPIC.h"
+#include "easypic/uart.h"
+#include "easypic/spi.h"
+#include "easypic/eeprom.h"
+#include "easypic/soft_uart.h"
 #include "users_seed.h"
 #include "fingerprint.h"
 #include "rfid.h"
