@@ -105,11 +105,30 @@
       for (const setting of fuseSettings) fuses.append(node("li", "", setting));
       config.append(node("p", "programming-config-label", "Required Smart Parking configuration"),
         node("code", "programming-word", configWord), fuses);
-      const download = node("a", "datasheet", "Download Tanta Burners");
-      download.href = "https://github.com/elsamadony345/tanta-burners/releases/latest";
-      download.target = "_blank";
-      download.rel = "noopener";
-      sidebar.append(heading, stepList, this.instruction, config, download);
+      const downloads = node("div", "programming-downloads");
+      downloads.setAttribute("role", "group");
+      downloads.setAttribute("aria-label", "Tanta Burners downloads");
+      const release = "https://github.com/elsamadony345/tanta-burners/releases/latest/download/";
+      for (const [platform, filename, glyph] of [
+        ["Windows", "Tanta-Burners-win64.zip", "M2 4.5l8.5-1.2v8H2zm10-1.4L22 1.7v9.6H12zM2 12.8h8.5v8L2 19.5zm10 0h10v9.5l-10-1.4z"],
+        ["Mac", "Tanta-Burners-macOS.zip", "M17.1 12.4a4.6 4.6 0 0 1 2.2-3.9 4.8 4.8 0 0 0-3.8-2c-1.6-.2-3 1-3.8 1-.8 0-2-1-3.3-1A4.9 4.9 0 0 0 4.3 9c-1.8 3.1-.5 7.7 1.2 10.2.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.3-.8s2 .8 3.3.8 2.2-1.2 3-2.4a10.8 10.8 0 0 0 1.4-2.9 4.4 4.4 0 0 1-2.5-3.9zM14.5 4.9a4.6 4.6 0 0 0 1.1-3.3 4.8 4.8 0 0 0-3.1 1.6 4.4 4.4 0 0 0-1.1 3.2 4 4 0 0 0 3.1-1.5z"]
+      ]) {
+        const link = node("a", "programming-download", `Download for ${platform}`);
+        link.href = release + filename;
+        link.target = "_blank";
+        link.rel = "noopener";
+        const svgNS = "http://www.w3.org/2000/svg";
+        const symbol = document.createElementNS(svgNS, "svg");
+        symbol.setAttribute("viewBox", "0 0 24 24");
+        symbol.setAttribute("aria-hidden", "true");
+        symbol.setAttribute("focusable", "false");
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", glyph);
+        symbol.append(path);
+        link.prepend(symbol);
+        downloads.append(link);
+      }
+      sidebar.append(heading, downloads, stepList, this.instruction, config);
 
       this.select(0);
       this.themeObserver = new MutationObserver(() => this.updateImage());

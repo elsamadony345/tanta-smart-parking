@@ -39,6 +39,23 @@
 .programming-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; }
 .programming-heading h3 { margin: 0; font-size: 1.1rem; }
 .programming-icon { flex: none; }
+.programming-downloads { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.programming-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 6px;
+  background: var(--raised, var(--surface-2));
+  color: var(--accent);
+  font-size: .79rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.programming-download:hover, .programming-download:focus-visible { border-color: var(--accent); }
+.programming-download svg { width: 14px; height: 14px; flex: none; fill: currentColor; }
 .programming-steps { display: grid; gap: 4px; margin: 0 0 9px; padding: 0; list-style: none; }
 .programming-step {
   display: flex;
