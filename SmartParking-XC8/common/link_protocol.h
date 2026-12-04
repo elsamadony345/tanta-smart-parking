@@ -43,7 +43,20 @@
 #define ST_FINGER_USED   10    /* "Finger already used"             */
 #define ST_CLEARING      11    /* "Clearing all users..."           */
 #define ST_ALL_DELETED   12    /* "All users deleted"               */
-#define ST_REENROL       13    /* "Known card - new finger"         */
+#define ST_REENROL       13    /* (old flow, no longer sent)        */
+#define ST_ENROL_ANY     14    /* "ADD USER/GUEST  Card or finger"  */
+#define ST_DELETE_ANY    15    /* "DELETE  Card or finger"          */
+#define ST_UNKNOWN_FINGER 16   /* "DELETE USER  Unknown finger"     */
+#define ST_CARD_KNOWN    17    /* "ADD GUEST  Card already in"      */
+#define ST_GUESTS_FULL   18    /* "ADD GUEST  Guests full"          */
+
+/* ---- user IDs (same on both boards) ----
+ * 1..8   fingerprint users (R307 slot = ID), names + own voice clip on Board 2
+ * 9..12  guest cards (no names: Board 2 shows "Guest 1".."Guest 4", generic welcome) */
+#define N_FINGER_USERS   8
+#define N_GUESTS         4
+#define GUEST_ID_BASE    (N_FINGER_USERS + 1)
+#define MAX_ID           (N_FINGER_USERS + N_GUESTS)
 
 /* ---- MSG_ERROR codes ---- */
 #define ERR_R307         1     /* fingerprint sensor not answering  */

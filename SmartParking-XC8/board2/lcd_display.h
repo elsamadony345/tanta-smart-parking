@@ -106,16 +106,21 @@ static void LCD_ShowAdmin(unsigned char code) {
         case ST_ENROL_SCAN:    LCD_ShowMessage("ADD USER", "Scan card..."); break;
         case ST_PLACE_FINGER:  LCD_ShowMessage("ADD USER", "Place finger"); break;
         case ST_REMOVE_FINGER: LCD_ShowMessage("ADD USER", "Remove finger"); break;
-        case ST_AGAIN:         LCD_ShowMessage("ADD USER", "Same finger again"); break;
+        case ST_AGAIN:         LCD_ShowMessage("ADD USER", "Same finger agn"); break;
         case ST_FAILED:        LCD_ShowMessage("ADD USER", "Finger failed"); break;
         case ST_TIMEOUT:       LCD_ShowMessage("ADMIN", "Timeout"); break;
-        case ST_LIST_FULL:     LCD_ShowMessage("ADD USER", "List full"); break;
+        case ST_LIST_FULL:     LCD_ShowMessage("ADD USER", "Users full (8)"); break;
         case ST_DELETE_SCAN:   LCD_ShowMessage("DELETE USER", "Scan card..."); break;
         case ST_UNKNOWN_CARD:  LCD_ShowMessage("DELETE USER", "Unknown card"); break;
         case ST_FINGER_USED:   LCD_ShowMessage("ADD USER", "Finger used"); break;
         case ST_CLEARING:      LCD_ShowMessage("CLEAR ALL", "Clearing..."); break;
         case ST_ALL_DELETED:   LCD_ShowMessage("CLEAR ALL", "All deleted"); break;
         case ST_REENROL:       LCD_ShowMessage("Known card", "New finger..."); break;
+        case ST_ENROL_ANY:     LCD_ShowMessage("ADD USER/GUEST", "Card or finger"); break;
+        case ST_DELETE_ANY:    LCD_ShowMessage("DELETE", "Card or finger"); break;
+        case ST_UNKNOWN_FINGER:LCD_ShowMessage("DELETE USER", "Unknown finger"); break;
+        case ST_CARD_KNOWN:    LCD_ShowMessage("ADD GUEST", "Card already in"); break;
+        case ST_GUESTS_FULL:   LCD_ShowMessage("ADD GUEST", "Guests full (4)"); break;
         default:               LCD_ShowMessage("ADMIN", "?"); break;
     }
 }

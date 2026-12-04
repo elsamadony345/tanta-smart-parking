@@ -13,16 +13,18 @@
  *    users_seed.h    hard-coded team cards
  *
  *  PIN MAP - BOARD 1
- *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 CS  RB1 RST ... RC522 (3.3 V! level shifting)
+ *    RC3 SCK  RC4 MISO  RC5 MOSI  RB0 CS  RB1 RST ... RC522 (3.3 V! BSS138 shifter + dividers)
  *    RC6 TX  RC7 RX ................................. R307 (57600, shifter on R307 TX)
  *    RD7 ............................................ link TX -> Board 2 RC7 (9600)
  *    RB2 ............................................ ENROL button  (to GND, internal pull-up)
  *    RB4 ............................................ DELETE button (to GND, internal pull-up)
  *    RD0 / RD1 / RD2 ................................ LED green / red / yellow (330 R to GND)
  *    RB6 RB7 MCLR ................................... ICSP (keep free)
- *  Admin: ENROL = add a user (or give a known card a new finger)
- *         DELETE = delete the user of the next card tapped
- *         hold ENROL + DELETE for 3 s = delete ALL users and all fingers
+ *  Users: fingerprint users = IDs 1..8 (R307 slot = ID), guest cards = IDs 9..12.
+ *  Admin (one-shot, yellow LED on while it runs):
+ *         ENROL  then tap a card = new guest,      or place a finger = new user
+ *         DELETE then tap the card = delete guest, or place the finger = delete user
+ *         hold ENROL + DELETE for 3 s = delete ALL users, guests and fingers
  * ===================================================================================== */
 #define _XTAL_FREQ 20000000UL
 
@@ -42,8 +44,6 @@
 #define LED_GREEN   RD0_bit
 #define LED_RED     RD1_bit
 #define LED_ADMIN   RD2_bit
-
-static unsigned char rfid_ok, fp_ok;
 
 static void blink(unsigned char green) {         /* short feedback on Board 1 itself */
     if (green) LED_GREEN = 1; else LED_RED = 1;
@@ -137,7 +137,7 @@ void main(void) {
         switch (handle_buttons()) {
             case ACT_ENROL:
                 LED_ADMIN = 1;
-                if (fp_ok) (void)AddUser_Mode(); else Link_Send(MSG_ERROR, ERR_R307);
+                (void)AddUser_Mode();             /* card -> guest, finger -> user */
                 LED_ADMIN = 0;
                 break;
             case ACT_DELETE:

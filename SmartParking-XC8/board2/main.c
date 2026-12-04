@@ -128,7 +128,7 @@ static void on_auth(unsigned char id) {
         }
         entry_open();
         LCD_ShowWelcome(id);
-        DF_PlayTrack(DF_TRACK_USER(id));
+        DF_PlayTrack(id >= GUEST_ID_BASE ? DF_TRACK_WELCOME : DF_TRACK_USER(id));   /* guests: generic */
         User_SetInside(id, 1);
         carsInTransit++;
         transitSince = now();
