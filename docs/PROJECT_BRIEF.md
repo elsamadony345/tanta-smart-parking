@@ -63,7 +63,7 @@ A smart parking lot built on **two PIC16F877A boards at 20 MHz**, inside a 3D-pr
 ## 3. Power plan (ASSUMPTIONS – confirm with Mohamed)
 - Logic 5 V: regulated 5 V ≥2 A supply (or LM2596 buck from 9–12 V) feeding both breadboards' 5 V rails.
 - Servos: **separate** 5 V ≥1 A supply + 470–1000 µF capacitor at the servo rail. GND of all supplies tied together.
-- 3.3 V for RC522: AMS1117-3.3 regulator module from the 5 V rail (on Board 1). **Not yet confirmed in the BOM.**
+- 3.3 V for RC522: AMS1117-3.3 regulator module (800 mA) from the 5 V rail (on Board 1). Chosen 4 Dec 2026 (see docs/bom.md). It also feeds R307 pin 6 (touch-detect supply only); the R307 itself (pin 1) runs from 5 V.
 - All grounds common (Board 1, Board 2, servo supply).
 
 ## 4. Full netlist – Board 1 (PIC1, authentication)
@@ -72,18 +72,18 @@ A smart parking lot built on **two PIC16F877A boards at 20 MHz**, inside a 3D-pr
 |---|---|---|---|
 | RC522 3.3V | — | 3.3 V rail | NOT 5 V |
 | RC522 GND | — | GND | |
-| RC522 SDA (SS/CS) | divider 1 kΩ series / 2.2 kΩ to GND | RB0 (33) | PIC→RC522, 5 V→3.3 V |
-| RC522 RST | divider 1k/2.2k | RB1 (34) | |
-| RC522 SCK | divider 1k/2.2k | RC3 (18) | SPI clock Fosc/16 = 1.25 MHz |
-| RC522 MOSI | divider 1k/2.2k | RC5/SDO (24) | |
-| RC522 MISO | BSS138 shifter ch1 (LV=RC522, HV=PIC) | RC4/SDI (23) | needs a real shifter: RC4 input needs ~4 V |
+| RC522 SDA (SS/CS) | divider 2.2 kΩ (from PIC) / 3.3 kΩ to GND | RB0 (33) | PIC→RC522, 5 V→3.0 V |
+| RC522 RST | divider 2.2k/3.3k | RB1 (34) | |
+| RC522 SCK | divider 2.2k/3.3k | RC3 (18) | SPI clock Fosc/64 = 312 kHz (conservative for first bring-up) |
+| RC522 MOSI | divider 2.2k/3.3k | RC5/SDO (24) | |
+| RC522 MISO | SN74LS245N A2 (pin 3) → B2 (pin 17) + 2.2 kΩ pull-up to 5 V | RC4/SDI (23) | RC4 is a Schmitt input, needs ~4 V; LS245 VOH alone is only 2.4–3.4 V |
 | RC522 IRQ | — | not connected | |
 | R307 VCC (5V) | — | 5 V rail | |
 | R307 GND | — | GND | |
-| R307 RXD | divider 1k/2.2k | RC6/TX (25) | 57600 baud |
-| R307 TXD | BSS138 shifter ch2 (LV=R307, HV=PIC) | RC7/RX (26) | RC7 needs ~4 V |
+| R307 RXD (pin 4) | divider 2.2k/3.3k | RC6/TX (25) | 57600 baud |
+| R307 TXD (pin 3) | SN74LS245N A1 (pin 2) → B1 (pin 18) + 2.2 kΩ pull-up to 5 V | RC7/RX (26) | RC7 is a Schmitt input, needs ~4 V |
 | R307 Touch/3V3 wires | — | not connected | |
-| Shifter LV / HV / GND | — | 3.3 V / 5 V / GND | 4-ch BSS138 module |
+| SN74LS245N power/control | — | pin 20 VCC = 5 V (+100 nF), pin 10 GND, pin 19 /OE = GND, pin 1 DIR = 5 V (A→B) | unused A3–A8 (pins 4–9) to GND, B3–B8 (pins 11–16) open. Must run at 5 V (4.75–5.25 V) |
 | ENROL button | button to GND | RB2 (35) | internal pull-ups |
 | DELETE button | button to GND | RB4 (37) | hold both 3 s = clear all |
 | Green LED | 330 Ω to GND | RD0 (19) | |
@@ -120,7 +120,7 @@ A smart parking lot built on **two PIC16F877A boards at 20 MHz**, inside a 3D-pr
 Assembled 384 × 366 × ~89 mm, T-shaped footprint. Parts: 01 hall left 198.5×186×23; 02 hall right 192×186×77 (LCD built into raised right front wall); 03 gate tile 168×186.5×3; 04 gate unit ×2 66×40×79 (hold HC-SR04 + SG90); 05 barrier arm ×2 68.5×14×3; 06 RFID kiosk 31×44.4×87.4; 07 R307 slide-in tower 28×30×49.5. Median order: R307 tower on the street side, RFID kiosk behind it, between entry and exit lanes. 8 parking spots each with an FC-51 looking down/at the car. Breadboards sit under/behind the model; sensors connect by jumper wires through a cable tray.
 
 ## 7. Breadboard plan and physical placement
-- Planned: **2 × 830-point breadboards, one per board** (actual count NOT RECORDED – mark as assumption). Board 1 breadboard: PIC1 + crystal + ICSP + AMS1117-3.3 + level shifting (dividers 1k/2.2k + shifter for MISO and R307 TX) + 2 buttons + 3 LEDs. Board 2 breadboard: PIC2 + crystal + ICSP + LCD pot/header + AT24C256 + DFPlayer + log button + power distribution for 8 FC-51, 2 HC-SR04, 2 servos (servo supply rail separate). A small extra breadboard/strip for sensor power distribution is allowed if it does not fit – label as assumption.
+- Planned: **2 × 830-point breadboards, one per board** (actual count NOT RECORDED – mark as assumption). Board 1 breadboard: PIC1 + crystal + ICSP + AMS1117-3.3 + level shifting (SN74LS245N + 2 × 2.2k pull-ups up; 5 × 2.2k/3.3k dividers down) + 2 buttons + 3 LEDs. Board 2 breadboard: PIC2 + crystal + ICSP + LCD pot/header + AT24C256 + DFPlayer + log button + power distribution for 8 FC-51, 2 HC-SR04, 2 servos (servo supply rail separate). A small extra breadboard/strip for sensor power distribution is allowed if it does not fit – label as assumption.
 - **Placement next to the 3D-printed model (decided):** electronics sit BESIDE the model at its two empty FRONT corners, not under the hall. **Board 1 front-LEFT, next to the RFID kiosk. Board 2 front-RIGHT, under the LCD wall, beside the exit gate; speaker next to it.**
 - Cable routes: gate HC-SR04 + servo cables go down a shaft inside each gate unit's servo pillar, through a hole in the gate tile into 2.5 mm channels under the gate tile. Kiosk/R307 cables drop into the underside spine channel to Board 1. IR sensor cables leave the open sensor bays on the hall's outer sides and clip into hooks on a 10 mm tray strip along each outer edge. LCD cables run along the inside of the raised wall, then down at the right corner. Longest runs ~40–50 cm (left-row IRs → Board 2).
 - **Real 3D model files exist:** garage/export/smart_parking.obj (+ .mtl, .fbx, .blend), garage/asm/*.stl (assembled-position parts: Hall_Left, Hall_Right, Gate_Tile, Gate_Unit_Entry/Exit, Barrier_Arm_Entry/Exit, RFID_Kiosk, Fingerprint_Tower), garage/stl/*.stl (print orientation). Units mm. Use garage/asm or the OBJ for scenes. NOTE: garage/README.txt and garage/smart-parking-schematics.pdf electrical sheets use an OLD pin map – ignore their pins; this brief wins.
@@ -136,8 +136,8 @@ Hardware bring-up first, then the firmware bring-up order from the original inte
 5. Servo on RC2 with its separate supply. Pass: steady arm; calibrate CLOSED_US (~1443) / OPEN_US (~2000). Then exit servo on RC1.
 6. One HC-SR04 (entry, RB0/RB1), boot with an empty lane (floor calibration). Pass: "ENTRY: scan card / or fingerprint" appears with a car, disappears after it leaves. Then the exit sensor (RB2/RB3).
 7. FC-51 ×8 on RD0–RD7, tune each pot with the real toy cars. Pass: free count drops when a car parks; fix CAR_PRESENT if inverted.
-8. Board 1: LEDs, buttons, RC522 (dividers + shifter on MISO), link wire RD7 → RC7 + GND. Pass: unknown card → "ACCESS DENIED" + "UID xx xx xx xx" on Board 2; copy UIDs into users_seed.h.
-9. R307 (divider on RX, shifter on TX). ENROL a card + finger. Pass: "USER SAVED"; card and finger both open the gate.
+8. Board 1: LEDs, buttons, RC522 (2.2k/3.3k dividers on SCK/MOSI/SDA/RST, LS245 + pull-up on MISO), link wire RD7 → RC7 + GND. Pass: unknown card → "ACCESS DENIED" + "UID xx xx xx xx" on Board 2; copy UIDs into users_seed.h.
+9. R307 (2.2k/3.3k divider on RX, LS245 + pull-up on TX). ENROL a card + finger. Pass: "USER SAVED"; card and finger both open the gate.
 10. DFPlayer + microSD + speaker. Pass: the right clip plays. Known issue: firmware uses cmd 0x03 (plays by copy order); recommended fix cmd 0x12 with files in /MP3/0001.mp3… Files: 0001 welcome, 0002 denied, 0011–0030 user greetings (10+ID), 0100 full, 0101 goodbye.
 11. AT24C256 + 4.7 k pull-ups. Pass: the log button (RB4) shows entries with times.
 12. Fill users_seed.h (UIDs) and users_table.h (names ≤10 chars); record voice clips.
@@ -146,11 +146,11 @@ Hardware bring-up first, then the firmware bring-up order from the original inte
 
 ## 9. Known status / risks
 - Firmware for both boards is WRITTEN and host-tested (Board 1 10/10, Board 2 22/22), not yet built with XC8 or tested on hardware. Code is in ./SmartParking-XC8/; details in ./HANDOFF-DETAILS.md. Files: board1/{main.c,fingerprint.h,rfid.h,user_records.h,link_tx.h,users_seed.h}, board2/{main.c,servo.h,soft_clock.h,ultrasonic.h,ir_spots.h,dfplayer.h,link_rx.h,lcd_display.h,users_table.h,logbook.h}.
-- Level shifting not decided yet; drawings used 1k/2.2k dividers (5 V→3.4 V) into the RC522; RC4 (MISO) and RC7 (R307 TX) need a real shifter (74HCT gate or BSS138/2N7000). Still to buy (74ACT245 out of stock → BSS138/2N7000 module or 74HCT buffer).
+- Level shifting DECIDED 4 Dec 2026: SN74LS245N up (R307 TX → RC7, RC522 MISO → RC4, each with a 2.2 kΩ pull-up to 5 V) and 2.2k/3.3k dividers down (SCK, MOSI, SDA, RST, R307 RX). Designed, not yet measured; bring-up steps in SmartParking-XC8/README.md. The garage drawings still need this redraw.
 - SPI (Board 1) and I2C (Board 2) both use the MSSP; each board uses only one, so OK.
 - Datasheets are in ./datasheets/<module>/.
 
 ### Electrical review fixes (from the 3D wiring check, 4 Dec 2026)
-1. **RC522 MISO through a BSS138 is too slow at 1.25 MHz SPI** (its pull-up gives slow rising edges). Fix one of: set SPI to `_SPI_MASTER_OSC_DIV64` (≈312 kHz, plenty for RC522) in board1 init, or use a 74HCT125 buffer instead of the BSS138 for MISO. Firmware change not applied yet.
+1. **SPI speed: DONE.** Board 1 uses `_SPI_MASTER_OSC_DIV64` (312 kHz) in both builds. It was first chosen for a BSS138 shifter; with the SN74LS245N + 2.2k pull-up it is kept as a conservative speed for the first bring-up (DIV16 would be electrically fine but is not tested).
 2. **MCLR needs a 1N4148 diode** in series with the 10 kΩ pull-up (+5 V → anode, cathode → 10 kΩ → MCLR) so the K150's ~13 V VPP doesn't back-feed the 5 V rail during in-circuit programming. If the PIC is always pulled and flashed in the K150 ZIF socket, it isn't needed.
 3. **DFPlayer needs a 220–470 µF electrolytic across its VCC/GND**, right at the module. It draws current spikes when audio starts, which can reset the PIC or cause pops.

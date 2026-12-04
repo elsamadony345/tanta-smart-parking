@@ -319,12 +319,12 @@ The PIC16F877A has 368 B RAM and 8K words of flash.
 2. **Breadboards:** NOT RECORDED. The plan had **2 × 830-point**.
 3. **Power supplies:** NOT DECIDED / NOT RECORDED.
    - **Advice given:** servos on their own **≥ 1 A 5 V** supply with a **470–1000 µF** capacitor and a shared GND.
-   - **RC522:** the plan and drawings used an **AMS1117-3.3 module** (listed in stock on 14 Nov). Whether it was bought: NOT RECORDED.
-4. **Level shifting:** NOT DECIDED.
-   - **Why it's open:** the 74ACT245 and all the BSS138 modules were out of stock.
-   - **Options given:** BSS138 module, 2N7000 discrete, or a 74HCT buffer.
-   - **What the drawings PDF shows:** **1 kΩ / 2.2 kΩ dividers** (5 V → 3.4 V) on SCK, MOSI, SS and RST into the RC522, with RC522 MISO going straight to RC4.
-   - **The firmware README says** RC4 (Schmitt input, needs ~0.8 VDD = 4 V) and RC7 from the R307 TX **need a real shifter.** A 74HCT gate reads 3.3 V as high, so it works for both 3.3 V → 5 V lines.
+   - **RC522:** **AMS1117-3.3 module (800 mA) chosen** (4 Dec 2026, docs/bom.md). It feeds the RC522 and R307 pin 6 (touch supply only); the R307 runs from 5 V.
+4. **Level shifting: DECIDED (4 Dec 2026), designed / not yet measured.**
+   - **Up (3.3 V → 5 V):** a TI **SN74LS245N** at 5 V (DIR = 5 V, /OE = GND, unused A3–A8 to GND). R307 TX → A1 (pin 2) → B1 (pin 18) → RC7, and RC522 MISO → A2 (pin 3) → B2 (pin 17) → RC4, each with a **2.2 kΩ pull-up to 5 V** (LS output high is only 2.4–3.4 V; RC4/RC7 are Schmitt inputs needing ~4 V).
+   - **Down (5 V → 3.3 V):** **2.2 kΩ / 3.3 kΩ dividers** (→ 3.0 V) on RC3 SCK, RC5 MOSI, RB0 SDA, RB1 RST and RC6 → R307 RX.
+   - SPI stays at 312 kHz (Fosc/64) for the first bring-up. Details and bring-up steps: SmartParking-XC8/README.md section 2; wiring sheet docs/board1-wiring-checklist.md.
+   - The drawings PDF still shows the old 1k/2.2k dividers and must be redrawn.
 5. **Speaker:** the plan was an **8 Ω 3 W (YD66-2)** from Makers. Whether it was bought: NOT RECORDED.
 6. **Mounting and cables** (garage/README.txt + gen_garage.py):
    - **Board placement:** the electronics sit **beside the model, at the two empty front corners**, not under the hall. Board 1 goes front-LEFT next to the kiosk. Board 2 goes front-RIGHT under the LCD wall, beside the exit gate, with the speaker next to it.
@@ -412,7 +412,7 @@ The PIC16F877A has 368 B RAM and 8K words of flash.
 7. **Open questions waiting on you:**
    - Real card UIDs and user names, and the voice clips.
    - Servo and HC-SR04 calibration values, and the FC-51 polarity.
-   - Which level shifter or dividers, and the power supplies.
+   - The power supplies (the level shifter is decided: SN74LS245N up, dividers down).
    - What actually arrived from the orders, and the breadboard count.
    - The new demo date.
    - Whether to switch the DFPlayer to command 0x12 + `/MP3/`.
