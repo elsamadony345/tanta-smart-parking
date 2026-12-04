@@ -4,3 +4,4 @@ __pycache__/
 k150-gui/.venv/
 k150-gui/build/
 k150-gui/dist/
+site-dist/
