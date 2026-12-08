@@ -302,6 +302,7 @@ dialog::backdrop { background: #070b13b8; }
 .trace-table th { padding: 4px 3px; text-align: left; color: var(--soft); font-weight: 600; }
 .trace-table td { border-top: 1px solid var(--line); padding: 3px; }
 .trace-table td:nth-child(2) { color: var(--muted); }
+.legend-channel { display: block; margin-top: 2px; color: var(--soft); font-size: .92em; }
 .trace-table td:first-child { width: 27px; }
 .trace-table tr { cursor: pointer; }
 .trace-table .is-traced { background: var(--raised); }

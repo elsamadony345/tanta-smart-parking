@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Smart Parking | Project presentation</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="../deck/bss138.js"></script>
+<script defer src="data.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body class="deck-page">
+<a class="skip-link" href="#stage">Skip to presentation</a>
+<header class="app-bar">
+  <a class="wordmark" href="#title"><span class="parking-mark" aria-hidden="true">P</span><span>Smart Parking<small>Tanta University · Embedded Systems</small></span></a>
+  <nav aria-label="Project pages"><a href="guide.html">Build guide ↗</a><button type="button" data-theme-button>Theme</button></nav>
+</header>
+<main class="deck-main" aria-label="Presentation"><div id="stage" tabindex="-1"></div></main>
+<footer class="deck-controls" aria-label="Presentation controls">
+  <progress id="progress" value="0" max="1" aria-label="Presentation progress"></progress>
+  <div class="control-inner">
+    <button type="button" id="fullscreen">Fullscreen</button>
+    <div class="slide-transport">
+      <button type="button" id="back" aria-label="Previous slide">←</button>
+      <output id="position" aria-live="polite"></output>
+      <button type="button" id="forward" aria-label="Next slide">→</button>
+    </div>
+    <button type="button" id="show-overview">Overview</button>
+  </div>
+</footer>
+<dialog id="overview" aria-labelledby="overview-title">
+  <div class="dialog-heading"><h2 id="overview-title">Slide overview</h2><button type="button" id="close-overview">Close</button></div>
+  <div class="overview-grid" id="overview-grid"></div>
+</dialog>
+<noscript><p class="noscript">Enable JavaScript to view the project slides.</p></noscript>
+</body>
+</html>

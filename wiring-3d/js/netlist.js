@@ -1,15 +1,13 @@
 /**
  * Smart Parking — Single Source of Truth Netlist & Module Metadata
- * Generated directly from SmartParking-XC8/README.md (Sec 2), docs/board1-wiring-checklist.md,
- * and docs/PROJECT_BRIEF.md (updated 4 Dec 2026:
- *   - Board 1 level shifting: TI SN74LS245N (A→B) + 2.2 kΩ pull-ups up, 5× 2.2 kΩ / 3.3 kΩ dividers down (3.0 V)
- *   - RC522 SPI = 312 kHz (Fosc/64, conservative for first bring-up)
- *   - AMS1117-3.3 feeds RC522 3.3V and R307 pin 6 (touch-detect supply only)
+ * Based on the project wiring brief with the Board 1 owner revision of 6 Dec 2026:
+ *   - Board 1 level shifting: two 4-channel BSS138 breakouts, 10 kΩ pull-ups on each side
+ *   - RC522 SPI = 312.5 kHz (Fosc/64)
+ *   - AMS1117-3.3 feeds both BSS138 LV headers, RC522 3.3V and R307 pin 6 (touch-detect supply only)
  *   - 2 × 830-point breadboards, one per board [ASSUMPTION]
  *   - Physical placement at Front-Left (Board 1) & Front-Right (Board 2) of the 3D-printed garage
  *   - Real cable routes via gate shafts, median spine, outer hall trays, and LCD wall
- *   - Revised Section 8 bring-up order)
- * and verified against module datasheets in ./datasheets/.
+ *   - Revised Section 8 bring-up order
  */
 (function (global) {
   'use strict';
@@ -88,13 +86,13 @@
       step: 2,
       briefStep: 2,
       title: 'Step 2 · Power Rails & Regulators',
-      desc: 'Wire 5 V logic rail across Board 1 & Board 2 (bridge center rail splits 31↔33 on every used rail!), separate Servo 5 V rail + 1000 µF bulk cap on Board 2 bottom-right half ONLY (cols 33–61, strictly isolated from logic +5 V), AMS1117-3.3 on Board 1 bottom rail (feeds RC522 3.3V and R307 pin 6 touch supply only), 100 µF bulk caps, and common GND.'
+      desc: 'Wire 5 V logic rail across Board 1 & Board 2 (bridge center rail splits 31↔33 on every used rail!), add 100 µF / 16 V electrolytic + 100 nF ceramic input decoupling caps across +5 V/GND on both boards, separate Servo 5 V rail + 1000 µF / 16 V bulk cap on Board 2 bottom-right half ONLY (cols 33–61, strictly isolated from logic +5 V), AMS1117-3.3 on Board 1 bottom rail (feeds both BSS138 LV headers, RC522 3.3V and R307 pin 6 touch supply only; add ≥10 µF / 16 V output electrolytic to GND if module has none fitted [ASSUMPTION]), and common GND.'
     },
     {
       step: 3,
       briefStep: 3,
       title: 'Step 3 · Board 1 & Board 2 Minimum Systems',
-      desc: 'Place both PIC16F877A chips (20 MHz crystal + 2×22 pF, 2×100 nF decoupling, 10 kΩ MCLR pull-up — no diode: unplug +5 V leg before ICSP & plug back after, 5-pin K150 ICSP header). First flash in K150 ZIF socket (config 0x3F72: HS, WDT off, PWRTE on, BOR on, LVP off).'
+      desc: 'Place both PIC16F877A chips (20 MHz crystal + 2×22 pF, 2×100 nF decoupling, normally open RESET from MCLR pin 1 to GND, 10 kΩ MCLR pull-up — no diode: unplug +5 V leg before ICSP & plug back after, 5-pin K150 ICSP header). First flash in K150 ZIF socket (config 0x3F72: HS, WDT off, PWRTE on, BOR on, LVP off).'
     },
     {
       step: 4,
@@ -123,26 +121,26 @@
     {
       step: 8,
       briefStep: 8,
-      title: 'Step 8 · Board 1 Level Shifting (SN74LS245N + 2.2k/3.3k), RC522, UI & Link',
-      desc: 'Place TI SN74LS245N on BB1 cols 37–46 (pin 20 VCC=+5 V + 100 nF cap, pin 10 GND, pin 19 /OE=GND, pin 1 DIR=+5 V, unused A3–A8=GND). Up-shift RC522 MISO via A2(3)→B2(17) + 2.2 kΩ pull-up to +5 V → RC4/SDI (Schmitt input needs ~4 V; LS245 VOH is only 2.4–3.4 V). Down-shift RC522 SCK (312 kHz Fosc/64), MOSI, SDA, RST via 2.2 kΩ / 3.3 kΩ dividers (3.0 V). Wire LEDs, ENROL/DELETE buttons, and Link RD7 → RC7 + GND.'
+      title: 'Step 8 · Board 1 BSS138 Breakouts, RC522, UI & Link',
+      desc: 'Fit BSS138 #1 at BB1 cols 38–43 and #2 at 49–54. On each board connect HV to logic +5 V, LV to AMS1117 +3.3 V, and both GND pins to common ground. On #1 use channels 1–4 for R307 TXD, R307 RXD, RC522 MISO and RC522 RST. On #2 use channels 1–3 for RC522 SCK, MOSI and SDA/NSS. Leave #2 HV4 and LV4 open. PIC signals go to HVx and peripherals to LVx. Wire LEDs and the ENROL/DELETE switches to GND. Fit one 10 kΩ pull-up from each button input to +5 V. Connect Link RD7 → RC7 + GND.'
     },
     {
       step: 9,
       briefStep: 9,
       title: 'Step 9 · R307 Fingerprint Sensor',
-      desc: 'Wire R307 tower via median spine channel: pin 1 VCC=+5 V, pin 2 GND, pin 6 3.3VT from AMS1117 (touch supply only; pin 5 TOUCH open), pin 4 RXD via 2.2 kΩ / 3.3 kΩ divider (3.0 V) from RC6/TX, pin 3 TXD via SN74LS245N A1(2)→B1(18) + 2.2 kΩ pull-up to +5 V → RC7/RX (Schmitt input needs ~4 V). Enrol card + finger via ENROL button; pass: "USER SAVED".'
+      desc: 'Wire R307 tower via median spine channel: pin 1 VCC=+5 V, pin 2 GND (with a 100 µF / 16 V electrolytic right at the connector: + leg on pin 1, − white stripe on pin 2), pin 6 3.3VT from AMS1117 (touch supply only; pin 5 TOUCH open), pin 4 RXD from RC6/TX via BSS138 #1 channel 2, pin 3 TXD to RC7/RX via #1 channel 1. Enrol card + finger via ENROL button; pass: "USER SAVED".'
     },
     {
       step: 10,
       briefStep: 10,
       title: 'Step 10 · DFPlayer Mini & Speaker',
-      desc: 'Wire DFPlayer Mini on Board 2 (RC6/TX → 1 kΩ series → RX pin 2, 5 V/GND), add 470 µF / 16 V electrolytic decoupling cap right at DFPlayer VCC/GND (absorbs audio start spikes; prevents pops/PIC resets), and connect speaker on SPK_1/SPK_2 beside Board 2. Verify clips play (note cmd 0x12 /MP3/0001.mp3 fix).'
+      desc: 'Wire DFPlayer Mini on Board 2 (cols 52–59: RC6/TX → 1 kΩ series → RX pin 2, pin 1 VCC at col 52 → +5 V logic, pin 7 GND at col 58 → common GND), plug the 470 µF / 16 V electrolytic decoupling cap directly across DFPlayer VCC/GND (+ leg in BB2 b52 same strip as pin 1 VCC, − white-stripe leg in BB2 b58 same strip as pin 7 GND — absorbs audio start-up spikes right at the module without routing through the rails), and connect speaker on SPK_1/SPK_2 beside Board 2. Verify clips play (note cmd 0x12 /MP3/0001.mp3 fix).'
     },
     {
       step: 11,
       briefStep: 11,
-      title: 'Step 11 · AT24C256 EEPROM & Log Button',
-      desc: 'Wire AT24C256 I2C EEPROM on RC3/SCL & RC4/SDA with 4.7 kΩ pull-ups (addr 0x50) and RB4 Log scroll button to GND. Pass: log button shows entries with timestamps on LCD.'
+      title: 'Step 11 · AT24C256 DIP-8 EEPROM & Log Button',
+      desc: 'Place AT24C256 DIP-8 ("ATMEL AT24C256 PU18") on BB2 cols 36–39: pins 1–3 (A0/A1/A2), pin 4 (GND) and pin 7 (WP) → GND (addr 0x50); pin 8 (VCC) → +5 V logic with a 100 nF ceramic across pin 8–pin 4 right beside the chip; pin 5 (SDA) → RC4 & pin 6 (SCL) → RC3 with 4.7 kΩ pull-ups to +5 V (note: PU18 is 1.8–3.6 V; use 24LC256 / AT24C256C for 5 V). Wire the LOG switch from RB4 to GND and its 10 kΩ pull-up from RB4 to logic +5 V. Pass: log button shows entries with timestamps on LCD.'
     },
     {
       step: 12,
@@ -165,6 +163,14 @@
   ];
 
   // Metadata for every interactive 3D module (pinouts verified against ./datasheets/)
+  // Common 2×6 breakout pin order, read in increasing breadboard columns.
+  const SHIFTER_HEADER = ['1', '2', 'V', 'GND', '3', '4'];
+  const SHIFTERS = {
+    BSS1: { number: 1, startCol: 38, role: 'FP, MISO, RST', lvRailCol: 39 },
+    BSS2: { number: 2, startCol: 49, role: 'SCK, MOSI, SDA', lvRailCol: 51 }
+  };
+  const SHIFTER_TIMING = 'PIC1 RC4/SDI and RC7/RX need about 4 V for a Schmitt high at VDD = 5 V. Each MOSFET passes a low. The onboard 10 kΩ resistors pull HVx up to 5 V and LVx up to 3.3 V. At 312.5 kHz (20 MHz / 64), the SPI half-cycle is 1.60 µs. Assuming 20–50 pF per released line, the 10–90% rise is about 0.44–1.10 µs and the HV line reaches 4 V in 0.32–0.80 µs. These are design estimates. Hardware timing has not yet been measured. At 100 pF, reaching 4 V takes about 1.61 µs. Check SCK and MISO at the receivers on the assembled harness.';
+
   const MODULES = {
     PIC1: {
       id: 'PIC1',
@@ -172,15 +178,16 @@
       shortName: 'PIC1 (Auth)',
       board: 'Board 1',
       step: 3,
-      size: '52.0 × 15.24 mm (40-pin DIP)',
-      desc: 'Authentication controller running at 20 MHz on the Front-Left breadboard (BB1). Reads RC522 RFID (hardware SPI at 312 kHz = Fosc/64, conservative for first bring-up) and R307 fingerprint sensor (hardware UART 57600 baud) using SN74LS245N + 2.2 kΩ pull-ups for 3.3 V → 5 V up-shifting (RC4/RC7 are Schmitt inputs needing ~4.0 V) and 2.2 kΩ / 3.3 kΩ dividers (3.0 V) for down-shifting. Drives 3 status LEDs & ENROL/DELETE buttons, and sends 4-byte frames on RD7 (9600 baud) to Board 2.',
+      size: '52.0 × 15.24 mm DIP-40 + RESET switch + 10 kΩ MCLR pull-up',
+      desc: 'Authentication controller running at 20 MHz on the Front-Left breadboard (BB1). Reads RC522 RFID (hardware SPI at 312.5 kHz = Fosc/64) and R307 fingerprint sensor (hardware UART 57600 baud) through two BSS138 breakouts. Their HV pull-ups return RC4/RC7 to 5 V for the PIC Schmitt inputs. Drives 3 status LEDs, reads ENROL/DELETE, and sends 4-byte frames on RD7 (9600 baud) to Board 2.',
       assumptions: [
         'ASSUMPTION (Brief Sec 7): 2 × 830-point breadboards (one per board) — actual breadboard count not recorded.',
         'ASSUMPTION: PIC1 placed in BB1 cols 16–35 across rows d & h (0.6" DIP spacing).'
       ],
       extraPins: [
-        { pin: '13 (OSC1)', target: '20 MHz crystal + 22 pF to GND', note: 'Minimum system clock' },
-        { pin: '14 (OSC2)', target: '20 MHz crystal + 22 pF to GND', note: 'Minimum system clock' },
+        { pin: '11–12 & 32–31 decoupling', target: '2× 100 nF ceramic (non-polarized)', note: 'BB1 c26–c27 & i24–i25 right across VDD/VSS pairs' },
+        { pin: '13 (OSC1)', target: '20 MHz crystal + 22 pF ceramic (non-polarized) to GND', note: 'BB1 b28 → bot- 28 · minimum system clock' },
+        { pin: '14 (OSC2)', target: '20 MHz crystal + 22 pF ceramic (non-polarized) to GND', note: 'BB1 b29 → bot- 29 · minimum system clock' },
         { pin: '2–10, 15–17, 22, 27–29, 36, 38', target: 'Not connected (free)', note: 'Available I/O on PIC1' }
       ]
     },
@@ -190,15 +197,16 @@
       shortName: 'PIC2 (Gates/Lot)',
       board: 'Board 2',
       step: 3,
-      size: '52.0 × 15.24 mm (40-pin DIP)',
+      size: '52.0 × 15.24 mm DIP-40 + RESET switch + 10 kΩ MCLR pull-up',
       desc: 'Lot & gate controller running at 20 MHz on the Front-Right breadboard (BB2, right under the LCD wall). Reads 8× FC-51 spot sensors (PORTD) and 2× HC-SR04 gate sensors (RB0–RB3), drives 2× SG90 servos (RC1/RC2), 16×2 LCD (4-bit), DFPlayer Mini (RC6/TX), AT24C256 EEPROM (I2C), and receives auth frames on RC7/RX.',
       assumptions: [
         'ASSUMPTION (Brief Sec 7): All Board 2 logic & sensor distribution fits on ONE 830-point breadboard (top rail = Logic +5V / GND; bottom rail = Separate Servo +5V / Common GND).',
         'ASSUMPTION: PIC2 placed in BB2 cols 14–33 across rows d & h.'
       ],
       extraPins: [
-        { pin: '13 (OSC1)', target: '20 MHz crystal + 22 pF to GND', note: 'Minimum system clock' },
-        { pin: '14 (OSC2)', target: '20 MHz crystal + 22 pF to GND', note: 'Minimum system clock' },
+        { pin: '11–12 & 32–31 decoupling', target: '2× 100 nF ceramic (non-polarized)', note: 'BB2 c24–c25 & i22–i23 right across VDD/VSS pairs' },
+        { pin: '13 (OSC1)', target: '20 MHz crystal + 22 pF ceramic (non-polarized) to GND', note: 'BB2 b26 → bot- 26 · minimum system clock' },
+        { pin: '14 (OSC2)', target: '20 MHz crystal + 22 pF ceramic (non-polarized) to GND', note: 'BB2 b27 → bot- 27 · minimum system clock' },
         { pin: '6 (RA4), 7 (RA5), 10 (RE2), 15 (RC0), 24 (RC5), 38 (RB5)', target: 'Not connected (free)', note: 'Brief Sec 5 free pins (+ RA4 open-drain)' }
       ]
     },
@@ -228,9 +236,15 @@
       shortName: '5V Logic PSU',
       board: 'Power',
       step: 2,
-      size: '44 × 24 mm (LM2596 buck / regulated 5V)',
-      desc: 'Regulated 5 V ≥2 A logic power supply feeding both BB1 and BB2 logic 5 V rails. Separate from the servo power supply.',
-      assumptions: ['ASSUMPTION (Brief Sec 3): Regulated 5 V ≥2 A supply or LM2596 buck from 9–12 V — confirm with Mohamed.']
+      size: '44 × 24 mm (LM2596 buck / regulated 5V) + 2× (100 µF + 100 nF) input caps',
+      desc: 'Regulated 5 V ≥2 A logic power supply feeding both BB1 and BB2 logic 5 V rails. Each board has a 100 µF / 16 V electrolytic bulk cap (+ on top+, − white stripe on top-) paired with a 100 nF ceramic (non-polarized) high-frequency bypass cap across the same +5 V and GND rails. Separate from the servo power supply.',
+      assumptions: ['ASSUMPTION (Brief Sec 3): Regulated 5 V ≥2 A supply or LM2596 buck from 9–12 V — confirm with Mohamed.'],
+      extraPins: [
+        { pin: 'BB1 Input 100 µF / 16 V Electrolytic', target: 'BB1 top+ col 4 (+ leg) ↔ top- col 4 (− stripe)', note: 'Required low-frequency bulk smoothing on Board 1 +5 V logic rail', assumption: false },
+        { pin: 'BB1 Input 100 nF Ceramic', target: 'BB1 top+ col 3 ↔ top- col 3 (non-polarized)', note: 'Required high-frequency input decoupling beside BB1 100 µF cap', assumption: false },
+        { pin: 'BB2 Input 100 µF / 16 V Electrolytic', target: 'BB2 top+ col 4 (+ leg) ↔ top- col 4 (− stripe)', note: 'Required low-frequency bulk smoothing on Board 2 +5 V logic rail', assumption: false },
+        { pin: 'BB2 Input 100 nF Ceramic', target: 'BB2 top+ col 6 ↔ top- col 6 (non-polarized)', note: 'Required high-frequency input decoupling beside BB2 100 µF cap', assumption: false }
+      ]
     },
     PSU_SERVO: {
       id: 'PSU_SERVO',
@@ -238,9 +252,12 @@
       shortName: 'Servo 5V PSU',
       board: 'Board 2',
       step: 2,
-      size: '44 × 24 mm (isolated 5V ≥1A)',
-      desc: 'Dedicated 5 V ≥1 A supply feeding Board 2 bottom power rail (isolated Servo 5 V rail) with a 1000 µF bulk capacitor. Ground tied to common logic GND.',
-      assumptions: ['ASSUMPTION (Brief Sec 3): Separate 5 V ≥1 A servo supply + 470–1000 µF cap — confirm with Mohamed.']
+      size: '44 × 24 mm (isolated 5V ≥1A) + 1000 µF / 16 V electrolytic',
+      desc: 'Dedicated 5 V ≥1 A supply feeding Board 2 bottom power rail (isolated Servo 5 V rail) with a 1000 µF / 16 V electrolytic bulk capacitor (+ on bot+ col 56, − white stripe on bot- col 56). Ground tied to common logic GND.',
+      assumptions: ['ASSUMPTION (Brief Sec 3): Separate 5 V ≥1 A servo supply + 470–1000 µF cap — confirm with Mohamed.'],
+      extraPins: [
+        { pin: '1000 µF / 16 V Electrolytic', target: 'BB2 bot+ col 56 (+ leg) ↔ bot- col 56 (− stripe)', note: 'Supplies SG90 servo start-up current spikes on isolated servo rail' }
+      ]
     },
     AMS1117: {
       id: 'AMS1117',
@@ -248,9 +265,15 @@
       shortName: 'AMS1117-3.3',
       board: 'Board 1',
       step: 2,
-      size: '12 × 11 mm breakout module',
-      desc: 'Steps Board 1 5 V logic rail down to 3.3 V on the bottom rail. Feeds RC522 3.3V power and R307 pin 6 (3.3 V touch-detect supply only; R307 main power pin 1 runs from +5 V).',
-      assumptions: ['Chosen 4 Dec 2026 (BOM). Standard VIN / GND / VOUT 3-pin breakout pinout placed on BB1 cols 2–4.']
+      size: '12 × 11 mm breakout module + optional ≥10 µF / 16 V electrolytic',
+      desc: 'Steps Board 1 5 V logic rail down to 3.3 V on the bottom rail. Feeds both BSS138 LV headers, RC522 3.3V power and R307 pin 6 (3.3 V touch-detect supply only; R307 main power pin 1 runs from +5 V). Includes an optional ≥10 µF / 16 V electrolytic output cap on BB1 bot+ col 12 (+) ↔ bot- col 12 (−) only if the AMS1117 module has no output capacitor fitted.',
+      assumptions: [
+        'Chosen 4 Dec 2026 (BOM). Standard VIN / GND / VOUT 3-pin breakout pinout placed on BB1 cols 2–4.',
+        'ASSUMPTION: ≥10 µF / 16 V electrolytic output capacitor on BB1 bot+ col 12 (+ leg, 3.3 V) ↔ bot- col 12 (− white stripe, GND) — only if the AMS1117 module has no output capacitor fitted.'
+      ],
+      extraPins: [
+        { pin: '≥ 10 µF / 16 V Electrolytic (Output)', target: 'BB1 bot+ col 12 (+ leg, 3.3 V) ↔ bot- col 12 (− stripe, GND)', note: 'only if the AMS1117 module has no output capacitor fitted', assumption: true }
+      ]
     },
     RC522: {
       id: 'RC522',
@@ -259,7 +282,7 @@
       board: 'Board 1',
       step: 8,
       size: '59.5 × 39.0 mm (upright inside median kiosk)',
-      desc: '13.56 MHz MIFARE RFID reader mounted upright inside RFID_Kiosk (3.3 V ONLY from AMS1117 — never 5 V!). SPI runs at 312 kHz (Fosc/64, conservative for first bring-up). SCK, MOSI, SDA, and RST are down-shifted from 5 V to 3.0 V via 2.2 kΩ / 3.3 kΩ dividers; MISO is up-shifted through SN74LS245N A2(3)→B2(17) + 2.2 kΩ pull-up to +5 V for PIC1 RC4/SDI Schmitt input (~4.0 V VIH). Pin order (Handsontec datasheet): SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.',
+      desc: '13.56 MHz MIFARE RFID reader mounted upright inside RFID_Kiosk (3.3 V ONLY from AMS1117 — never 5 V!). SPI runs at 312.5 kHz (Fosc/64). BSS138 #1 channels 3–4 carry MISO and RST. BSS138 #2 channels 1–3 carry SCK, MOSI and SDA/NSS. Each reader signal connects to a 3.3 V LV channel. Pin order (Handsontec datasheet): SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.',
       assumptions: [],
       extraPins: [
         { pin: 'IRQ (pin 5)', target: 'Not connected', note: 'Unused interrupt line (Brief Sec 4)' }
@@ -271,47 +294,32 @@
       shortName: 'R307 Finger',
       board: 'Board 1',
       step: 9,
-      size: '44.1 × 20.0 × 23.5 mm (finger window UP)',
-      desc: 'Optical fingerprint sensor mounted window-UP in the median Fingerprint_Tower (street side). Pin 1 VCC runs from +5 V (~50 mA typ / 80 mA peak), pin 2 GND, pin 6 (3.3VT) is fed by AMS1117-3.3 (touch-detect supply only), and pin 5 (TOUCH) is not connected (firmware polls with GenImg). Logic is 3.3 V @ 57600 baud: pin 4 RXD ← PIC1 RC6/TX via 2.2 kΩ / 3.3 kΩ divider (3.0 V); pin 3 TXD → SN74LS245N A1(2)→B1(18) + 2.2 kΩ pull-up to +5 V → PIC1 RC7/RX (Schmitt input needs ~4.0 V).',
+      size: '44.1 × 20.0 × 23.5 mm (finger window UP) + 100 µF / 16 V electrolytic',
+      desc: 'Optical fingerprint sensor mounted window-UP in the median Fingerprint_Tower (street side). Pin 1 VCC runs from +5 V (~50 mA typ / 80 mA peak) with a local 100 µF / 16 V electrolytic decoupling cap right at the JST connector (+ leg on pin 1 VCC, − white-stripe leg on pin 2 GND), pin 6 (3.3VT) is fed by AMS1117-3.3 (touch-detect supply only), and pin 5 (TOUCH) is not connected (firmware polls with GenImg). The 57600-baud UART uses BSS138 #1. Pin 3 TXD drives LV1 toward PIC1 RC7/RX and pin 4 RXD receives LV2 from PIC1 RC6/TX.',
       assumptions: [],
       extraPins: [
+        { pin: '100 µF / 16 V Electrolytic (Local)', target: 'R307 pin 1 VCC (+ leg) ↔ pin 2 GND (− white stripe)', note: 'Mounted right at the R307 JST connector to absorb optical-LED surge current' },
         { pin: '5: TOUCH', target: 'Not connected', note: 'Unused finger-induction output (firmware polls with GenImg)' }
       ]
     },
-    LS245: {
-      id: 'LS245',
-      name: 'TI SN74LS245N Octal Bus Transceiver (3.3 V → 5 V)',
-      shortName: 'SN74LS245N',
-      board: 'Board 1',
-      step: 8,
-      size: '25.4 × 6.5 mm (20-pin 0.3" DIP · BB1 cols 37–46)',
-      desc: 'Up-shifts 3.3 V outputs from R307 TXD (A1 pin 2 → B1 pin 18 → PIC1 RC7/RX) and RC522 MISO (A2 pin 3 → B2 pin 17 → PIC1 RC4/SDI; SPI 312 kHz Fosc/64). WHY: PIC1 RC4 and RC7 have Schmitt-trigger inputs needing ~0.8 × VDD = 4.0 V for a high. SN74LS245N (LS-TTL, VCC = +5 V + 100 nF ceramic at pin 20, DIR = +5 V for A→B, /OE = GND, unused A3–A8 = GND) reads 3.3 V cleanly (VIH 2.0 V), but its VOH is only 2.4 V min / 3.4 V typ — so a 2.2 kΩ pull-up (red-red-red) to +5 V on B1 and B2 finishes the high ≥ 4.2 V. Going down does not work through LS245 (VCC must be 4.75–5.25 V), so PIC→module lines use 2.2 kΩ / 3.3 kΩ dividers (3.0 V).',
-      assumptions: ['Placed on BB1 cols 37–46 straddling rows e & f (pin 1 notch left). Designed 4 Dec 2026 — verify measured voltage levels during Board 1 bring-up.'],
-      extraPins: [
-        { pin: '11–16 (B8–B3)', target: 'Not connected', note: 'Unused outputs left open' },
-        { pin: '17 (B2) pull-up', target: '2.2 kΩ (red-red-red) → +5 V', note: 'Finishes B2 high ≥ 4.2 V for RC4 Schmitt input' },
-        { pin: '18 (B1) pull-up', target: '2.2 kΩ (red-red-red) → +5 V', note: 'Finishes B1 high ≥ 4.2 V for RC7 Schmitt input' },
-        { pin: '20 (VCC) decoupling', target: '100 nF ceramic → GND right at pin 20', note: 'Suppresses LS-TTL switching current spikes' }
-      ]
-    },
-    DIVIDERS: {
-      id: 'DIVIDERS',
-      name: '5× Voltage Dividers (2.2 kΩ / 3.3 kΩ → 3.0 V)',
-      shortName: '2.2k/3.3k Dividers',
-      board: 'Board 1',
-      step: 8,
-      size: '5× (2.2 kΩ red-red-red top + 3.3 kΩ orange-orange-red to GND → 3.0 V)',
-      desc: 'Five resistive voltage dividers stepping 5 V PIC1 outputs down to 3.0 V (5 × 3.3 / 5.5 = 3.0 V; safe for 3.3 V-only RC522 VIH ≈ 2.3 V, max ≈ 3.8 V, and R307 RXD): RC522 SDA (RB0 pin 33), RST (RB1 pin 34), SCK (RC3 pin 18, SPI 312 kHz Fosc/64), MOSI (RC5 pin 24), and R307 pin 4 RXD (RC6/TX pin 25, 57600 baud). SN74LS245N cannot shift down (requires 5 V VCC).',
-      assumptions: ['Placed on BB1 cols 48, 50, 52, 54, 56 straddling the centre channel (2.2 kΩ red-red-red across f→e, 3.3 kΩ orange-orange-red from b→GND).']
-    },
+    ...Object.fromEntries(Object.entries(SHIFTERS).map(([id, spec]) => {
+      const label = `BSS138 #${spec.number} (${spec.role})`;
+      return [id, {
+        id, name: label, shortName: label, board: 'Board 1', step: 8,
+        size: '2×6 headers · 4 BSS138 MOSFETs + 8 onboard 10 kΩ pull-ups',
+        desc: `BB1 cols ${spec.startCol}–${spec.startCol + 5}. Row g faces the 5 V PIC side and row e faces the 3.3 V peripheral side. ${SHIFTER_TIMING}`,
+        assumptions: ['The pictured breakout uses a 10.16 mm header spacing. Match the pin names on your breakout before insertion.'],
+        extraPins: id === 'BSS2' ? [{ pin: 'HV4 / LV4', target: 'Spare channel · leave both open', note: 'BB1 g54 / e54, onboard pull-ups only' }] : []
+      }];
+    })),
     B1_UI: {
       id: 'B1_UI',
       name: 'Board 1 Buttons & Status LEDs',
       shortName: 'LEDs & Buttons',
       board: 'Board 1',
       step: 8,
-      size: '2 tactile buttons + 3× 5mm LEDs + 3× 330 Ω',
-      desc: 'ENROL (RB2) & DELETE (RB4) push buttons to GND (internal pull-ups; hold both 3 s = clear all), plus Green (RD0), Red (RD1), Yellow/admin (RD2) status LEDs via 330 Ω to GND.',
+      size: '2 tactile switches + 2× 10 kΩ pull-ups + 3× 5 mm LEDs + 3× 330 Ω',
+      desc: 'ENROL (RB2) & DELETE (RB4) push buttons to GND (separate 10 kΩ pull-ups to logic +5 V; hold both 3 s = clear all), plus Green (RD0), Red (RD1), Yellow/admin (RD2) status LEDs via 330 Ω to GND.',
       assumptions: []
     },
     LCD1602: {
@@ -329,13 +337,17 @@
     },
     AT24C256: {
       id: 'AT24C256',
-      name: 'AT24C256 I2C EEPROM Module',
-      shortName: 'AT24C256 EEPROM',
+      name: 'AT24C256 I2C EEPROM (DIP-8 · ATMEL AT24C256 PU18)',
+      shortName: 'AT24C256 DIP-8',
       board: 'Board 2',
       step: 11,
-      size: '17.5 × 12.2 mm (32 KB I2C)',
-      desc: 'I2C EEPROM on BB2 storing entry/exit log. Address 0x50 (A0–A2=GND, WP=GND). Wired to PIC2 RC3/SCL & RC4/SDA with 4.7 kΩ pull-ups to 5 V.',
-      assumptions: ['ASSUMPTION: Standard 4-pin breakout order (VCC, GND, SCL, SDA); VCC/GND to 5 V/GND inferred alongside brief address/WP settings.']
+      size: '9.8 × 6.4 mm (8-pin 0.300" DIP · BB2 cols 36–39) + 100 nF ceramic',
+      desc: '32 KB I2C EEPROM (8-pin DIP marked "ATMEL AT24C256 PU18") on BB2 cols 36–39 straddling rows e (pins 1–4) & f (pins 8–5), storing the entry/exit log at address 0x50. Pins 1 (A0), 2 (A1), 3 (A2/NC), 4 (GND), and 7 (WP) are tied to GND; pin 8 (VCC) connects to +5 V logic with a 100 nF ceramic decoupling cap (non-polarized) across pin 8 (g36) ↔ pin 4 (d39) right beside the chip; pin 5 (SDA) → PIC2 RC4 (#23) and pin 6 (SCL) → PIC2 RC3 (#18) with 4.7 kΩ pull-ups to +5 V. NOTE: The PU18 version is rated 1.8–3.6 V, so a 24LC256 or AT24C256C is the 5 V-rated replacement.',
+      assumptions: [],
+      extraPins: [
+        { pin: '100 nF Ceramic (Non-Polarized)', target: 'Pin 8 VCC (BB2 g36) ↔ Pin 4 GND (BB2 d39)', note: 'Local high-frequency decoupling right beside the DIP-8 chip' },
+        { pin: 'Supply Rating Note (PU18)', target: 'Use 24LC256 or AT24C256C for 5 V', note: 'ATMEL AT24C256 PU18 is rated 1.8–3.6 V; 24LC256 or AT24C256C is the 5 V-rated drop-in replacement' }
+      ]
     },
     DFPLAYER: {
       id: 'DFPLAYER',
@@ -343,12 +355,14 @@
       shortName: 'DFPlayer + Spk',
       board: 'Board 2',
       step: 10,
-      size: '20.5 × 20.5 mm (0.7" pitch) + 470 µF / 16 V cap + Speaker beside BB2',
-      desc: 'Serial MP3 voice module (9600 baud) on BB2 cols 52–59 with 4–8 Ω ≤3 W speaker placed beside Board 2 and a 470 µF / 16 V electrolytic decoupling capacitor right at the module (BB2 cols 61–62, + to +5 V logic / DFPlayer VCC, − white stripe to GND — absorbs current spikes when audio starts; prevents pops/PIC resets). RX (pin 2) fed from PIC2 RC6/TX via 1 kΩ series resistor.',
+      size: '20.5 × 20.5 mm (0.7" pitch) + 470 µF / 16 V cap across b52–b58 + Speaker beside BB2',
+      desc: 'Serial MP3 voice module (9600 baud) on BB2 cols 52–59 with 4–8 Ω ≤3 W speaker placed beside Board 2 and a 470 µF / 16 V electrolytic decoupling capacitor plugged directly across its own VCC/GND strips (+ leg in BB2 b52 sharing col 52 with pin 1 VCC, − white-stripe leg in BB2 b58 sharing col 58 with pin 7 GND — absorbs current spikes right at the module when audio starts; prevents pops/PIC resets with zero rail routing). RX (pin 2) fed from PIC2 RC6/TX via 1 kΩ series resistor.',
       assumptions: [],
       extraPins: [
+        { pin: '470 µF / 16 V Cap · Anode (+)', target: 'BB2 b52 (same strip as pin 1 VCC)', note: 'Direct local decoupling right at DFPlayer VCC — no rail routing' },
+        { pin: '470 µF / 16 V Cap · Cathode (−, white stripe)', target: 'BB2 b58 (same strip as pin 7 GND)', note: 'Direct local return right at DFPlayer GND — absorbs audio spikes' },
         { pin: '3 (TX)', target: 'Not connected', note: 'Brief Sec 5: DF TX not connected (PIC2 RX used for Board 1 link)' },
-        { pin: '4–5, 9–16', target: 'Not connected', note: 'DAC_R/L, IO1/2, ADKEY1/2, USB±, BUSY unused' }
+        { pin: '4–5, 9–16', target: 'Not connected', note: 'DAC_R/L, IO1/2, ADKEY1/2, USB±, BUSY unused (pin 10 is internal GND)' }
       ]
     },
     HCSR04_ENTRY: {
@@ -407,8 +421,8 @@
       shortName: 'Log Button',
       board: 'Board 2',
       step: 11,
-      size: '6 × 6 mm tactile switch on BB2',
-      desc: 'Scrolls the AT24C256 entry/exit log on the 16×2 LCD. Connects PIC2 RB4 (37) to GND with internal pull-ups enabled.',
+      size: '6 × 6 mm tactile switch + 10 kΩ pull-up on BB2',
+      desc: 'Scrolls the AT24C256 entry/exit log on the 16×2 LCD. Connects PIC2 RB4 (37) to GND when pressed. A 10 kΩ resistor holds RB4 at logic +5 V when released.',
       assumptions: []
     },
     LINK: {
@@ -471,7 +485,65 @@
    * COMPLETE NETLIST — SINGLE SOURCE OF TRUTH
    * Segment format: [fromDesc, toDesc, archHeight, optionalWaypointsArray]
    */
+  // RESET contacts are paired along each column. Pressing joins the two strips.
+  const RESET_SWITCHES = [
+    { bb: 'BB1', pic: 'PIC1', board: 'Board 1', prefix: 'B1', groundCol: 11, signalCol: 13, mclrCol: 16 },
+    { bb: 'BB2', pic: 'PIC2', board: 'Board 2', prefix: 'B2', groundCol: 10, signalCol: 12, mclrCol: 14 }
+  ];
+  const BUTTON_PULLUPS = [
+    { bb: 'BB1', module: 'B1_UI', label: 'ENROL', wire: 'B1-BTN-ENROL', col: 21 },
+    { bb: 'BB1', module: 'B1_UI', label: 'DELETE', wire: 'B1-BTN-DELETE', col: 19 },
+    { bb: 'BB2', module: 'B2_LOG_BTN', label: 'LOG', wire: 'B2-BTN-LOG', col: 17 }
+  ];
+
+  function shiftedPath(shifter, channel, pic, peripheral, route, arch, input = false) {
+    const spec = SHIFTERS[shifter];
+    const col = spec.startCol + SHIFTER_HEADER.indexOf(String(channel));
+    const hv = hole('BB1', 'j', col);
+    const lv = hole('BB1', 'a', col);
+    return {
+      shifter, channel, via: `BSS138 #${spec.number} · HV${channel} (g${col}) ↔ LV${channel} (e${col})`,
+      note: `PIC jumper at BB1 j${col} (5 V side), peripheral jumper at a${col} (3.3 V side). Each side has an onboard 10 kΩ pull-up.`,
+      segments: input
+        ? [[peripheral, lv, 16, route], [hv, pic, arch]]
+        : [[pic, hv, arch], [lv, peripheral, 16, route.slice().reverse()]]
+    };
+  }
+
+  function shifterPower(id, spec) {
+    const supply = spec.startCol + SHIFTER_HEADER.indexOf('V');
+    const ground = spec.startCol + SHIFTER_HEADER.indexOf('GND');
+    return [
+      ['HV', 'j', supply, 'top+', supply, 'red', 'Logic +5 V'],
+      ['LV', 'a', supply, 'bot+', spec.lvRailCol, 'orange', 'AMS1117 +3.3 V'],
+      ['HV-GND', 'j', ground, 'top-', ground, 'black', 'Common GND'],
+      ['LV-GND', 'a', ground, 'bot-', ground, 'black', 'Common GND']
+    ].map(([pin, row, col, side, railCol, color, target]) => ({
+      id: `B1-${id}-${pin}`, section: 'sec4', board: 'Board 1', category: 'power', step: 8,
+      module: id, moduleLabel: `BSS138 #${spec.number}`, modulePin: pin, via: '—',
+      picBoard: null, picPinNum: null, picPinName: target, color, assumption: false,
+      note: `BB1 ${row}${col} → ${side} ${railCol} (${target}).`,
+      segments: [[hole('BB1', row, col), rail('BB1', side, railCol), 9]]
+    }));
+  }
+
   const NETLIST = [
+    ...RESET_SWITCHES.flatMap(({ bb, pic, board, prefix, groundCol, signalCol, mclrCol }) => [
+      {
+        id: prefix + '-RESET-MCLR', section: 'sec2', board, category: 'signal', step: 3,
+        module: pic, moduleLabel: 'RESET switch', modulePin: 'MCLR contact',
+        via: 'normally open switch to GND', picBoard: pic, picPinName: 'MCLR/VPP', picPinNum: 1,
+        color: 'yellow', note: 'Press to reset this PIC. Its 10 kΩ MCLR pull-up holds pin 1 high when released.',
+        assumption: false, segments: [[hole(bb, 'j', signalCol), hole(bb, 'c', mclrCol), 12]]
+      },
+      {
+        id: prefix + '-RESET-GND', section: 'sec2', board, category: 'power', step: 3,
+        module: pic, moduleLabel: 'RESET switch', modulePin: 'Ground contact',
+        via: '—', picBoard: null, picPinName: 'Common GND', picPinNum: null,
+        color: 'black', note: 'Ground return for the normally open RESET switch.',
+        assumption: false, segments: [[hole(bb, 'j', groundCol), rail(bb, 'top-', 11), 7]]
+      }
+    ]),
     // =========================================================================
     // SECTION 3 — POWER DISTRIBUTION (Step 2) — 19 wires (incl. 7 split-rail bridges 31↔33)
     // =========================================================================
@@ -599,7 +671,7 @@
       id: 'PWR-AMS-VOUT', section: 'sec3', board: 'Board 1', category: 'power', step: 2,
       module: 'AMS1117', moduleLabel: 'AMS1117-3.3', modulePin: 'VOUT (3.3V)',
       via: '—', picBoard: null, picPinName: 'BB1 +3.3V rail', picPinNum: null,
-      color: 'orange', note: 'Regulated 3.3 V output driving BB1 bottom rail (feeds RC522 3.3V and R307 pin 6 touch-detect supply only).',
+      color: 'orange', note: 'Regulated 3.3 V output driving BB1 bottom rail (feeds both BSS138 LV headers, RC522 3.3V and R307 pin 6 touch-detect supply only). Optional ≥10 µF / 16 V electrolytic on BB1 bot+ col 12 (+) ↔ bot- col 12 (−) only if the AMS1117 module has no output capacitor fitted [ASSUMPTION].',
       assumption: false,
       segments: [[hole('BB1', 'a', 4), rail('BB1', 'bot+', 4), 10]]
     },
@@ -797,7 +869,7 @@
     },
 
     // =========================================================================
-    // SECTION 4 — BOARD 1 NETLIST (PIC1, Authentication) — 22 Board-1 + 2 Inter-Board = 24
+    // SECTION 4 — BOARD 1 NETLIST (PIC1, Authentication) — 25 Board-1 + 2 Inter-Board = 27
     // =========================================================================
     {
       id: 'B1-RC522-3V3', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
@@ -817,72 +889,57 @@
     },
     {
       id: 'B1-RC522-SDA', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
-      module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SDA (SS/CS)',
-      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RB0', picPinNum: 33,
-      color: 'blue', note: 'PIC→RC522 chip select, 5 V→3.0 V via 2.2 kΩ (red-red-red) / 3.3 kΩ (orange-orange-red) Divider 1 (BB1 col 48).',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'j', 23), hole('BB1', 'j', 48), 18],
-        [hole('BB1', 'a', 48), mpin('RC522', 'SDA'), 16, ROUTE_KIOSK(-2).slice().reverse()]
-      ]
+      module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SDA / NSS (chip select)',
+      picBoard: 'PIC1', picPinName: 'RB0', picPinNum: 33,
+      color: 'blue', assumption: false,
+      ...shiftedPath('BSS2', 3, hole('BB1', 'j', 23), mpin('RC522', 'SDA'),
+        ROUTE_KIOSK(-2), 18)
     },
     {
       id: 'B1-RC522-RST', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'RST',
-      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RB1', picPinNum: 34,
-      color: 'green', note: 'PIC→RC522 reset, 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 2 (BB1 col 50).',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'j', 22), hole('BB1', 'j', 50), 21],
-        [hole('BB1', 'a', 50), mpin('RC522', 'RST'), 16, ROUTE_KIOSK(0).slice().reverse()]
-      ]
+      picBoard: 'PIC1', picPinName: 'RB1', picPinNum: 34,
+      color: 'green', assumption: false,
+      ...shiftedPath('BSS1', 4, hole('BB1', 'j', 22), mpin('RC522', 'RST'),
+        ROUTE_KIOSK(0), 21)
     },
     {
       id: 'B1-RC522-SCK', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'SCK',
-      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RC3', picPinNum: 18,
-      color: 'blue', note: 'SPI clock 312 kHz (Fosc/64, conservative for first bring-up), 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 3 (BB1 col 52).',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'b', 33), hole('BB1', 'j', 52), 24],
-        [hole('BB1', 'a', 52), mpin('RC522', 'SCK'), 16, ROUTE_KIOSK(2).slice().reverse()]
-      ]
+      picBoard: 'PIC1', picPinName: 'RC3', picPinNum: 18,
+      color: 'blue', assumption: false,
+      ...shiftedPath('BSS2', 1, hole('BB1', 'b', 33), mpin('RC522', 'SCK'),
+        ROUTE_KIOSK(2), 24)
     },
     {
       id: 'B1-RC522-MOSI', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'MOSI',
-      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RC5/SDO', picPinNum: 24,
-      color: 'blue', note: 'SPI MOSI 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 4 (BB1 col 54).',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'j', 32), hole('BB1', 'j', 54), 19],
-        [hole('BB1', 'a', 54), mpin('RC522', 'MOSI'), 16, ROUTE_KIOSK(4).slice().reverse()]
-      ]
+      picBoard: 'PIC1', picPinName: 'RC5/SDO', picPinNum: 24,
+      color: 'blue', assumption: false,
+      ...shiftedPath('BSS2', 2, hole('BB1', 'j', 32), mpin('RC522', 'MOSI'),
+        ROUTE_KIOSK(4), 19)
     },
     {
       id: 'B1-RC522-MISO', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'RC522', moduleLabel: 'RC522 RFID', modulePin: 'MISO',
-      via: 'SN74LS245N A2(3)→B2(17) + 2.2 kΩ pull-up to +5 V', picBoard: 'PIC1', picPinName: 'RC4/SDI', picPinNum: 23,
-      color: 'blue', note: '3.3 V→5 V up-shift: RC4 is a Schmitt input needing ~4.0 V; LS245 VOH alone is only 2.4–3.4 V, so the 2.2 kΩ pull-up on pin 17 (col 40) finishes the high ≥ 4.2 V (SPI 312 kHz Fosc/64).',
-      assumption: false,
-      segments: [
-        [mpin('RC522', 'MISO'), hole('BB1', 'a', 39), 16, ROUTE_KIOSK(6)],
-        [hole('BB1', 'g', 40), hole('BB1', 'j', 33), 14]
-      ]
+      picBoard: 'PIC1', picPinName: 'RC4/SDI', picPinNum: 23,
+      color: 'blue', assumption: false,
+      ...shiftedPath('BSS1', 3, hole('BB1', 'j', 33), mpin('RC522', 'MISO'),
+        ROUTE_KIOSK(6), 14, true)
     },
     {
       id: 'B1-R307-VCC', section: 'sec4', board: 'Board 1', category: 'power', step: 9,
       module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'VCC (5V, pin 1)',
-      via: '—', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: 'R307 main +5 V supply (4.2–6 V, ~50 mA typ / 80 mA peak) via median spine channel to BB1 +5 V rail.',
+      via: '100 µF / 16 V electrolytic (+) at connector pin 1', picBoard: null, picPinName: '5 V rail', picPinNum: null,
+      color: 'red', note: 'R307 main +5 V supply (4.2–6 V, ~50 mA typ / 80 mA peak) via median spine channel to BB1 +5 V rail, with a local 100 µF / 16 V electrolytic across pin 1 (+ leg) and pin 2 (− white stripe) right at the connector.',
       assumption: false,
       segments: [[mpin('R307', '5V'), rail('BB1', 'top+', 45), 16, ROUTE_R307(-4)]]
     },
     {
       id: 'B1-R307-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 9,
       module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'GND (pin 2)',
-      via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: 'R307 ground via median spine channel to BB1 GND rail.',
+      via: '100 µF / 16 V electrolytic (−, stripe) at connector pin 2', picBoard: null, picPinName: 'GND', picPinNum: null,
+      color: 'black', note: 'R307 ground via median spine channel to BB1 GND rail (local 100 µF / 16 V electrolytic − white-stripe leg at connector pin 2).',
       assumption: false,
       segments: [[mpin('R307', 'GND'), rail('BB1', 'top-', 45), 14, ROUTE_R307(-2)]]
     },
@@ -897,77 +954,25 @@
     {
       id: 'B1-R307-RXD', section: 'sec4', board: 'Board 1', category: 'signal', step: 9,
       module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'RXD (pin 4)',
-      via: '2.2 kΩ / 3.3 kΩ divider (3.0 V)', picBoard: 'PIC1', picPinName: 'RC6/TX', picPinNum: 25,
-      color: 'white', note: '57600 baud UART TX→R307 RXD, 5 V→3.0 V via 2.2 kΩ / 3.3 kΩ Divider 5 (BB1 col 56).',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'j', 31), hole('BB1', 'j', 56), 23],
-        [hole('BB1', 'a', 56), mpin('R307', 'RXD'), 16, ROUTE_R307(2).slice().reverse()]
-      ]
+      picBoard: 'PIC1', picPinName: 'RC6/TX', picPinNum: 25,
+      color: 'white', assumption: false,
+      ...shiftedPath('BSS1', 2, hole('BB1', 'j', 31), mpin('R307', 'RXD'),
+        ROUTE_R307(2), 23)
     },
     {
       id: 'B1-R307-TXD', section: 'sec4', board: 'Board 1', category: 'signal', step: 9,
       module: 'R307', moduleLabel: 'R307 Fingerprint', modulePin: 'TXD (pin 3)',
-      via: 'SN74LS245N A1(2)→B1(18) + 2.2 kΩ pull-up to +5 V', picBoard: 'PIC1', picPinName: 'RC7/RX', picPinNum: 26,
-      color: 'white', note: '57600 baud R307 TXD→PIC RX up-shift: RC7 is a Schmitt input needing ~4.0 V; LS245 VOH alone is only 2.4–3.4 V, so the 2.2 kΩ pull-up on pin 18 (col 39) finishes the high ≥ 4.2 V.',
-      assumption: false,
-      segments: [
-        [mpin('R307', 'TXD'), hole('BB1', 'a', 38), 16, ROUTE_R307(4)],
-        [hole('BB1', 'g', 39), hole('BB1', 'j', 30), 17]
-      ]
+      picBoard: 'PIC1', picPinName: 'RC7/RX', picPinNum: 26,
+      color: 'white', assumption: false,
+      ...shiftedPath('BSS1', 1, hole('BB1', 'j', 30), mpin('R307', 'TXD'),
+        ROUTE_R307(4), 17, true)
     },
-    {
-      id: 'B1-LS245-VCC', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'VCC (pin 20)',
-      via: '100 nF ceramic to GND right at pin 20', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: 'SN74LS245N +5 V supply (4.75–5.25 V) with 100 nF ceramic decoupling cap right at pin 20 (BB1 g37–g38) for LS-TTL switching spikes.',
-      assumption: false,
-      segments: [[hole('BB1', 'j', 37), rail('BB1', 'top+', 37), 10]]
-    },
-    {
-      id: 'B1-LS245-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'GND (pin 10)',
-      via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: 'SN74LS245N common ground (pin 10 at BB1 e46 → bot- GND rail).',
-      assumption: false,
-      segments: [[hole('BB1', 'a', 46), rail('BB1', 'bot-', 47), 10]]
-    },
-    {
-      id: 'B1-LS245-OE', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: '/OE (pin 19)',
-      via: '—', picBoard: null, picPinName: 'GND (always enabled)', picPinNum: null,
-      color: 'black', note: 'Active-low Output Enable (/OE, pin 19 at BB1 f38) tied to GND so transceiver is always enabled.',
-      assumption: false,
-      segments: [[hole('BB1', 'j', 38), rail('BB1', 'top-', 37), 11]]
-    },
-    {
-      id: 'B1-LS245-DIR', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'DIR (pin 1)',
-      via: '—', picBoard: null, picPinName: '5 V rail (A → B)', picPinNum: null,
-      color: 'red', note: 'Direction pin (DIR, pin 1 at BB1 e37) tied to +5 V → A-side (3.3 V modules) drives B-side (PIC1).',
-      assumption: false,
-      segments: [[hole('BB1', 'a', 37), rail('BB1', 'top+', 36), 18]]
-    },
-    {
-      id: 'B1-LS245-A3A8-GND', section: 'sec4', board: 'Board 1', category: 'power', step: 8,
-      module: 'LS245', moduleLabel: 'SN74LS245N', modulePin: 'Unused A3–A8 (pins 4–9)',
-      via: '—', picBoard: null, picPinName: 'GND (unused inputs)', picPinNum: null,
-      color: 'black', note: 'Unused LS-TTL inputs A3–A8 (pins 4–9, BB1 cols 40–45) tied to GND so they do not float high and pick up noise; outputs B3–B8 (pins 11–16) left unconnected.',
-      assumption: false,
-      segments: [
-        [hole('BB1', 'a', 40), rail('BB1', 'bot-', 40), 9],
-        [hole('BB1', 'a', 41), rail('BB1', 'bot-', 41), 9],
-        [hole('BB1', 'a', 42), rail('BB1', 'bot-', 42), 9],
-        [hole('BB1', 'a', 43), rail('BB1', 'bot-', 43), 9],
-        [hole('BB1', 'a', 44), rail('BB1', 'bot-', 45), 9],
-        [hole('BB1', 'a', 45), rail('BB1', 'bot-', 46), 9]
-      ]
-    },
+    ...Object.entries(SHIFTERS).flatMap(([id, spec]) => shifterPower(id, spec)),
     {
       id: 'B1-BTN-ENROL', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'B1_UI', moduleLabel: 'ENROL Button', modulePin: 'Switch',
-      via: 'button to GND', picBoard: 'PIC1', picPinName: 'RB2', picPinNum: 35,
-      color: 'yellow', note: 'Internal pull-ups enabled. Hold ENROL+DELETE 3 s = clear all.',
+      via: 'switch to GND, 10 kΩ pull-up to +5 V', picBoard: 'PIC1', picPinName: 'RB2', picPinNum: 35,
+      color: 'yellow', note: '10 kΩ from BB1 i21 to logic +5 V (top+ 21). Hold ENROL+DELETE 3 s to clear all.',
       assumption: false,
       segments: [
         [hole('BB1', 'a', 6), rail('BB1', 'bot-', 6), 10],
@@ -977,8 +982,8 @@
     {
       id: 'B1-BTN-DELETE', section: 'sec4', board: 'Board 1', category: 'signal', step: 8,
       module: 'B1_UI', moduleLabel: 'DELETE Button', modulePin: 'Switch',
-      via: 'button to GND', picBoard: 'PIC1', picPinName: 'RB4', picPinNum: 37,
-      color: 'yellow', note: 'Internal pull-ups enabled. Hold both 3 s = clear all.',
+      via: 'switch to GND, 10 kΩ pull-up to +5 V', picBoard: 'PIC1', picPinName: 'RB4', picPinNum: 37,
+      color: 'yellow', note: '10 kΩ from BB1 i19 to logic +5 V (top+ 19). Hold ENROL+DELETE 3 s to clear all.',
       assumption: false,
       segments: [
         [hole('BB1', 'a', 10), rail('BB1', 'bot-', 10), 10],
@@ -1143,34 +1148,18 @@
     {
       id: 'B2-DFP-VCC', section: 'sec5', board: 'Board 2', category: 'power', step: 10,
       module: 'DFPLAYER', moduleLabel: 'DFPlayer Mini', modulePin: 'VCC (pin 1)',
-      via: '—', picBoard: null, picPinName: 'BB2 +5V Logic rail', picPinNum: null,
-      color: 'red', note: 'DFPlayer 5 V logic supply (routed to top+ logic 5 V, NOT servo rail!).',
+      via: '470 µF / 16 V cap (+) in BB2 b52', picBoard: null, picPinName: 'BB2 +5V Logic rail', picPinNum: null,
+      color: 'red', note: 'DFPlayer 5 V logic supply (BB2 a52 → top+ logic 5 V, NOT servo rail!). 470 µF / 16 V electrolytic decoupling cap + leg sits directly in BB2 b52 (same col 52 strip as pin 1 VCC; no rail routing).',
       assumption: false,
       segments: [[hole('BB2', 'a', 52), rail('BB2', 'top+', 52), 20]]
     },
     {
       id: 'B2-DFP-GND', section: 'sec5', board: 'Board 2', category: 'power', step: 10,
       module: 'DFPLAYER', moduleLabel: 'DFPlayer Mini', modulePin: 'GND (pin 7)',
-      via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: 'DFPlayer ground to BB2 GND rail.',
+      via: '470 µF / 16 V cap (−, stripe) in BB2 b58', picBoard: null, picPinName: 'GND', picPinNum: null,
+      color: 'black', note: 'DFPlayer ground to BB2 common GND rail (BB2 a58 → bot- col 58). 470 µF / 16 V electrolytic decoupling cap − white-stripe leg sits directly in BB2 b58 (same col 58 strip as pin 7 GND; no rail routing).',
       assumption: false,
       segments: [[hole('BB2', 'a', 58), rail('BB2', 'bot-', 58), 10]]
-    },
-    {
-      id: 'B2-DFP-CAP-VCC', section: 'sec5', board: 'Board 2', category: 'power', step: 10,
-      module: 'DFPLAYER', moduleLabel: '470 µF Decoupling Cap', modulePin: 'Anode (+) → DFPlayer VCC',
-      via: '470 µF / 16 V electrolytic', picBoard: null, picPinName: 'BB2 +5V Logic rail (DFPlayer VCC)', picPinNum: null,
-      color: 'red', note: 'DFPlayer supply decoupling: absorbs current spikes when audio starts; prevents pops/PIC resets (+ leg at BB2 g61 → top+ logic +5 V rail).',
-      assumption: false,
-      segments: [[hole('BB2', 'j', 61), rail('BB2', 'top+', 61), 10]]
-    },
-    {
-      id: 'B2-DFP-CAP-GND', section: 'sec5', board: 'Board 2', category: 'power', step: 10,
-      module: 'DFPLAYER', moduleLabel: '470 µF Decoupling Cap', modulePin: 'Cathode (−, white stripe) → GND',
-      via: '470 µF / 16 V electrolytic', picBoard: null, picPinName: 'BB2 GND rail', picPinNum: null,
-      color: 'black', note: 'DFPlayer supply decoupling: absorbs current spikes when audio starts; prevents pops/PIC resets (− white-stripe leg at BB2 g62 → top- GND rail).',
-      assumption: false,
-      segments: [[hole('BB2', 'j', 62), rail('BB2', 'top-', 59), 13]]
     },
     {
       id: 'B2-DFP-SPK1', section: 'sec5', board: 'Board 2', category: 'signal', step: 10,
@@ -1189,37 +1178,69 @@
       segments: [[hole('BB2', 'a', 59), mpin('SPEAKER', 'SPK-'), 20]]
     },
 
-    // --- AT24C256 I2C EEPROM (Step 11) ---
+    // --- AT24C256 DIP-8 I2C EEPROM (Step 11 · BB2 cols 36–39, rows e & f) ---
     {
       id: 'B2-EEP-SCL', section: 'sec5', board: 'Board 2', category: 'signal', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'SCL',
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'SCL (pin 6)',
       via: '4.7 kΩ pull-up to 5 V', picBoard: 'PIC2', picPinName: 'RC3/SCL', picPinNum: 18,
-      color: 'blue', note: 'I2C clock, addr 0x50 (A0–A2=GND, WP=GND). 4.7 kΩ pull-up on col 38.',
+      color: 'blue', note: 'I2C clock to DIP-8 pin 6 (BB2 f38, addr 0x50). 4.7 kΩ pull-up to +5 V on col 38 (i38 → top+ 38).',
       assumption: false,
       segments: [[hole('BB2', 'b', 31), hole('BB2', 'h', 38), 18]]
     },
     {
       id: 'B2-EEP-SDA', section: 'sec5', board: 'Board 2', category: 'signal', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'SDA',
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'SDA (pin 5)',
       via: '4.7 kΩ pull-up to 5 V', picBoard: 'PIC2', picPinName: 'RC4/SDA', picPinNum: 23,
-      color: 'blue', note: 'I2C data (many modules already have pull-ups). 4.7 kΩ pull-up on col 39.',
+      color: 'blue', note: 'I2C data to DIP-8 pin 5 (BB2 f39). 4.7 kΩ pull-up to +5 V on col 39 (i39 → top+ 39).',
       assumption: false,
       segments: [[hole('BB2', 'j', 31), hole('BB2', 'h', 39), 15]]
     },
     {
       id: 'B2-EEP-VCC', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'VCC',
-      via: '—', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION: AT24C256 breakout module VCC to BB2 Logic 5 V rail.',
-      assumption: true,
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'VCC (pin 8)',
+      via: '100 nF ceramic to pin 4 (g36↔d39)', picBoard: null, picPinName: 'BB2 +5V Logic rail', picPinNum: null,
+      color: 'red', note: 'AT24C256 DIP-8 pin 8 VCC (BB2 f36 → top+ col 36) with 100 nF ceramic (non-polarized) to pin 4 GND right beside the chip. Note: PU18 is 1.8–3.6 V; use 24LC256 or AT24C256C for 5 V.',
+      assumption: false,
       segments: [[hole('BB2', 'j', 36), rail('BB2', 'top+', 36), 10]]
     },
     {
       id: 'B2-EEP-GND', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'GND',
-      via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION: AT24C256 breakout module GND to BB2 GND rail.',
-      assumption: true,
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'GND (pin 4)',
+      via: '100 nF ceramic to pin 8 (d39↔g36)', picBoard: null, picPinName: 'GND', picPinNum: null,
+      color: 'black', note: 'AT24C256 DIP-8 pin 4 GND (BB2 e39, a39 → bot- col 39) with 100 nF ceramic (non-polarized) to pin 8 VCC.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 39), rail('BB2', 'bot-', 39), 10]]
+    },
+    {
+      id: 'B2-EEP-A0', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'A0 (pin 1)',
+      via: '—', picBoard: null, picPinName: 'GND (addr 0x50)', picPinNum: null,
+      color: 'black', note: 'Address bit A0 (DIP-8 pin 1 at BB2 e36) tied to GND for I2C address 0x50.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 36), rail('BB2', 'bot-', 35), 10]]
+    },
+    {
+      id: 'B2-EEP-A1', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'A1 (pin 2)',
+      via: '—', picBoard: null, picPinName: 'GND (addr 0x50)', picPinNum: null,
+      color: 'black', note: 'Address bit A1 (DIP-8 pin 2 at BB2 e37) tied to GND for I2C address 0x50.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 37), rail('BB2', 'bot-', 36), 10]]
+    },
+    {
+      id: 'B2-EEP-A2', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'A2 / NC (pin 3)',
+      via: '—', picBoard: null, picPinName: 'GND (addr 0x50)', picPinNum: null,
+      color: 'black', note: 'Pin 3 A2/NC (DIP-8 at BB2 e38) tied to GND for I2C address 0x50.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 38), rail('BB2', 'bot-', 37), 10]]
+    },
+    {
+      id: 'B2-EEP-WP', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: 'AT24C256', moduleLabel: 'AT24C256 DIP-8', modulePin: 'WP (pin 7)',
+      via: '—', picBoard: null, picPinName: 'GND (write enabled)', picPinNum: null,
+      color: 'black', note: 'Write-Protect pin 7 (DIP-8 at BB2 f37, j37 → top- col 37) tied to GND so PIC2 can write log entries.',
+      assumption: false,
       segments: [[hole('BB2', 'j', 37), rail('BB2', 'top-', 37), 10]]
     },
 
@@ -1410,8 +1431,8 @@
     {
       id: 'B2-BTN-LOG', section: 'sec5', board: 'Board 2', category: 'signal', step: 11,
       module: 'B2_LOG_BTN', moduleLabel: 'Log Button', modulePin: 'Switch',
-      via: 'button to GND', picBoard: 'PIC2', picPinName: 'RB4', picPinNum: 37,
-      color: 'yellow', note: 'Scrolls EEPROM entry/exit log on LCD (PORTB pull-ups on).',
+      via: 'switch to GND, 10 kΩ pull-up to +5 V', picBoard: 'PIC2', picPinName: 'RB4', picPinNum: 37,
+      color: 'yellow', note: '10 kΩ from BB2 i17 to logic +5 V (top+ 17). Press to scroll the EEPROM log.',
       assumption: false,
       segments: [
         [hole('BB2', 'a', 7), rail('BB2', 'bot-', 7), 10],
@@ -1422,10 +1443,19 @@
 
   // Discrete passive components plugged directly into breadboard power rails (audited alongside NETLIST)
   const DISCRETE_RAIL_CONNECTIONS = [
-    { id: 'CAP-BB1-100uF+',      module: 'PSU_5V',    bb: 'BB1', side: 'top+', col: 4 },
-    { id: 'CAP-BB1-100uF-',      module: 'PSU_5V',    bb: 'BB1', side: 'top-', col: 4 },
-    { id: 'CAP-BB2-100uF+',      module: 'PSU_5V',    bb: 'BB2', side: 'top+', col: 4 },
-    { id: 'CAP-BB2-100uF-',      module: 'PSU_5V',    bb: 'BB2', side: 'top-', col: 4 },
+    ...BUTTON_PULLUPS.map(({ bb, module, label, col }) => ({
+      id: 'RES-' + label + '-10K', module, bb, side: 'top+', col, assumption: false
+    })),
+    { id: 'CAP-BB1-100uF+',      module: 'PSU_5V',    bb: 'BB1', side: 'top+', col: 4,  assumption: false },
+    { id: 'CAP-BB1-100uF-',      module: 'PSU_5V',    bb: 'BB1', side: 'top-', col: 4,  assumption: false },
+    { id: 'CAP-BB1-100nF-IN+',   module: 'PSU_5V',    bb: 'BB1', side: 'top+', col: 3,  assumption: false },
+    { id: 'CAP-BB1-100nF-IN-',   module: 'PSU_5V',    bb: 'BB1', side: 'top-', col: 3,  assumption: false },
+    { id: 'CAP-BB2-100uF+',      module: 'PSU_5V',    bb: 'BB2', side: 'top+', col: 4,  assumption: false },
+    { id: 'CAP-BB2-100uF-',      module: 'PSU_5V',    bb: 'BB2', side: 'top-', col: 4,  assumption: false },
+    { id: 'CAP-BB2-100nF-IN+',   module: 'PSU_5V',    bb: 'BB2', side: 'top+', col: 6,  assumption: false },
+    { id: 'CAP-BB2-100nF-IN-',   module: 'PSU_5V',    bb: 'BB2', side: 'top-', col: 6,  assumption: false },
+    { id: 'CAP-AMS1117-10uF+',   module: 'AMS1117',   bb: 'BB1', side: 'bot+', col: 12, assumption: true },
+    { id: 'CAP-AMS1117-10uF-',   module: 'AMS1117',   bb: 'BB1', side: 'bot-', col: 12, assumption: true },
     { id: 'CAP-BB2-1000uF+',     module: 'PSU_SERVO', bb: 'BB2', side: 'bot+', col: 56 },
     { id: 'CAP-BB2-1000uF-',     module: 'PSU_SERVO', bb: 'BB2', side: 'bot-', col: 56 },
     { id: 'CAP-PIC1-22pF-OSC1',  module: 'PIC1',      bb: 'BB1', side: 'bot-', col: 28 },
@@ -1435,24 +1465,17 @@
     { id: 'LED-B1-GREEN-K',      module: 'B1_UI',     bb: 'BB1', side: 'bot-', col: 58 },
     { id: 'LED-B1-RED-K',        module: 'B1_UI',     bb: 'BB1', side: 'bot-', col: 60 },
     { id: 'LED-B1-YELLOW-K',     module: 'B1_UI',     bb: 'BB1', side: 'bot-', col: 62 },
-    { id: 'RES-LS245-B1-PU',     module: 'LS245',     bb: 'BB1', side: 'top+', col: 39 },
-    { id: 'RES-LS245-B2-PU',     module: 'LS245',     bb: 'BB1', side: 'top+', col: 40 },
-    { id: 'RES-DIV1-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 48 },
-    { id: 'RES-DIV2-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 50 },
-    { id: 'RES-DIV3-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 52 },
-    { id: 'RES-DIV4-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 54 },
-    { id: 'RES-DIV5-3k3-GND',    module: 'DIVIDERS',  bb: 'BB1', side: 'bot-', col: 56 },
     { id: 'RES-I2C-SCL-PU',      module: 'AT24C256',  bb: 'BB2', side: 'top+', col: 38 },
     { id: 'RES-I2C-SDA-PU',      module: 'AT24C256',  bb: 'BB2', side: 'top+', col: 39 }
   ];
 
   const EXPECTED_COUNTS = {
-    sec4Total: 24,       // 22 Board-1 (incl. SN74LS245N housekeeping + R307 3.3VT) + 2 Inter-Board (Link TX + Common GND)
-    sec5Total: 66,       // 64 Board-2 (incl. 470 µF DFPlayer decoupling cap) + 2 Inter-Board (Link RX + Common GND)
-    sec4And5Unique: 88,  // 22 + 64 + 2 shared inter-board = 88 unique wires
-    sec2MinSys: 20,      // 10 per PIC × 2 boards
+    sec4Total: 27,       // 25 Board 1 + 2 shared inter-board
+    sec5Total: 68,       // 66 Board-2 (incl. AT24C256 DIP-8 all 8 pins; 470 µF DFPlayer cap sits across b52–b58) + 2 Inter-Board (Link RX + Common GND)
+    sec4And5Unique: 93,  // 25 Board 1 + 66 Board 2 + 2 shared
+    sec2MinSys: 24,      // 12 per PIC including the two RESET leads
     sec3Power: 19,       // 12 power feeds/bridges + 7 split-rail bridge jumpers (31↔33)
-    totalWires: 127      // 88 + 20 + 19
+    totalWires: 136      // 93 + 24 + 19
   };
 
   function resolveRailCol(col) {
@@ -1523,7 +1546,9 @@
       for (const [pinNum, ids] of picBookings[pic].entries()) {
         if (ids.length > 1) {
           if (SHARED_RAIL_PINS.has(pinNum)) continue;
-          if (pinNum === 1 && ids.length === 2 && ids.every((x) => x.includes('MCLR') || x.includes('ICSP-VPP'))) continue;
+          const prefix = pic === 'PIC1' ? 'B1' : 'B2';
+          const mclrNets = [prefix + '-MIN-MCLR', prefix + '-ICSP-VPP', prefix + '-RESET-MCLR'];
+          if (pinNum === 1 && ids.every((id) => mclrNets.includes(id))) continue;
           errors.push(`DOUBLE-BOOKED ${pic} pin ${pinNum}: ${ids.join(', ')}`);
         }
       }
@@ -1721,6 +1746,7 @@
   }
 
   global.PARKING_DATA = {
+    SHIFTERS, SHIFTER_HEADER, RESET_SWITCHES, BUTTON_PULLUPS,
     PIC_PINOUT,
     WIRE_COLORS,
     BUILD_STEPS,

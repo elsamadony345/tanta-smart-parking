@@ -329,7 +329,7 @@
       const group = new T.Group();
 
       let body;
-      if (['pic','shifter'].includes(part.type)) {
+      if (part.type === 'pic') {
         body = this.box(xMax-xMin+1.1,1.05,zMax-zMin-.38,0x23322d,alpha);
         body.position.set(x,.85,z);
         const notch = this.box(.14,.07,1.02,0xc7e6d4,alpha);
@@ -351,17 +351,30 @@
         body.position.set(x,.9,z);
         for (const p of points) group.add(this.segment(new T.Vector3(p.x,.1,p.z),new T.Vector3(x,.77,z),.065,0x9aa7a2,alpha));
       } else {
-        const fill = { display:0x387a82, sonar:0x206894, ir:0x3c8052, servo:0x3973a6, rfid:0x2c668d,
+        const fill = { shifter:0x164c84, display:0x387a82, sonar:0x206894, ir:0x3c8052, servo:0x3973a6, rfid:0x2c668d,
           finger:0x52615e, audio:0x355152, regulator:0x4b7256, eeprom:0x48624a };
         body = this.box(Math.max(external ? 3 : 1.12,xMax-xMin+1.02),external ? .88 : .56,
           Math.max(external ? 1.4 : .78,zMax-zMin+.65),fill[part.type] ?? 0x41564d,alpha);
         body.position.set(x,external ? .56 : .46,z);
       }
       group.add(body);
+      if (part.type === 'shifter') {
+        for (let channel = 0; channel < 4; channel++) {
+          const cx = x + (channel - 1.5) * 1.1;
+          const fet = this.box(.65,.19,.49,0x172024,alpha);
+          fet.position.set(cx,.86,z);
+          group.add(fet);
+          for (const dz of [-.75,.75]) {
+            const pullup = this.box(.45,.11,.22,0x9f8b79,alpha);
+            pullup.position.set(cx,.83,z+dz);
+            group.add(pullup);
+          }
+        }
+      }
       if (!['resistor','cap','crystal','bulk','led'].includes(part.type)) {
         for (const p of points) {
           const pad = this.box(.22,.16,.22,0xb1d5bf,alpha);
-          pad.position.set(p.x,external ? 1.04 : ['pic','shifter'].includes(part.type) ? .34 : .76,p.z);
+          pad.position.set(p.x,external ? 1.04 : part.type === 'pic' ? .34 : .76,p.z);
           group.add(pad);
         }
       }

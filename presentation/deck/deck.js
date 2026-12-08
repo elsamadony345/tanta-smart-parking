@@ -54,18 +54,16 @@
     sonar: ["06 - HC-SR04 Ultrasonic/HC-SR04 - Datasheet (ElecFreaks, via SparkFun).pdf", "ElecFreaks HC-SR04"],
     slots: ["07 - FC-51 IR Sensor/FC-51 - Module Guide (Italian).pdf", "FC-51 module guide"],
     servos: ["08 - SG90 Servo/SG90 - Datasheet (TowerPro).pdf", "TowerPro SG90"],
-    shifter: ["assets/sn74ls245.pdf", "TI SN74LS245N"],
+    shifter: ["assets/bss138.pdf", "onsemi BSS138"],
     pic1: ["01 - PIC16F877A (MCU)/PIC16F87XA (PIC16F877A) - Datasheet (DS39582C).pdf", "Microchip PIC16F877A"],
     pic2: ["01 - PIC16F877A (MCU)/PIC16F87XA (PIC16F877A) - Datasheet (DS39582C).pdf", "Microchip PIC16F877A"]
   };
-
-  const repoFiles = "https://github.com/elsamadony345/tanta-smart-parking/blob/main/";
 
   function sourceBlock(slide) {
     const src = ParkingSource[slide.source];
     const block = el("section", "source-block");
     const link = el("a", "source-file", `${src.file}:${src.line}`);
-    link.href = encodeURI(`${repoFiles}SmartParking-XC8/${src.file}`) + `#L${src.line}`;
+    link.href = `https://github.com/elsamadony345/tanta-smart-parking/blob/4d32515710ed0c91465fd0205d64fe79e28dc338/SmartParking-XC8/${src.file}#L${src.line}`;
     link.target = "_blank";
     link.rel = "noopener";
     const pre = el("pre", "code");
@@ -77,7 +75,7 @@
   function systemDetails() {
     details.append(el("h2", "detail-head", "Installed electronics"));
     for (const [title, copy] of [
-      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. The SN74LS245N raises the return signals, and dividers lower the PIC outputs to 3.0 V."],
+      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. Two BSS138 breakouts translate all seven SPI, reset and UART signals between PIC1 at 5 V and the readers at 3.3 V. Designed / not yet measured."],
       ["PIC2 · Parking control", "Counts eight bays and operates both gates. The LCD shows the user’s name or Guest 1–4. The speaker plays personal tracks 0011–0018 or the generic guest welcome 0001."]
     ]) {
       const board = el("div", "board-card");
@@ -155,7 +153,7 @@
     if (datasheets[slide.id]) {
       const [file, title] = datasheets[slide.id];
       const a = el("a", "datasheet", `${title} ↗`);
-      a.href = encodeURI(slide.id === "shifter" ? file : `${repoFiles}datasheets/${file}`);
+      a.href = encodeURI(slide.id === "shifter" ? file : `../datasheets/${file}`);
       a.target = "_blank";
       a.rel = "noopener";
       details.append(a);
@@ -182,7 +180,9 @@
       badge.setAttribute("aria-label", `Trace wire ${wire.number}, ${ParkingWiring.source(wire)}`);
       badge.setAttribute("aria-pressed", "false");
       item.insertCell().append(badge);
-      item.insertCell().textContent = ParkingWiring.source(wire);
+      const start = item.insertCell();
+      start.textContent = ParkingWiring.source(wire);
+      if (wire.shift) start.append(el("small", "legend-channel", wire.via));
       item.insertCell().textContent = ParkingWiring.destination(wire);
       item.addEventListener("pointerenter", () => trace("hover", wire.number));
       item.addEventListener("pointerleave", () => trace("hover", null));

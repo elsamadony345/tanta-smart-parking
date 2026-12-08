@@ -9,7 +9,7 @@
   ];
   const pinLabel = number => `${pinNames[number]} · pin ${number}`;
   const boards = {
-    b1: { title: 'BB1', name: 'PIC1 · Authentication', x: 0, z: 0, aux: '3.3 V · RC522 / R307 touch' },
+    b1: { title: 'BB1', name: 'PIC1 · Authentication', x: 0, z: 0, aux: '3.3 V · BSS138 LV / RC522 / R307 touch' },
     a: { title: 'BB2', name: 'PIC2 · Gates and lot', x: 0, z: 30, aux: 'Servo 5 V' }
   };
   const colors = {
@@ -93,7 +93,7 @@
         ],
         [
           "Board 1 3.3 V",
-          "AMS1117-3.3 → RC522 VCC and R307 pin 6 (touch supply)"
+          "AMS1117-3.3 → both BSS138 LV headers, RC522 VCC and R307 pin 6 (touch supply)"
         ],
         [
           "Servo 5 V",
@@ -115,7 +115,7 @@
       "kit": "Two PICs, crystals, capacitor sets, 10 kΩ pull-ups, ICSP headers, K150 with Tanta Burners and a reusable LED test branch.",
       "actions": [
         "On each breadboard seat the PIC across the trench with the notch toward lower row numbers. Pin 1 goes at E6 and pin 40 at F6.",
-        "Place the crystal in strips 18 and 19. Connect the 22 pF capacitors and both 100 nF decouplers using the placement table. Connect both VDD/VSS pairs and the 10 kΩ MCLR pull-up.",
+        "Place the crystal in strips 18 and 19. Connect the 22 pF capacitors and both 100 nF decouplers using the placement table. Connect both VDD/VSS pairs, the 10 kΩ MCLR pull-up to +5 V and the normally open RESET from MCLR to GND.",
         "Flash both PICs in the K150 ZIF socket first. Verify configuration 0x3F72 and return each labelled PIC to its matching breadboard. For later updates, use Tanta Burners v1.1.0 in ICSP mode as shown below.",
         "Assumption – confirm: use a temporary RD0 blink circuit if you need a standalone clock check. Remove the temporary LED branch after each blink test. PIC2 RD0 becomes a spot input."
       ],
@@ -261,38 +261,41 @@
       "n": 8,
       "title": "Wire Board 1 level shifting, RFID and the link",
       "goal": "Build both signal interfaces and verify the voltages before plugging in the readers.",
-      "kit": "TI SN74LS245N (DIP-20), 100 nF, seven 2.2 kΩ and five 3.3 kΩ resistors for the full Board 1, RC522, two buttons, three LEDs with 330 Ω resistors, and jumpers.",
+      "kit": "Two four-channel BSS138 breakouts, RC522, ENROL and DELETE switches with 10 kΩ pull-ups, three LEDs with 330 Ω resistors, and jumpers.",
       "actions": [
-        "Wire SN74LS245N pin 20 and DIR (pin 1) to 5 V. Fit 100 nF from pin 20 to GND close to the chip. Ground pin 10, /OE (pin 19) and A3–A8 (pins 4–9). Leave B3–B8 (pins 11–16) open.",
-        "Fit a 2.2 kΩ pull-up from each used B output to 5 V. Route RC522 MISO through A2 (pin 3) → B2 (pin 17) → PIC1 RC4 (pin 23). Leave RC522 IRQ open.",
-        "Build the four RC522 dividers. Use 2.2 kΩ from each PIC output to the reader input and 3.3 kΩ from that input to GND. Step 9 adds the fifth divider for R307 RXD.",
-        "Fit the LEDs with their 330 Ω returns and the two active-low buttons. Connect PIC1 RD7 to PIC2 RC7 (9600 baud, 8N1) and join board grounds.",
-        "Complete voltage checks 1–4 below. Keep the RC522 and R307 unplugged until their checks in step 9."
+        "On each breakout, wire HV to logic +5 V, LV to the AMS1117 3.3 V rail and both GND pins to common ground. Check the header labels on the actual module.",
+        "Connect the PIC1 signals to the numbered HV pins and the matching reader pins to LV. Use the table below for the RC522. Leave RC522 IRQ and both pins of module #2 channel 4 open.",
+        "Reserve module #1 channels 1 and 2 for the R307 UART in step 9.",
+        "Wire each LED from its PIC output through 330 Ω to the anode, with the cathode at GND. Wire each active-low button from its PIC input to GND, with 10 kΩ from that input to logic +5 V. Connect PIC1 RD7 to PIC2 RC7 (9600 baud, 8N1) and join board grounds.",
+        "Complete voltage checks 1–4 below. Keep the PIC and readers out during the channel tests."
       ],
       "summary": [
         ["Admin I/O", "RD0–RD2 (19–21) with 330 Ω each · RB2 (35) ENROL / RB4 (37) DELETE"],
-        ["RC522 SDA (NSS) / RST / SCK / MOSI", "RB0 (33) / RB1 (34) / RC3 (18) / RC5 (24) via dividers"],
-        ["RC522 MISO", "A2 (3) → B2 (17) with 2.2 kΩ to 5 V → RC4 (23)"],
+        ["RC522 MISO (4)", "MISO → #1 LV3 / HV3 → RC4/SDI (23)"],
+        ["RC522 RST (7)", "RB1 (34) → #1 HV4 / LV4 → RST"],
+        ["RC522 SCK (2)", "RC3/SCK (18) → #2 HV1 / LV1 → SCK"],
+        ["RC522 MOSI (3)", "RC5/SDO (24) → #2 HV2 / LV2 → MOSI"],
+        ["RC522 SDA/NSS (1)", "RB0 (33) → #2 HV3 / LV3 → SDA/NSS"],
         ["Link", "PIC1 RD7 (30) → PIC2 RC7 (26) + common GND"]
       ],
-      "test": "Check the rails, both LS245 outputs and the reader-side divider nodes before connecting the readers.",
-      "pass": "B1 and B2 reach ≥ 4.2 V on a high input. Each divider reads 2.9–3.1 V with its PIC side high.",
-      "mistakes": "Feeding the RC522 5 V, skipping a B output pull-up or plugging the interboard link into RC6/TX."
+      "test": "Measure each module’s supply pins and test both sides of all seven used channels before connecting either reader.",
+      "pass": "With drivers disconnected, each released HVx is near 5 V and LVx near 3.3 V. Grounding either side pulls its partner low.",
+      "mistakes": "Feeding the RC522 5 V, swapping HV and LV, or connecting the interboard link to RC6/TX."
     },
     {
       "n": 9,
       "title": "Wire the R307 and test both readers",
       "goal": "Verify the SPI and UART paths, then enrol a guest card and a separate fingerprint user.",
-      "kit": "R307 harness, one 2.2 kΩ / 3.3 kΩ divider, the wired SN74LS245N and a test card.",
+      "kit": "R307 harness, wired BSS138 #1 and a test card.",
       "actions": [
         "Check the harness pin numbers. Pin 1 takes 5 V, pin 2 goes to GND, and pin 6 takes 3.3 V from the AMS1117 for touch detection only. Leave pin 5 (TOUCH) open.",
-        "Route PIC1 RC6/TX (25) through the fifth divider to R307 RXD (4). Route R307 TXD (3) through A1 (2) → B1 (18), with its 2.2 kΩ pull-up to 5 V, to PIC1 RC7/RX (26). The UART runs at 57,600 baud.",
-        "Verify the fifth divider using check 4 before powering either reader. Connect the R307 first and complete check 5. Then connect the RC522 to the 3.3 V supply and complete checks 6–7.",
+        "Route PIC1 RC6/TX (25) to #1 HV2 and LV2 to R307 RXD (4). Route R307 TXD (3) to #1 LV1 and HV1 to PIC1 RC7/RX (26). The UART runs at 57,600 baud.",
+        "Complete the unloaded channel tests before installing the PIC or either reader. Power down before making connections. Connect the R307 first and complete check 5. Then connect the RC522 to the 3.3 V supply and complete checks 6–7.",
         "Press ENROL and tap a card to save a guest (IDs 9–12). For a fingerprint user (IDs 1–8), press ENROL again, present a finger, lift it, then present the same finger again."
       ],
       "summary": [
-        ["R307 RXD (4)", "RC6/TX (25) → 2.2 kΩ → RXD; 3.3 kΩ from RXD to GND"],
-        ["R307 TXD (3)", "A1 (2) → B1 (18) with 2.2 kΩ to 5 V → RC7/RX (26)"],
+        ["R307 RXD (4)", "RC6/TX (25) → #1 HV2 / LV2 → RXD"],
+        ["R307 TXD (3)", "TXD → #1 LV1 / HV1 → RC7/RX (26)"],
         ["R307 power", "Pin 1: 5 V · pin 2: GND · pin 6: 3.3 V · pin 5 open"]
       ],
       "test": "Enrol a guest card and a fingerprint separately, then authenticate each at a waiting lane.",
@@ -334,7 +337,7 @@
       "kit": "AT24C256, two 4.7 kΩ pull-ups if absent and the log button.",
       "actions": [
         "Identify the module pins. Ground A0–A2 and WP. Connect VCC and GND, SCL to RC3 and SDA to RC4. Check for existing pull-ups before adding 4.7 kΩ to 5 V on each line.",
-        "Wire the log switch from PIC2 RB4 pin 37 to GND. Verify active LOW with the PORTB pull-up enabled.",
+        "Wire the log switch from PIC2 RB4 pin 37 to GND. Fit 10 kΩ from RB4 to +5 V. Check that LOG reads low when pressed.",
         "Trigger a logged event. Press RB4 repeatedly to move to older entries and wait five seconds to check the return to idle."
       ],
       "summary": [
@@ -469,13 +472,13 @@
     ['Core', 'PIC16F877A DIP-40 · 20 MHz crystal', '2 of each'],
     ['Core', '22 pF crystal capacitors · 100 nF decouplers', '4 of each'],
     ['Core', 'K150 · labelled 5-contact ICSP header', '1 programmer · 2 headers'],
-    ['Core', '10 kΩ MCLR resistor · optional reset switch', '2 resistors · up to 2 switches'],
+    ['Core', '10 kΩ MCLR resistor · normally open RESET switch', '2 resistors · 2 switches'],
     ['Power', '830-point breadboard · 47–100 µF electrolytic', '2 of each · Assumption – confirm actual count'],
     ['Power', 'Regulated 5 V ≥2 A logic supply (or set LM2596) · separate 5 V ≥1 A servo supply', '1 of each · Assumption – confirm'],
     ['Power', 'AMS1117-3.3 module · 470–1000 µF servo bulk cap', '1 of each · verify regulator pin labels and supply sizing'],
     ['PIC1', 'RC522 and team cards · R307 with matching connector', '1 reader · team cards · 1 fingerprint module'],
-    ['PIC1', 'TI SN74LS245N DIP-20 · 100 nF ceramic', '1 of each'],
-    ['PIC1', '2.2 kΩ · 3.3 kΩ divider resistors and pull-ups', '7 × 2.2 kΩ (five dividers, two pull-ups) · 5 × 3.3 kΩ'],
+    ['PIC1', 'Four-channel BSS138 breakout with onboard 10 kΩ pull-ups', '2 modules'],
+    ['Controls', '10 kΩ pull-up from ENROL, DELETE and LOG to logic +5 V', '3 resistors'],
     ['PIC1', 'Green, red and yellow LEDs · 330 Ω', '1 of each LED · 3 resistors'],
     ['PIC1', 'ENROL and DELETE momentary buttons', '2'],
     ['PIC2', '16×2 LCD · 10 kΩ contrast pot · 220 Ω', '1 of each'],
@@ -491,7 +494,7 @@
     ['Old design files','The garage drawings label the FC-51 inputs RB0–RB7. Use RD0–RD7 from the current brief.'],
     ['DFPlayer file addressing','The firmware uses 0x03, which indexes the copy order. The handoff recommends 0x12 with /MP3/0001.mp3-style numeric filenames. This has not been applied. Tracks 0100 and 0101 only work with the current command if those copy positions exist.'],
     ['DFPlayer speaker labels','The Flyron drawing agrees with the brief but its pin table swaps the speaker labels. Connect the speaker across physical pins 6 and 8 and check the actual silk.'],
-    ['Power and level shifting','The LS245 and dividers are designed. Run the Board 1 bring-up checks and record actual measurements.'],
+    ['Power and level shifting','Two BSS138 modules, designed / not yet measured. Record the rail voltages, released levels and SPI edges during bring-up.'],
     ['Demo schedule','The original deadline was 29 Nov 2026 and has passed. A replacement demo date has not been set.']
   ];
   const modelParts = [
@@ -630,10 +633,11 @@
   regulatorLayout();
 
   function led(board, name, pin, column, until) {
-    const l = part(board,name,'led',{ Anode: 'B'+column, Cathode: 'B'+(column+1) },
-      { until, note: 'The cathode is the return through the 330 Ω.' });
-    part(board,name+' 330 Ω','resistor',{ 'LED cathode': 'A'+(column+1), GND: railNear(board,'L−',column) },{ until });
-    wire(pic(board,pin),l.Anode,'green','Anode → LED → 330 Ω → GND',until);
+    const lamp = part(board,name,'led',{ Anode:'B'+column, Cathode:'B'+(column+1) },
+      { until, note:'Anode to the 330 Ω resistor, cathode to common ground.' });
+    const series = part(board,name+' 330 Ω','resistor',{ 'PIC side':'F'+column, 'LED anode':'E'+column },{ until });
+    wire(pic(board,pin),series['PIC side'],'green','PIC output → 330 Ω → LED anode',until);
+    wire(lamp.Cathode,railNear(board,'L−',column),'black','LED cathode to GND',until);
   }
 
   function minimumSystem(board, blinkUntil) {
@@ -655,12 +659,15 @@
     wire(rail(board,'L+'),pic(board,32),'red');
     wire(rail(board,'L−'),pic(board,12),'black');
     wire(rail(board,'L−'),pic(board,31),'black');
+    const reset = part(board,'RESET','button',{ Signal:'B1', GND:'B3' });
+    wire(reset.Signal,pic(board,1),'yellow','Normally open RESET');
+    wire(rail(board,'L−'),reset.GND,'black');
     wire(header.VPP,pic(board,1),'yellow','ICSP programming only');
     wire(header.PGD,pic(board,40),'green','ICSP bidirectional data · Assumption – confirm jumper colour');
     wire(header.PGC,pic(board,39),'yellow','ICSP programming only');
     wire(rail(board,'L+'),header.VDD,'red');
     wire(rail(board,'L−'),header.GND,'black');
-    led(board,'Temporary green blink LED',19,27,blinkUntil);
+    led(board,'Temporary green blink LED',19,31,blinkUntil);
   }
 
   step = 3;
@@ -716,50 +723,65 @@
   });
 
   step = 8;
-  led('b1','Green LED',19,44,Infinity);
-  led('b1','Red LED',20,47,Infinity);
-  led('b1','Yellow admin LED',21,50,Infinity);
-  for (const [board,name,pin,col] of [['b1','ENROL',35,42],['b1','DELETE',37,47]]) {
+  led('b1','Green LED',19,56,Infinity);
+  led('b1','Red LED',20,58,Infinity);
+  led('b1','Yellow admin LED',21,60,Infinity);
+  for (const [board,name,pin,col] of [['b1','ENROL',35,55],['b1','DELETE',37,59]]) {
     const key = part(board,name,'button',{ Signal:'H'+col, GND:'H'+(col+2) },
       { note: 'Assumption – confirm: adapt to the two separate terminal strips if the switch footprint differs.' });
-    wire(key.Signal,pic(board,pin),'yellow','Internal pull-up · active LOW');
+    part(board,name+' 10 kΩ pull-up','resistor',{ Signal:'I'+col, '+5 V':railNear(board,'L+',col) });
+    wire(key.Signal,pic(board,pin),'yellow','Active LOW · 10 kΩ to +5 V');
     wire(rail(board,'L−'),key.GND,'black');
   }
 
   wire(pic('b1',30),pic('a',26),'white','PIC1 software TX → PIC2 hardware RX · 9600 baud');
   wire(rail('b1','L−'),rail('a','L−'),'black','Dedicated ground return alongside UART');
 
-  function divider(board,pin,col,target,color) {
-    part(board,target.part+' '+target.label+' 2.2 kΩ','resistor',{ 'PIC side':'F'+col, Junction:'E'+col });
-    part(board,target.part+' '+target.label+' 3.3 kΩ','resistor',{ Junction:'B'+col, GND:railNear(board,'L−',col-1) });
-    const feed = { ...point(board,'G'+col), name: `${target.part} ${target.label} 2.2 kΩ PIC side` };
-    const node = { ...point(board,'C'+col), name: `${target.part} ${target.label} 3.0 V midpoint` };
-    wire(pic(board,pin),feed,color,'To 2.2 kΩ PIC side');
-    wire(node,target,color,`${pinLabel(pin)} → 2.2 kΩ → midpoint · 3.3 kΩ midpoint to GND`);
+  const shifterPads = {};
+  for (const module of ParkingShifters.modules) {
+    const pads = {};
+    for (const [side,row] of [['HV','G'],['LV','E']]) {
+      ParkingShifters.header.forEach((key, offset) => {
+        const label = key === 'V' ? side : key === 'GND' ? side + '-GND' : side + key;
+        pads[label] = row + (module.startCol + offset);
+      });
+    }
+    const pins = part('b1','BSS138 #' + module.number,'shifter',pads,
+      { note: module.role + (module.number === 2 ? '. Leave HV4 and LV4 open.' : '.') });
+    shifterPads[module.id] = pins;
+    for (const [key,railName,color] of [['HV','L+','red'],['LV','A+','orange'],['HV-GND','L−','black'],['LV-GND','A−','black']]) {
+      wire(rail('b1',railName),pins[key],color);
+    }
   }
 
-  const lsPins = ['DIR', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'GND',
-    'B8', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1', '/OE', 'VCC'];
-  const shifter = part('b1','SN74LS245N','shifter',
-    Object.fromEntries(lsPins.map((name, i) => [`${name} (${i+1})`, i < 10 ? `E${53+i}` : `F${72-i}`])),
-    { note: 'Notch toward column 53. A → B. Leave B3–B8 (pins 11–16) open.' });
-  capacitor('b1','100 nF at SN74LS245N VCC (20)',point('b1','G53'),point('b1','G54'));
-  for (const pin of ['VCC (20)', 'DIR (1)']) wire(rail('b1','L+'),shifter[pin],'red','+5 V');
-  for (const pin of ['GND (10)', '/OE (19)', ...lsPins.slice(3,9).map((name,i) => `${name} (${4+i})`)]) {
-    wire(rail('b1','L−'),shifter[pin],'black','Common GND');
+  function connectReader(device, pins, color) {
+    for (const module of ParkingShifters.modules) {
+      module.channels.forEach((signal, index) => {
+        if (signal?.device !== device) return;
+        const channel = index + 1;
+        const pads = shifterPads[module.id];
+        const label = device === 'R307' ? signal.pin + ' (' + signal.number + ')' :
+          signal.pin === 'SDA' ? 'SDA / SS' : signal.pin;
+        const picPin = pic('b1',signal.pic);
+        const via = 'BSS138 #' + module.number + ' · HV' + channel + ' / LV' + channel;
+        const hv = pads['HV' + channel], lv = pads['LV' + channel];
+        if (signal.toPIC) {
+          wire(pins[label],lv,color,via);
+          wire(hv,picPin,color,via);
+        } else {
+          wire(picPin,hv,color,via);
+          wire(lv,pins[label],color,via);
+        }
+      });
+    }
   }
-  for (const [output, col] of [['B1 (18)',55],['B2 (17)',56]]) {
-    part('b1',`SN74LS245N ${output} 2.2 kΩ pull-up`,'resistor',
-      { [output]: 'G'+col, '+5 V': railNear('b1','L+',col-1) });
-  }
+
   const rfid = part('b1','RC522','rfid',
     { 'SDA / SS':'', SCK:'', MOSI:'', MISO:'', IRQ:'', GND:'', RST:'', '3.3 V':'' },
     { external:[70,3], note: 'Match the pin labels on the reader. Leave IRQ open.' });
   wire(rail('b1','A+'),rfid['3.3 V'],'orange','AMS1117-3.3 output');
   wire(rail('b1','L−'),rfid.GND,'black');
-  for (const [label,pin,col] of [['SDA / SS',33,37],['RST',34,38],['SCK',18,39],['MOSI',24,40]]) divider('b1',pin,col,rfid[label],'blue');
-  wire(rfid.MISO,shifter['A2 (3)'],'blue','3.3 V MISO input to SN74LS245N A2');
-  wire(shifter['B2 (17)'],pic('b1',23),'blue','B2 with 2.2 kΩ pull-up to 5 V');
+  connectReader('RC522',rfid,'blue');
 
   step = 9;
   const finger = part('b1','R307','finger',
@@ -768,9 +790,7 @@
   wire(rail('b1','L+'),finger['VCC (1)'],'red','5 V main supply');
   wire(rail('b1','L−'),finger['GND (2)'],'black');
   wire(rail('b1','A+'),finger['3.3VT (6)'],'orange','AMS1117-3.3 output · touch supply only');
-  divider('b1',25,41,finger['RXD (4)'],'white');
-  wire(finger['TXD (3)'],shifter['A1 (2)'],'white','3.3 V TXD input to SN74LS245N A1');
-  wire(shifter['B1 (18)'],pic('b1',26),'white','B1 with 2.2 kΩ pull-up to 5 V');
+  connectReader('R307',finger,'white');
 
   step = 10;
   const audio = part('a','DFPlayer Mini','audio',
@@ -800,7 +820,8 @@
 
   const logButton = part('a','Log button','button',{ Signal:'H58', GND:'H60' },
     { note: 'Assumption – confirm: adapt the two terminal strips to the physical switch.' });
-  wire(logButton.Signal,pic('a',37),'yellow','Internal pull-up · active LOW');
+  part('a','LOG 10 kΩ pull-up','resistor',{ Signal:'I58', '+5 V':railNear('a','L+',58) });
+  wire(logButton.Signal,pic('a',37),'yellow','Active LOW · 10 kΩ to +5 V');
   wire(rail('a','L−'),logButton.GND,'black');
 
   function assignments(board) {
@@ -810,10 +831,10 @@
       31:'GND', 32:'5 V · 100 nF to VSS 31', 39:'ICSP PGC', 40:'ICSP PGD'
     };
     const boardPins = board === 'b1' ? {
-      18:'RC522 SCK · 2.2 kΩ / 3.3 kΩ divider', 19:'Green status LED · 330 Ω',
-      20:'Red status LED · 330 Ω', 21:'Yellow admin LED · 330 Ω', 23:'RC522 MISO · SN74LS245N A2 (3) → B2 (17), 2.2 kΩ to 5 V',
-      24:'RC522 MOSI · 2.2 kΩ / 3.3 kΩ divider', 25:'R307 RXD · 2.2 kΩ / 3.3 kΩ divider', 26:'R307 TXD · SN74LS245N A1 (2) → B1 (18), 2.2 kΩ to 5 V',
-      30:'Link TX to PIC2 RC7 (26)', 33:'RC522 SDA/SS · 2.2 kΩ / 3.3 kΩ divider', 34:'RC522 RST · 2.2 kΩ / 3.3 kΩ divider',
+      18:'RC522 SCK · BSS138 #2 ch1', 19:'Green status LED · 330 Ω',
+      20:'Red status LED · 330 Ω', 21:'Yellow admin LED · 330 Ω', 23:'RC522 MISO · BSS138 #1 ch3',
+      24:'RC522 MOSI · BSS138 #2 ch2', 25:'R307 RXD · BSS138 #1 ch2', 26:'R307 TXD · BSS138 #1 ch1',
+      30:'Link TX to PIC2 RC7 (26)', 33:'RC522 SDA/SS · BSS138 #2 ch3', 34:'RC522 RST · BSS138 #1 ch4',
       35:'ENROL button · pull-up', 37:'DELETE button · pull-up'
     } : {
       2:'LCD D4', 3:'LCD D5', 4:'LCD D6', 5:'LCD D7', 8:'LCD RS', 9:'LCD E',

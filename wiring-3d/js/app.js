@@ -1,16 +1,16 @@
 /**
  * Smart Parking Interactive 3D Wiring Explorer — Main Application Controller
  */
-(function (global) {
+window.startWiringApp = function (bench, components, garage, programming) {
   'use strict';
 
-  const { WIRE_COLORS, BUILD_STEPS, MODULES, NETLIST, runNetlistSelfCheck } = global.PARKING_DATA;
+  const { WIRE_COLORS, BUILD_STEPS, MODULES, NETLIST, runNetlistSelfCheck } = window.PARKING_DATA;
 
   // =========================================================================
   // Application State
   // =========================================================================
   const state = {
-    theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark',
+    theme: document.documentElement.dataset.theme,
     boardFilter: 'all',       // 'all' | 'Board 1' | 'Board 2'
     catFilter: 'all',         // 'all' | 'signal' | 'power'
     garageMode: 'xray',       // 'xray' | 'solid' | 'hidden'
@@ -26,155 +26,12 @@
   };
 
   // =========================================================================
-  // Three.js Scene, Camera, Renderer, Lights & Workbench Table
-  // =========================================================================
-  const viewport = document.getElementById('viewport');
-  const scene = new THREE.Scene();
-
-  const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 1, 3000);
-  camera.position.set(0, 390, 470);
-
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
-  viewport.insertBefore(renderer.domElement, viewport.firstChild);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.maxPolarAngle = Math.PI / 2 - 0.03;
-  controls.minDistance = 40;
-  controls.maxDistance = 1280;
-  controls.target.set(0, 18, 12);
-  controls.update();
-
-  // Studio 3-point lighting
-  const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x263147, 0.72);
-  scene.add(hemiLight);
-
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.92);
-  dirLight.position.set(180, 420, 260);
-  dirLight.castShadow = true;
-  dirLight.shadow.mapSize.set(2048, 2048);
-  dirLight.shadow.camera.left = -640;
-  dirLight.shadow.camera.right = 380;
-  dirLight.shadow.camera.top = 360;
-  dirLight.shadow.camera.bottom = -360;
-  dirLight.shadow.camera.near = 60;
-  dirLight.shadow.camera.far = 1250;
-  dirLight.shadow.bias = -0.0005;
-  scene.add(dirLight);
-
-  const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.34);
-  fillLight.position.set(-240, 200, -180);
-  scene.add(fillLight);
-
-  // Workbench cutting-mat table
-  function makeTableTexture(isLight) {
-    const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 1024;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = isLight ? '#cfd9e6' : '#131b2b';
-    ctx.fillRect(0, 0, 1024, 1024);
-
-    // 10 mm minor & 50 mm major drafting grid
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.07)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 1024; i += 32) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
-    }
-    ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.18)' : 'rgba(56, 189, 248, 0.12)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i <= 1024; i += 160) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(4.2, 3.0);
-    tex.anisotropy = 8;
-    return tex;
-  }
-
-  const tableMat = new THREE.MeshStandardMaterial({
-    map: makeTableTexture(false),
-    roughness: 0.85,
-    metalness: 0.05
-  });
-  const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(1020, 14, 620), tableMat);
-  tableMesh.position.set(-140, -7.1, 10);
-  tableMesh.receiveShadow = true;
-  scene.add(tableMesh);
-
-  // =========================================================================
-  // Build 2 × 830-Point Breadboards (Front-Left = Board 1, Front-Right = Board 2)
-  // =========================================================================
-  const BB1 = global.BREADBOARD.createBreadboard({
-    id: 'BB1',
-    x: -142,
-    z: 92,
-    rotY: -Math.PI / 2,
-    title: 'BOARD 1 · PIC1 AUTH (830-pt)',
-    topRailLabelA: '+5V LOGIC / GND (bridged 31↔33)',
-    topRailLabelB: '+5V LOGIC (PSU col 58) / GND',
-    botRailLabelA: '+3.3V AMS1117 / GND',
-    botRailLabelB: '+3.3V (bridged 31↔33) / GND',
-    botRailColor: '#ea580c',
-    topEdgeTag: '+5 V LOGIC RAIL  ·  COMMON GND',
-    topEdgeSub: 'Fed by 5V PSU (col 58) · Split bridged 31↔33',
-    topEdgeColor: '#dc2626',
-    botEdgeTag: '+3.3 V (AMS1117)  ·  COMMON GND',
-    botEdgeSub: 'Fed by AMS1117 VOUT (col 4) · Split bridged 31↔33',
-    botEdgeColor: '#ea580c',
-    edgeTextFlip: false,
-    plaqueTitle: 'BOARD 1 · PIC1 (AUTH)',
-    plaqueSub: 'Front-Left · 830-pt [ASSUMPTION]',
-    accent: '#38bdf8'
-  });
-
-  const BB2 = global.BREADBOARD.createBreadboard({
-    id: 'BB2',
-    x: 142,
-    z: 92,
-    rotY: -Math.PI / 2,
-    title: 'BOARD 2 · PIC2 LOT & GATES (830-pt)',
-    topRailLabelA: '+5V LOGIC (PSU col 3) / GND',
-    topRailLabelB: '+5V LOGIC (bridged 31↔33) / GND',
-    botRailLabelA: 'UNUSED (+rail open) / COMMON GND',
-    botRailLabelB: '+5V SERVO ONLY (col 60) / GND',
-    botRailColorA: '#64748b',
-    botRailColor: '#9333ea',
-    botRailDashed: true,
-    topEdgeTag: '+5 V LOGIC RAIL  ·  COMMON GND',
-    topEdgeSub: 'PIC2, LCD, AT24C256, DFPlayer, 8×FC-51, 2×HC-SR04 · 31↔33 bridge',
-    topEdgeColor: '#dc2626',
-    botEdgeTag: '+5 V SERVO ONLY (cols 33–61)  ·  COMMON GND',
-    botEdgeSub: 'Separate Servo PSU (col 60 + 1000µF) · ONLY SG90 ×2 on +rail',
-    botEdgeColor: '#9333ea',
-    edgeTextFlip: true,
-    plaqueTitle: 'BOARD 2 · PIC2 (GATES/LOT)',
-    plaqueSub: 'Front-Right under LCD · 830-pt [ASSUMPTION]',
-    accent: '#a855f7'
-  });
-
-  scene.add(BB1.group, BB2.group);
-  const bbs = { BB1, BB2 };
-
-  // =========================================================================
-  // Load Real 3D-Printed Garage STL Assembly + All Electronic Modules + All Wires
-  // =========================================================================
-  const garage = global.MODULES_3D.buildGarageAssembly(scene);
-  const registry = global.MODULES_3D.buildAllModules(scene, bbs);
-  const wires = global.WIRES_3D.buildAllWires(scene, bbs, registry);
-  const programming = global.PROGRAMMING_3D ? global.PROGRAMMING_3D.buildProgrammingStation(scene, bbs, registry) : null;
+  // Workbench and populated boards have already rendered.
+  const { scene, camera, renderer, controls, viewport, bbs, applyTheme } = bench;
+  const { BB1, BB2 } = bbs;
+  const { registry, wires } = components;
+  let labelsDirty = true;
+  controls.addEventListener('change', () => { labelsDirty = true; });
 
   // Run automated console self-check!
   const selfCheck = runNetlistSelfCheck(wires.wireMap.size);
@@ -192,22 +49,12 @@
   // =========================================================================
   // Theme Switch (Light / Dark)
   // =========================================================================
-  const themeBtn = document.getElementById('btn-theme');
-  function applyTheme(t) {
-    state.theme = t;
-    document.documentElement.setAttribute('data-theme', t);
-    const isLight = t === 'light';
-    scene.background = new THREE.Color(isLight ? 0xe2e8f0 : 0x0c111d);
-    hemiLight.intensity = isLight ? 0.84 : 0.72;
-    dirLight.intensity = isLight ? 0.94 : 0.92;
-    tableMat.map = makeTableTexture(isLight);
-    tableMat.needsUpdate = true;
-    themeBtn.textContent = isLight ? '☾ Dark' : '☀ Light';
-  }
-  applyTheme(state.theme);
-  themeBtn.addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(state.theme);
+    labelsDirty = true;
+  });
 
-  // =========================================================================
   // Smooth Camera Preset Transitions
   // =========================================================================
   const CAM_PRESETS = {
@@ -538,14 +385,21 @@
         if (entry.module === state.selectedModuleId) set.add(entry.id);
         else if (state.selectedModuleId === 'PIC1' && (entry.picBoard === 'PIC1' || entry.picBoard === 'BOTH')) set.add(entry.id);
         else if (state.selectedModuleId === 'PIC2' && (entry.picBoard === 'PIC2' || entry.picBoard === 'BOTH')) set.add(entry.id);
-        else if (state.selectedModuleId === 'DIVIDERS' && entry.via && entry.via.includes('3.3 kΩ')) set.add(entry.id);
-        else if (state.selectedModuleId === 'LS245' && entry.via && entry.via.includes('SN74LS245N')) set.add(entry.id);
+        else if (entry.shifter === state.selectedModuleId) set.add(entry.id);
       });
     }
     return set;
   }
 
+  function setVisibility(object, visible) {
+    if (object.visible !== visible) {
+      object.visible = visible;
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
+
   function refreshSceneVisuals() {
+    labelsDirty = true;
     const activeStep = state.stepMode ? BUILD_STEPS[state.stepIndex].step : 99;
     const hlSet = getHighlightedWireIds();
     const hasHighlight = hlSet.size > 0;
@@ -559,24 +413,24 @@
       const visible = stepVis && boardVis;
       reg.groups.forEach((g, idx) => {
         if (idx === 0 && modId === hiddenBoardPic) {
-          g.visible = false;
+          setVisibility(g, false);
         } else {
-          g.visible = visible;
+          setVisibility(g, visible);
         }
       });
     });
 
     // Update breadboard visibility subtly
-    BB1.group.visible = state.boardFilter === 'all' || state.boardFilter === 'Board 1';
-    BB2.group.visible = state.boardFilter === 'all' || state.boardFilter === 'Board 2';
+    setVisibility(BB1.group, state.boardFilter === 'all' || state.boardFilter === 'Board 1');
+    setVisibility(BB2.group, state.boardFilter === 'all' || state.boardFilter === 'Board 2');
 
     // Update garage mode in Step Mode (translucent ghost during steps 0-12, solid on step 13-14!)
     if (state.stepMode) {
       const stepGarageMode = activeStep >= 13 ? 'solid' : 'xray';
-      garage.setMode(stepGarageMode);
+      applyGarageMode(stepGarageMode);
       document.querySelectorAll('[data-garage]').forEach((b) => b.classList.toggle('active', b.dataset.garage === stepGarageMode));
     } else {
-      garage.setMode(state.garageMode);
+      applyGarageMode(state.garageMode);
       document.querySelectorAll('[data-garage]').forEach((b) => b.classList.toggle('active', b.dataset.garage === state.garageMode));
     }
 
@@ -584,7 +438,7 @@
     let visibleCount = 0;
     wires.wireMap.forEach((w, id) => {
       const vis = isWireVisibleByFilters(w.entry);
-      w.group.visible = vis;
+      setVisibility(w.group, vis);
       if (!vis) return;
       visibleCount++;
 
@@ -646,7 +500,7 @@
   const GROUP_ORDER = [
     { key: 'Power',      label: 'Power Rails & Regulators (Sec 3)', test: (e) => e.section === 'sec3' },
     { key: 'B1-Min',     label: 'Board 1 · PIC1 MinSys & ICSP (Sec 2)', test: (e) => e.section === 'sec2' && e.board === 'Board 1' },
-    { key: 'B1-RC522',   label: 'Board 1 · RC522 RFID & SN74LS245N (Sec 4)', test: (e) => e.section === 'sec4' && (e.module === 'RC522' || e.module === 'LS245') },
+    { key: 'B1-RC522',   label: 'Board 1 · RC522 RFID & BSS138 breakouts (Sec 4)', test: (e) => e.section === 'sec4' && (e.module === 'RC522' || e.module === 'BSS1' || e.module === 'BSS2') },
     { key: 'B1-R307',    label: 'Board 1 · R307 Fingerprint (Sec 4)', test: (e) => e.section === 'sec4' && e.module === 'R307' },
     { key: 'B1-UI',      label: 'Board 1 · Buttons & Status LEDs (Sec 4)', test: (e) => e.section === 'sec4' && e.module === 'B1_UI' },
     { key: 'Link',       label: 'Inter-Board UART Link + GND (Sec 4 & 5)', test: (e) => e.section === 'sec4+sec5' },
@@ -772,8 +626,7 @@
       if (e.module === modId) return true;
       if (modId === 'PIC1' && (e.picBoard === 'PIC1' || e.picBoard === 'BOTH')) return true;
       if (modId === 'PIC2' && (e.picBoard === 'PIC2' || e.picBoard === 'BOTH')) return true;
-      if (modId === 'DIVIDERS' && e.via && e.via.includes('3.3 kΩ')) return true;
-      if (modId === 'LS245' && e.via && e.via.includes('SN74LS245N')) return true;
+      if (e.shifter === modId) return true;
       return false;
     });
 
@@ -785,12 +638,14 @@
     relatedWires.forEach((w) => {
       const col = WIRE_COLORS[w.color] || WIRE_COLORS.white;
       const isPic = modId === 'PIC1' || modId === 'PIC2';
-      const col1 = isPic
+      const col1 = w.shifter === modId ? `HV${w.channel} / LV${w.channel}` : isPic && w.picPinNum
         ? (w.picBoard === 'BOTH'
             ? (modId === 'PIC1' ? `${w.pic1PinName} (#${w.pic1PinNum})` : `${w.pic2PinName} (#${w.pic2PinNum})`)
             : `${w.picPinName} (#${w.picPinNum})`)
         : `${w.moduleLabel !== mod.shortName ? w.moduleLabel + ' · ' : ''}${w.modulePin}`;
-      const col2 = isPic
+      const col2 = w.shifter === modId
+        ? `PIC1 ${w.picPinName} (#${w.picPinNum}) ↔ ${w.moduleLabel} ${w.modulePin}`
+        : isPic && w.picPinNum
         ? `${w.moduleLabel} · ${w.modulePin}`
         : (w.picPinNum ? `${w.picBoard} ${w.picPinName} (#${w.picPinNum})` : w.picPinName);
 
@@ -805,10 +660,10 @@
 
     (mod.extraPins || []).forEach((ep) => {
       rowsHtml += `
-        <tr style="opacity:0.7">
+        <tr style="opacity:${ep.assumption ? '0.92' : '0.78'}">
           <td><strong>${ep.pin}</strong></td>
           <td>—</td>
-          <td>${ep.target} <span style="color:var(--text-muted)">(${ep.note})</span></td>
+          <td>${ep.target} <span style="color:var(--text-muted)">(${ep.note})</span>${ep.assumption ? ' <span class="badge badge-assumption">ASSUMPTION</span>' : ''}</td>
         </tr>
       `;
     });
@@ -1046,10 +901,19 @@
     });
   });
 
+  let renderedGarageMode = 'xray';
+  function applyGarageMode(mode) {
+    if (mode !== renderedGarageMode) {
+      garage.setMode(mode);
+      renderedGarageMode = mode;
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
+
   function setGarageModeUI(mode) {
     state.garageMode = mode;
     document.querySelectorAll('[data-garage]').forEach((b) => b.classList.toggle('active', b.dataset.garage === mode));
-    garage.setMode(mode);
+    applyGarageMode(mode);
   }
 
   document.querySelectorAll('[data-garage]').forEach((btn) => {
@@ -1071,6 +935,7 @@
   });
 
   document.getElementById('btn-labels').addEventListener('click', (e) => {
+    labelsDirty = true;
     state.showLabels = !state.showLabels;
     e.currentTarget.classList.toggle('active', state.showLabels);
   });
@@ -1103,7 +968,7 @@
   function setShowICSP(enabled, skipCam) {
     state.showICSP = !!enabled;
     if (registry.icspOverlay) {
-      registry.icspOverlay.group.visible = state.showICSP;
+      setVisibility(registry.icspOverlay.group, state.showICSP);
     }
     if (btnShowIcsp) {
       btnShowIcsp.classList.toggle('active', state.showICSP);
@@ -1142,6 +1007,7 @@
 
   function setProgrammingMode(enabled) {
     if (!programming) return;
+    labelsDirty = true;
     state.programmingMode = !!enabled;
 
     if (state.programmingMode) {
@@ -1310,10 +1176,14 @@
   // =========================================================================
   // Resize & Render Loop
   // =========================================================================
+  const renderSize = new THREE.Vector2();
   function onResize() {
     const w = viewport.clientWidth;
     const h = viewport.clientHeight;
-    if (w <= 0 || h <= 0) return;
+    renderer.getSize(renderSize);
+    if (w <= 0 || h <= 0 || (renderSize.x === w && renderSize.y === h)) return;
+    labelsDirty = true;
+    labelDims.clear();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -1341,7 +1211,7 @@
     }
 
     if (programming) {
-      programming.update(now, elapsed);
+      if (programming.update(now, elapsed)) renderer.shadowMap.needsUpdate = true;
     }
     if (registry.icspOverlay) {
       registry.icspOverlay.update(elapsed);
@@ -1350,12 +1220,15 @@
     controls.update();
     wires.updateBeacons(getHighlightedWireIds(), elapsed);
     renderer.render(scene, camera);
-    updateFloatingLabels();
+    if (labelsDirty) {
+      updateFloatingLabels();
+      labelsDirty = false;
+    }
   }
-  animate();
+  requestAnimationFrame(animate);
 
   // Expose debug handle for console inspection
-  global.WIRING_APP = {
+  window.WIRING_APP = {
     state,
     selfCheck,
     selectModule,
@@ -1371,4 +1244,4 @@
     registry,
     bbs
   };
-})(window);
+};

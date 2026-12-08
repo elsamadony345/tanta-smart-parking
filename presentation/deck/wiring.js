@@ -15,7 +15,7 @@
     sonar: ["HCSR04_ENTRY", "HCSR04_EXIT"],
     slots: ["FC51_ARRAY"],
     servos: ["SERVO_ENTRY", "SERVO_EXIT"],
-    shifter: ["B1-RC522-MISO", "B1-R307-TXD"],
+    shifter: ["RC522", "R307"],
     controls: ["B1_UI", "B2_LOG_BTN"],
     pic1: ["ICSP1"],
     pic2: ["ICSP2"],
@@ -62,12 +62,13 @@
       ["5 V logic supply", "+5 V · return", ["logic", "ground"]],
       ["AMS1117-3.3", "VIN · GND · VOUT", busProfiles.AMS1117],
       ["RC522", "3.3 V · GND", busProfiles.RC522],
-      ["R307", "Pin 1 VCC · pin 6 touch", busProfiles.R307]
+      ["R307", "Pin 1 VCC · pin 6 touch", busProfiles.R307],
+      ["BSS138 #1 + #2", "HV · LV · both GND pins", ["logic", "lv", "ground"]]
     ],
     power: [
       ["Logic supply", "Regulated · ≥2 A", ["logic", "ground"]],
       ["PIC1 and PIC2", "100 µF at each board", ["logic", "ground"]],
-      ["AMS1117-3.3", "RC522 and R307 touch", busProfiles.AMS1117],
+      ["AMS1117-3.3", "Both LV rails + readers", busProfiles.AMS1117],
       ["Servo supply", "Regulated · ≥1 A", ["servo", "ground"]],
       ["SG90 pair", "470–1000 µF at rail", ["servo", "ground"]]
     ]
@@ -102,10 +103,10 @@
   }
 
   const picEndpoint = wire => `${wire.picBoard} ${wire.picPinName} · ${wire.picPinNum}`;
-  const moduleEndpoint = wire => `${titles[wire.module]} ${modulePort(wire)}`;
+  const moduleEndpoint = wire => `${titles[wire.module]} ${wire.shift ? wire.modulePin : modulePort(wire)}`;
 
   function source(wire) {
-    if (wire.shift?.kind === "divider") return picEndpoint(wire);
+    if (wire.shift && !wire.shift.toPIC) return picEndpoint(wire);
     if (wire.category === "power") return `${wire.moduleLabel} · ${wire.modulePin}`;
     if (wire.id === uart) return "PIC1 RD7 · 30";
     if (bays.test(wire.id)) return `Bay ${wire.id.split("-")[2]} OUT`;
@@ -116,7 +117,7 @@
 
   function destination(wire) {
     if (wire.id === uart) return "PIC2 RC7/RX · 26";
-    if (wire.shift?.kind === "divider") return moduleEndpoint(wire);
+    if (wire.shift && !wire.shift.toPIC) return moduleEndpoint(wire);
     return wire.picBoard ? picEndpoint(wire) : wire.picPinName;
   }
 
@@ -337,24 +338,22 @@
 
     levelShift(parent, wire, { end: x, side }) {
       const z = 210 + side * 112;
-      const { kind, input, output } = wire.shift;
-      const up = kind === "up";
-      const label = up ? `SN74LS245N ${input} to ${output}, with 2.2 kΩ pull-up to 5 V` : wire.via;
+      const { module, channel, toPIC } = wire.shift;
+      const label = wire.via;
       const group = this.item(parent, [wire], label, "interface");
-      group.dataset.shift = kind;
+      group.dataset.shift = toPIC ? "up" : "down";
       group.style.setProperty("--wire", wire.color);
       this.plate(group, x - 49, x + 49, z - 16, z + 16, 9, "module-body interface-body");
-      this.text(group, [x, z - 9, 9], up ? "SN74LS245N" : "2.2 kΩ series", "module-port interface-text");
-      this.text(group, [x, z + 1, 9], up ? `${input} → ${output}` : "3.3 kΩ → GND", "module-port interface-text");
-      this.text(group, [x, z + 11, 9], up ? "2.2 kΩ → +5 V" : "3.0 V node", "module-port interface-text");
+      this.text(group, [x, z - 7, 9], `BSS138 #${module}`, "module-port interface-text");
+      this.text(group, [x, z + 7, 9], toPIC ? `LV${channel} → HV${channel}` : `HV${channel} → LV${channel}`, "module-port interface-text");
       svg("title", group).textContent = label;
     }
 
     shifterPins(parent) {
-      this.plate(parent, 220, 780, 296, 366, 9, "module-body");
-      this.text(parent, [500, 314, 9], "SN74LS245N · 20-pin DIP · A → B", "module-title");
-      this.text(parent, [500, 335, 9], "+5 V · DIR (1) and VCC (20) with 100 nF to GND", "module-port");
-      this.text(parent, [500, 353, 9], "GND · A3–A8 (4–9), GND (10) and /OE (19) · B3–B8 (11–16) open", "module-port");
+      this.plate(parent, 200, 699, 297, 360, 9, "module-body");
+      this.text(parent, [450, 315, 9], "Both BSS138 breakouts", "module-title");
+      this.text(parent, [450, 332, 9], "HV = 5 V · LV = 3.3 V · both GND pins to common ground", "module-port");
+      this.text(parent, [450, 349, 9], "10 kΩ to each local rail · #2 HV4 / LV4 open", "module-port");
     }
 
     bus(parent, { z, side, taps, gaps = [], wide = false }) {
@@ -505,7 +504,7 @@
       if (layout.id === "shifter") this.shifterPins(modules);
       for (const tile of layout.modules) {
         for (const { wire, x, port } of tile.entries) {
-          const tag = this.item(tags, [wire], `${wire.number} · ${wire.shift?.kind === "divider" ? destination(wire) : source(wire)}`, "terminal");
+          const tag = this.item(tags, [wire], `${wire.number} · ${wire.shift && !wire.shift.toPIC ? destination(wire) : source(wire)}`, "terminal");
           tag.style.setProperty("--wire", wire.color);
           const badgeX = x - Math.max(18, port.length * 3.6);
           this.badge(tag, [badgeX, tile.z - tile.side * 9, 10], wire.number);

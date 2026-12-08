@@ -339,16 +339,16 @@
     return group;
   }
 
-  function buildPushButton(bb, colLeft, colRight, capColor, label, moduleId) {
+  function buildPushButton(bb, colLeft, colRight, capColor, label, moduleId, rows = ['e', 'f']) {
     const group = makeBBAttachedGroup(bb, `Btn_${label}`);
-    const p1 = bb.getHoleLocal('e', colLeft);
-    const p2 = bb.getHoleLocal('f', colRight);
+    const p1 = bb.getHoleLocal(rows[0], colLeft);
+    const p2 = bb.getHoleLocal(rows[1], colRight);
     const cx = (p1.x + p2.x) / 2;
     const cz = (p1.z + p2.z) / 2;
     const y0 = bb.topY;
 
     [colLeft, colRight].forEach((c) => {
-      ['e', 'f'].forEach((r) => {
+      rows.forEach((r) => {
         const pt = bb.getHoleLocal(r, c);
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, 0.5), MAT.silverMetal);
         leg.position.set(pt.x, y0 + 1.2, pt.z);
@@ -476,54 +476,87 @@
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz + 18) };
   }
 
-  function buildSN74LS245N(bb, startCol, moduleId) {
+  function buildBSS138(bb, spec) {
+    const { startCol, id: moduleId } = spec;
     const group = makeBBAttachedGroup(bb, moduleId);
-    const first = bb.getHoleLocal('e', startCol);
-    const opposite = bb.getHoleLocal('f', startCol);
-    const cx = first.x + 4.5 * PITCH;
-    const cz = (first.z + opposite.z) / 2;
-    const y0 = bb.topY;
-    const tex = makeCanvasTex(768, 188, (ctx, width, height) => {
-      ctx.fillStyle = '#1b1d22';
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = '#080910';
-      ctx.beginPath();
-      ctx.arc(0, height / 2, 24, -Math.PI / 2, Math.PI / 2);
-      ctx.fill();
-      ctx.fillStyle = '#e5e7eb';
-      ctx.font = 'bold 39px monospace';
+    const hv = bb.getHoleLocal('g', startCol);
+    const lv = bb.getHoleLocal('e', startCol);
+    const cx = hv.x + 2.5 * PITCH;
+    const cz = (hv.z + lv.z) / 2;
+    const top = bb.topY + 5.1;
+    const length = 16.2, width = 13.4;
+    const pinName = (side, key) => key === 'V' ? side : key === 'GND' ? 'GND' : side + key;
+
+    const silk = makeCanvasTex(972, 804, (ctx, w, h) => {
+      ctx.fillStyle = '#103f86';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#3978a4';
+      ctx.lineWidth = 5;
       ctx.textAlign = 'center';
-      ctx.fillText('SN74LS245N', width / 2, 108);
-      const rows = [
-        ['20 VCC', '19 /OE', '18 B1', '17 B2', '16 B3', '15 B4', '14 B5', '13 B6', '12 B7', '11 B8'],
-        ['1 DIR', '2 A1', '3 A2', '4 A3', '5 A4', '6 A5', '7 A6', '8 A7', '9 A8', '10 GND']
-      ];
-      ctx.font = 'bold 19px monospace';
-      ctx.fillStyle = '#a5d8f5';
-      rows.forEach((row, index) => row.forEach((label, offset) => {
-        ctx.fillText(label, 41 + offset * 76, index ? height - 18 : 31);
-      }));
-      ctx.beginPath();
-      ctx.arc(23, height - 49, 5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.textBaseline = 'middle';
+      ParkingShifters.header.forEach((key, i) => {
+        const x = w * (0.5 + (i - 2.5) * PITCH / length);
+        for (const [side, sign] of [['HV', -1], ['LV', 1]]) {
+          const y = h * (0.5 + sign * 5.08 / width);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, h / 2 + sign * 125);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 55px monospace';
+          ctx.fillText(pinName(side, key), x, h * (0.5 + sign * 3.55 / width));
+        }
+      });
+      ctx.fillStyle = '#082e64';
+      ctx.fillRect(14, h / 2 - 47, w - 28, 94);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 65px monospace';
+      ctx.fillText('BSS138 #' + spec.number, w / 2, h / 2 + 2);
     });
-    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(25.4, 3.9, 6.35), [
-      MAT.darkIC, MAT.darkIC, top, MAT.darkIC, MAT.darkIC, MAT.darkIC
-    ]);
-    body.position.set(cx, y0 + 4.45, cz);
-    group.add(body);
-    const leg = new THREE.BoxGeometry(.65, 3.6, .75);
-    for (const row of ['e', 'f']) {
-      for (let offset = 0; offset < 10; offset++) {
-        const point = bb.getHoleLocal(row, startCol + offset);
-        const pin = new THREE.Mesh(leg, MAT.silverMetal);
-        pin.position.set(point.x, y0 + 1.8, point.z);
-        group.add(pin);
+
+    const face = new THREE.MeshStandardMaterial({ map: silk, roughness: 0.74 });
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(length, 1.2, width),
+      [MAT.pcbBlue, MAT.pcbBlue, face, MAT.pcbBlue, MAT.pcbBlue, MAT.pcbBlue]);
+    pcb.position.set(cx, top - 0.6, cz);
+    group.add(pcb);
+
+    const box = (w, h, d, material, x, y, z) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      group.add(mesh);
+      return mesh;
+    };
+    const padGeo = new THREE.CylinderGeometry(0.78, 0.78, 0.15, 14);
+    for (const [side, row, z] of [['HV', 'g', hv.z], ['LV', 'e', lv.z]]) {
+      box(6 * PITCH, 2.2, 2.2, MAT.blackPlastic, cx, bb.topY + 2, z);
+      ParkingShifters.header.forEach((key, i) => {
+        const col = startCol + i;
+        const point = bb.getHoleLocal(row, col);
+        const pin = box(0.62, 6.5, 0.62, MAT.goldPin, point.x, bb.topY + 2.75, point.z);
+        pin.name = key === 'GND' ? side + '-GND' : pinName(side, key);
+        const pad = new THREE.Mesh(padGeo, MAT.silverMetal);
+        pad.position.set(point.x, top + 0.03, point.z);
+        group.add(pad);
+      });
+    }
+
+    // Four SOT-23 packages and two SMD pull-ups per channel.
+    for (let channel = 1; channel <= 4; channel++) {
+      const x = cx + (channel - 2.5) * 3.7;
+      const z = cz + 1.9;
+      for (const [dx, dz] of [[-0.65, -0.56], [0.65, -0.56], [0, 0.56]]) {
+        box(0.42, 0.2, 0.65, MAT.silverMetal, x + dx, top + 0.14, z + dz);
+      }
+      box(2.05, 0.75, 1.02, MAT.darkIC, x, top + 0.47, z);
+
+      for (const offset of [-0.84, 0.84]) {
+        box(1.48, 0.27, 0.68, MAT.silverMetal, x + offset, top + 0.16, cz - 1.88);
+        box(0.93, 0.31, 0.69, MAT.darkIC, x + offset, top + 0.2, cz - 1.88);
       }
     }
+
     tagModule(group, moduleId);
-    return { group, anchor: bb.localToWorldVec(cx, y0 + 7, cz) };
+    return { group, anchor: bb.localToWorldVec(cx, top + 4, cz) };
   }
 
   function buildContrastPot10k(bb, startCol, moduleId) {
@@ -1203,7 +1236,7 @@
   global.ParkingModels = {
     buildPIC16F877A, buildResistor, buildCeramicCap, buildCrystal20MHz,
     buildElectrolyticCap, buildICSPHeader, buildPushButton, buildLED,
-    buildAMS1117, buildSN74LS245N, buildContrastPot10k, buildAT24C256,
+    buildAMS1117, buildBSS138, buildContrastPot10k, buildAT24C256,
     buildDFPlayerMini, buildRC522InKiosk, buildR307InTower, buildLCDInWall,
     buildHCSR04InPortal, buildSG90InPillar, buildFC51InBay, buildSpeaker,
     buildPowerSupply

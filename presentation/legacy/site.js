@@ -8,16 +8,14 @@
   const esc = value => String(value).replace(/[&<>"']/g, character =>
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[character]);
   const stepLabel = number => String(number).padStart(2,'0');
-  const repoFile = path => encodeURI('https://github.com/elsamadony345/tanta-smart-parking/blob/main/' + path);
+  const relative = path => encodeURI('../' + path);
   const sources = {
-    brief: repoFile('docs/PROJECT_BRIEF.md'),
-    board1Checklist: repoFile('docs/board1-wiring-checklist.md'),
-    bom: repoFile('docs/bom.md'),
-    handoff: repoFile('HANDOFF-DETAILS.md'),
-    firmware: repoFile('SmartParking-XC8/README.md'),
-    player: repoFile('datasheets/10 - DFPlayer Mini/FN-M16P (MP3-TF-16P, YX5200-compatible) - Flyron Datasheet.pdf'),
-    finger: repoFile('datasheets/04 - R307 Fingerprint/R307 Fingerprint Module User Manual v1.2 - Hangzhou Grow.pdf'),
-    rfid: repoFile('datasheets/03 - RC522 RFID/RFID-RC522 Module - Handsontec Data Spec (pinout).pdf')
+    brief: relative('docs/PROJECT_BRIEF.md'),
+    handoff: relative('HANDOFF-DETAILS.md'),
+    firmware: 'https://github.com/elsamadony345/tanta-smart-parking/blob/4d32515710ed0c91465fd0205d64fe79e28dc338/SmartParking-XC8/README.md',
+    player: relative('datasheets/10 - DFPlayer Mini/FN-M16P (MP3-TF-16P, YX5200-compatible) - Flyron Datasheet.pdf'),
+    finger: relative('datasheets/04 - R307 Fingerprint/R307 Fingerprint Module User Manual v1.2 - Hangzhou Grow.pdf'),
+    rfid: relative('datasheets/03 - RC522 RFID/RFID-RC522 Module - Handsontec Data Spec (pinout).pdf')
   };
 
   function table(headings, rows, { className = '', raw = false, name = '' } = {}) {
@@ -176,14 +174,14 @@
       const x = (minX+maxX)/2, z = (minZ+maxZ)/2;
       const large = part.external || ['pic','display','shifter','eeprom','audio','header','regulator'].includes(part.type);
       const current = part.step === n;
-      const dip = ['pic', 'shifter'].includes(part.type);
+      const dip = part.type === 'pic';
       const solder = points.map(p=>`<circle cx="${p.x}" cy="${p.z}" r=".27" fill="#daf3e9"/>`).join('');
       const shortName = part.name.replace(' · PIC16F877A','').replace(' UART series','');
       let shape;
       if (large) {
         const halfX = Math.max(part.external ? 2.5 : .64,(maxX-minX)/2+.5);
         const halfZ = part.external ? .64 : Math.max(.55,(maxZ-minZ)/2+.34);
-        shape = `<rect x="${x-halfX}" y="${z-halfZ}" width="${halfX*2}" height="${halfZ*2}" rx=".3" fill="${dip ? '#19262a' : '#284c3e'}" stroke="${green}" stroke-width=".14"/>
+        shape = `<rect x="${x-halfX}" y="${z-halfZ}" width="${halfX*2}" height="${halfZ*2}" rx=".3" fill="${dip ? '#19262a' : part.type === 'shifter' ? '#164c84' : '#284c3e'}" stroke="${green}" stroke-width=".14"/>
           ${dip ? `<path d="M${x-halfX} ${z-.4}a.4 .4 0 0 1 0 .8" fill="none" stroke="${green}" stroke-width=".14"/>` : ''}
           <text x="${part.external ? minX : x}" y="${part.external ? z-1.02 : z+.21}" ${part.external ? '' : 'text-anchor="middle"'} font-size=".74" fill="${white}">${esc(shortName)}</text>`;
       } else {
@@ -258,12 +256,12 @@
       <div class="panel"><h2>Available spots</h2><p>FC-51 free count minus admitted cars still in transit. A car parking consumes a transit reservation.</p></div>
       </div>`)+
     slide('hardware','Hardware','What goes on each board?',`<div class="panel-grid">
-      <div class="panel"><h2>Board 1 · Authentication</h2><p>RC522 RFID, R307 fingerprint sensor, SN74LS245N with 2.2 kΩ pull-ups and five 2.2 kΩ / 3.3 kΩ dividers, ENROL and DELETE, three status LEDs.</p></div>
+      <div class="panel"><h2>Board 1 · Authentication</h2><p>RC522 RFID, R307 fingerprint sensor, two four-channel BSS138 level shifters, ENROL and DELETE, three status LEDs.</p></div>
       <div class="panel"><h2>Board 2 · Gates and lot</h2><p>8 × FC-51, 2 × HC-SR04, 2 × SG90, 16×2 LCD, DFPlayer Mini, AT24C256, software clock and log button.</p></div>
       </div><div class="test-box" style="margin-top:.75em"><p><strong>On both:</strong> PIC16F877A DIP-40 at 20 MHz, two supply pairs, decoupling, MCLR pull-up and K150 ICSP header.</p></div>`)+
     slide('power-link','Hardware','Power and the four-byte link',`<div class="slide-columns">
       <div class="panel"><h2>Assumption – confirm</h2><p>Regulated 5 V ≥2 A logic feed. Separate 5 V ≥1 A for the servos and 470–1000 µF on that rail. All grounds common.</p>
-      <p>The AMS1117 feeds RC522 VCC and R307 pin 6 (touch supply). R307 pin 1 and the SN74LS245N use 5 V.</p></div>
+      <p>The AMS1117 feeds both BSS138 LV headers, RC522 VCC and R307 pin 6 (touch supply). R307 pin 1 and both BSS138 HV headers use 5 V.</p></div>
       <div><h2>PIC1 → PIC2 · 9600 baud</h2>${topFrame()}<p style="margin-top:.55em">A auth · D denied · S prompt · N saved · X deleted · E error · H hello.</p></div></div>
       <div class="panel" style="margin-top:.75em">${legend()}</div>`)+
     slide('uid-link','Hardware','One denied card, five frames',`<div class="slide-columns">
@@ -289,7 +287,7 @@
     ])+`<p style="margin-top:.65em"><a href="guide.html#acceptance">Full test matrix ↗</a></p>`)+
     slide('open-items','Acceptance','Confirm before the demo',`<div class="panel-grid">
       <div class="panel"><h2>Firmware and UID</h2><p>Firmware is written. Host tests passed 24/24 and 26/26. XC8 builds and hardware runs remain open.</p></div>
-      <div class="panel"><h2>Power and level shifting</h2><p>Check the 5 V and 3.3 V rails, the LS245 output highs and the 3.0 V divider nodes before connecting the modules.</p></div>
+      <div class="panel"><h2>Power and level shifting</h2><p>Check the 5 V and 3.3 V rails, both breakout grounds and the released levels on HVx and LVx before connecting the modules.</p></div>
       <div class="panel"><h2>Audio</h2><p>Current command 0x03 follows copy order. The proposed 0x12 /MP3/ fix is open. Verify tracks 100 and 101.</p></div>
       <div class="panel"><h2>Lane and user state</h2><p>Firmware already serves the longest-waiting lane. Verify that and user persistence on real hardware.</p></div></div>`)+
     slide('closing','Demo','Show one complete trip',`<div class="slide-columns">
@@ -435,7 +433,6 @@
     const rows = items.map(part=>{
       const points = Object.values(part.pins);
       const locations = part.type === 'pic' ? 'E6–E25 for pins 1–20. F25–F6 for pins 21–40.' :
-        part.type === 'shifter' ? 'E53–E62 for pins 1–10. F62–F53 for pins 11–20.' :
         part.external ? points.map(p=>p.label).join(' · ') : points.map(p=>`${p.label}: ${p.hole}`).join(' · ');
       return [`${esc(part.name)}<span class="coord">${part.external ? 'Off-board' : boards[part.board].title}</span>`,
         esc(locations),esc(part.note || (part.external ? 'Connect using the labelled module pins.' : 'Fit these leads on separate terminal strips as listed.'))];
@@ -459,11 +456,11 @@
 
   const stepNotes = {
     2:'Confirm supply voltages and polarity before plugging in PICs or modules. Tie all returns together. The servo 5 V and logic 5 V positives must stay separate.',
-    3:'Disconnect USB and the ICSP cable before seating the chip in the ZIF socket. For separate ICSP use, match VPP, VDD, GND, PGD and PGC by signal name and use a single target power source. Optional reset goes from MCLR to GND.',
+    3:'Disconnect USB and the ICSP cable before seating the chip in the ZIF socket. For separate ICSP use, match VPP, VDD, GND, PGD and PGC by signal name and use a single target power source. Each normally open RESET goes from MCLR to GND.',
     5:'Servo power comes from the separate 5 V supply with 470–1000 µF bulk capacitance. Keep fingers and cables clear of moving arms.',
     6:'Boot with both lanes empty. The firmware uses five readings per lane to establish its baseline, and only detects a car if reading + 15 mm is strictly less than that baseline.',
-    8:'RC4 and RC7 require about 4.0 V high. The LS245 accepts 3.3 V, but its 2.4–3.4 V high requires a 2.2 kΩ pull-up on each used output. It runs on 5 V, so use the resistor dividers for the five outbound signals.',
-    9:'Check common ground, DIR at 5 V, /OE at GND and both output pull-ups before troubleshooting. Match the R307 pin numbers on the connector.',
+    8:'RC4 and RC7 require about 4 V for a high at 5 V VDD. The module pull-ups bring released HVx to 5 V and LVx to 3.3 V. Each MOSFET passes a low in either direction.',
+    9:'Check both GND pins, HV at 5 V, LV at 3.3 V and the two UART channels on #1 before troubleshooting. Match the R307 pin numbers on the connector.',
     10:'Speaker leads go across physical pins 6 and 8. DFPlayer TX is left open so PIC2 RC7 stays available to the PIC1 link.',
     11:'Check whether the module has pull-ups. A0–A2 low selects 0x50 and WP low permits writes.',
     13:'Power off during mounting. Recheck the RC522 3.3 V feed and keep logic and servo positives separate.'
@@ -512,15 +509,15 @@
       <h3 id="board1-bring-up-title">Board 1 bring-up</h3>
       <p>Run these checks in order. Keep the RC522 and R307 unplugged until their respective steps, and stop at the first failed check. Disconnect power before connecting either reader.</p>
       ${table(['#','Test','Pass'],[
-        ['1','Power only, PIC and readers out. Measure LS245 VCC (20), GND (10), DIR (1), /OE (19), and AMS1117 VOUT.','VCC and DIR: 5 V (VCC 4.75–5.25 V); GND and /OE: 0 V; AMS1117: 3.2–3.4 V.'],
-        ['2','Temporarily ground A1 (2) and A2 (3). Measure B1 (18) and B2 (17).','Both outputs read 0.2–0.5 V.'],
-        ['3','Temporarily connect A1 to 3.3 V and check B1. Repeat for A2 and B2, then remove the temporary input jumpers.','Each output reads ≥ 4.2 V. Around 3.4 V suggests a missing pull-up.'],
-        ['4','Drive RC3, RC5, RC6, RB0 and RB1 high with test firmware. Alternatively, leave the PIC out and jumper each divider’s PIC-side node to 5 V. Check each module-side node.','RC522 SCK, MOSI, SDA and RST, plus R307 RXD, each read 2.9–3.1 V. Fit and check the fifth divider in step 9 before plugging in the readers.'],
-        ['5','Plug in the R307 first. With it powered and its TXD idle, measure B1 / RC7.','≥ 4.2 V.'],
+        ['1','With power off, check both GND pins on each breakout for continuity to PIC ground. Power the breakouts with PIC and readers removed.','Both grounds share the return. On each module HV measures about 5 V and LV about 3.3 V.'],
+        ['2','With all signal drivers disconnected, measure each of the seven used channel pairs.','Every released HVx is near 5 V and LVx near 3.3 V. Module #2 HV4 and LV4 have no external wiring.'],
+        ['3','Momentarily ground one LVx at a time. Measure the matching HVx, then remove the jumper.','The paired HVx goes low, then returns to its local high. The other channels stay high.'],
+        ['4','Repeat from the HV side on each used channel. Remove all temporary jumpers before fitting the PIC or readers.','Only the paired LVx follows low. On release, it returns to about 3.3 V.'],
+        ['5','Power down, fit the PIC and R307, then power up. Probe R307 TXD and PIC1 RC7 between UART packets.','At idle, #1 LV1 is near 3.3 V and HV1 near 5 V. During traffic, both show the 57,600-baud waveform.'],
         ['6','Plug in the RC522. Run Board 1 firmware with Board 2 connected and read a card in ENROL mode.','A genuine RC522 reports version 0x91 or 0x92. The LCD shows no BOARD 1 ERROR / Card reader, and the ENROL card read works.'],
         ['7','Enrol a fingerprint.','The sequence completes with USER SAVED and the user’s name, with no BOARD 1 ERROR / Fingerprint.']
       ], { name: 'Board 1 bring-up measurements' })}
-      <p>Record the voltages you measured in the firmware README’s measurement table. <a href="${sources.firmware}#board-1-measured-levels">Board 1 measured levels ↗</a> · <a href="${sources.board1Checklist}">Board 1 wiring checklist ↗</a> · <a href="${assetURL('sn74ls245.pdf')}">TI SN74LS245N datasheet ↗</a></p>
+      <p><strong>Designed / not yet measured.</strong> At 20 MHz, RC522 SPI uses Fosc/64 = 312.5 kHz. With 10 kΩ pull-ups and an assumed 20–50 pF per line, the estimated 10–90% rise time is about 0.4–1.1 µs against a 1.6 µs half-cycle. During a card read, scope SCK at the reader and MISO at PIC1. Record both traces and the rail and idle voltages. <a href="${assetURL('bss138.pdf')}">onsemi BSS138 MOSFET datasheet ↗</a></p>
       </section>
       <h3>Capture an optional guest UID</h3>${lcdScreen('ACCESS DENIED','UID A3 1F 5C 9D')}
       <p>Scan an unregistered card and copy its UID into <code>board1/users_seed.h</code> if you want to preconfigure that guest card. The worked example uses <code>check = type ^ arg ^ 0x55</code>.</p>
@@ -590,7 +587,7 @@
       <div class="guide-actions"><a href="#step-0">Start at step 0 ↓</a><a href="#pin-maps">PIC pin maps ↓</a><a href="#bom">BOM checklist ↓</a></div></section>
     <section class="guide-section" id="bench">
       <h2>Read the coordinates</h2>
-      <p><strong>Assumption – confirm</strong> · The socket-by-socket coordinates are a proposed layout for two 830-point boards. Verify your breadboard and fit of the labelled adapters before copying it. The PIC pins and electrical nets follow the project brief.</p>
+      <p><strong>Assumption – confirm</strong> · The socket-by-socket coordinates are a proposed layout for two 830-point boards. Verify your breadboard and fit of the labelled adapters before copying it. The PIC pins and Board 1 channel assignments follow Parking-final-v4.sim1.</p>
       <p>Lay out <strong>BB1</strong> for PIC1, <strong>BB2</strong> for PIC2 and the sensor and servo harness. Looking down, <code>A</code>–<code>E</code> sit above the trench and <code>F</code>–<code>J</code> below. Numbers increase left to right. For example, BB1 <code>D18</code> is on the strip numbered 18 and shares a connection with <code>E18</code>, the seated PIC1 OSC1 leg.</p>
       <p>In the route tables, <code>L+</code> and <code>L−</code> are the top logic rails. <code>A+</code> and <code>A−</code> are the bottom auxiliary rails. The suffix counts rail sockets from the left, skipping plastic gaps. BB1 auxiliary carries 3.3 V. BB2 auxiliary carries the separate servo 5 V.</p>
       <p>Module pins marked <em>off-board</em> take the labelled harness lead. An on-board adapter pad and its jumper socket use different holes in the same connected strip. Power down before adding or moving parts. The printed checklist lets you tick actions at the bench.</p>
@@ -614,7 +611,7 @@
       <h3>PIC2 · BB2</h3>${table(['Pin','Name','Socket','Assignment'],data.assignments('a'),{name:'PIC2 full pin map'})}
     </section>
     <section class="guide-section printed-bom" id="bom"><h2>Printable BOM checklist</h2>
-      <p>Pack the bench supplies, modules and printed parts before starting. Reuse a status LED and resistor for the temporary blink tests. <a href="${sources.bom}">Project bill of materials ↗</a></p>
+      <p>Pack the bench supplies, modules and printed parts before starting. Reuse a status LED and resistor for the temporary blink tests.</p>
       <div class="guide-actions" style="margin-bottom:.7em"><button id="print-bom" type="button">Print BOM only</button><button id="print-guide" type="button">Print full guide</button></div>
       ${table(['Packed','Group','Part or tool','Quantity'],bom.map(([group,part,quantity])=>[
         `<input type="checkbox" aria-label="Packed ${esc(part)}">`,esc(group),esc(part),esc(quantity)

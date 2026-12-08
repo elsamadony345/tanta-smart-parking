@@ -372,24 +372,63 @@
     return group;
   }
 
-  function buildCeramicCap(pA, pB, is100nF, moduleId) {
+  function buildCeramicCap(pA, pB, is100nF, moduleId, customTooltip, opts) {
     const group = new THREE.Group();
+    const o = opts || {};
     const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+    if (o.bodyOffset) mid.add(o.bodyOffset);
     const dir = new THREE.Vector3().subVectors(pB, pA);
-    [pA, pB].forEach((pt) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.2, 8), MAT.copperLead);
-      leg.position.set(pt.x, pt.y + 1.6, pt.z);
-      group.add(leg);
+    const bodyY = pA.y + (o.bodyHeight || 4.5);
+
+    if (o.bodyOffset) {
+      // Smooth slightly angled leads from breadboard holes up into offset disc body
+      [pA, pB].forEach((pt, idx) => {
+        const sign = idx === 0 ? -0.5 : 0.5;
+        const topPt = new THREE.Vector3(
+          mid.x + dir.x * 0.28 * sign,
+          bodyY - 1.2,
+          mid.z + dir.z * 0.28 * sign
+        );
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(pt.x, pt.y - 0.3, pt.z),
+          new THREE.Vector3(pt.x, pt.y + 1.4, pt.z),
+          topPt
+        ]);
+        const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.24, 8, false), MAT.copperLead);
+        group.add(leg);
+      });
+    } else {
+      [pA, pB].forEach((pt) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.2, 8), MAT.copperLead);
+        leg.position.set(pt.x, pt.y + 1.6, pt.z);
+        group.add(leg);
+      });
+    }
+
+    const code = is100nF ? '104' : '22p';
+    const baseHex = is100nF ? '#eab308' : '#d97706';
+    const faceTex = makeCanvasTex(128, 128, (ctx, W, H) => {
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1f2937';
+      ctx.font = 'bold 42px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code, W / 2, H / 2);
     });
+    const edgeMat = is100nF ? MAT.capYellow : MAT.capTan;
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.42, metalness: 0.05 });
+
     const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(2.1, 2.1, 1.4, 16),
-      is100nF ? MAT.capYellow : MAT.capTan
+      [edgeMat, faceMat, faceMat]
     );
-    disc.position.set(mid.x, pA.y + 4.5, mid.z);
+    disc.position.set(mid.x, bodyY, mid.z);
     disc.rotation.z = Math.PI / 2;
-    disc.rotation.y = Math.atan2(dir.x, dir.z) + Math.PI / 2;
+    disc.rotation.y = Math.atan2(dir.x, dir.z) + (o.alignAlongLegs ? 0 : Math.PI / 2);
     group.add(disc);
     if (moduleId) tagModule(group, moduleId);
+    if (customTooltip) setCustomTooltip(group, customTooltip.title, customTooltip.sub, customTooltip.extra);
     return group;
   }
 
@@ -398,8 +437,9 @@
     const mid = new THREE.Vector3().addVectors(pPos, pNeg).multiplyScalar(0.5);
     const isLarge = sizeOpt === true || sizeOpt === 'large';
     const isMedium = sizeOpt === 'medium';
-    const rad = isLarge ? 5.0 : isMedium ? 3.8 : 3.1;
-    const h = isLarge ? 15.5 : isMedium ? 12.2 : 10.2;
+    const isSmall = sizeOpt === 'small';
+    const rad = isLarge ? 5.0 : isMedium ? 3.8 : isSmall ? 2.55 : 3.1;
+    const h = isLarge ? 15.5 : isMedium ? 12.2 : isSmall ? 8.8 : 10.2;
 
     [pPos, pNeg].forEach((pt) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.5, 8), MAT.silverMetal);
@@ -407,28 +447,37 @@
       group.add(leg);
     });
 
-    const sideTex = makeCanvasTex(256, 128, (ctx, W, H) => {
-      ctx.fillStyle = isLarge ? '#111827' : isMedium ? '#172554' : '#1e3a8a';
+    const sideTex = makeCanvasTex(512, 256, (ctx, W, H) => {
+      ctx.fillStyle = isLarge ? '#111827' : isMedium ? '#172554' : isSmall ? '#0f3d5e' : '#1e3a8a';
       ctx.fillRect(0, 0, W, H);
-      // White negative stripe centered at x = 228 (u = 228/256)
-      ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(W - 44, 0, 32, H);
+      // Bold white negative stripe centered at x = 456 (u = 228/256)
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(424, 0, 64, H);
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 26px monospace';
+      ctx.font = 'bold 54px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('−', W - 28, 36);
-      ctx.fillText('−', W - 28, 76);
-      ctx.fillText('−', W - 28, 112);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('−', 456, 54);
+      ctx.fillText('−', 456, 128);
+      ctx.fillText('−', 456, 202);
 
-      // Draw crisp label on two faces so capacitance is legible from every angle
-      [44, 146].forEach((cx) => {
+      // Crisp red positive polarity stripe centered at x = 200 (u = 100/256, opposite '−')
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(178, 0, 44, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px monospace';
+      ctx.fillText('+', 200, 54);
+      ctx.fillText('+', 200, 128);
+      ctx.fillText('+', 200, 202);
+
+      // Draw crisp capacitance & voltage label on both side faces
+      [72, 328].forEach((cx) => {
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 22px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, cx, 54);
-        ctx.font = 'bold 17px monospace';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.fillText(label, cx, 102);
+        ctx.font = 'bold 34px monospace';
         ctx.fillStyle = '#93c5fd';
-        ctx.fillText('16V', cx, 86);
+        ctx.fillText('16V', cx, 162);
       });
     });
 
@@ -446,6 +495,225 @@
     const stripeTheta = (228 / 256) * Math.PI * 2;
     cyl.rotation.y = targetTheta - stripeTheta;
     group.add(cyl);
+
+    // Top aluminum disc with X-vent scoring + red '+' (pPos side) and dark '−' (pNeg side)
+    const topTex = makeCanvasTex(256, 256, (ctx, W, H) => {
+      const grad = ctx.createRadialGradient(W * 0.42, H * 0.38, 12, W / 2, H / 2, W / 2);
+      grad.addColorStop(0, '#f3f4f6');
+      grad.addColorStop(1, '#9ca3af');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#6b7280';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(64, 64); ctx.lineTo(192, 192);
+      ctx.moveTo(192, 64); ctx.lineTo(64, 192);
+      ctx.stroke();
+
+      // Local -X (left, x=52) = pPos (+), Local +X (right, x=204) = pNeg (−)
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(52, H / 2, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('+', 52, H / 2 + 2);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(204, H / 2, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('−', 204, H / 2 + 2);
+    });
+    const topWrap = new THREE.Group();
+    topWrap.position.set(mid.x, pPos.y + 2.2 + h + 0.04, mid.z);
+    topWrap.rotation.y = Math.atan2(-(pNeg.z - pPos.z), pNeg.x - pPos.x);
+    const topDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(rad - 0.12, 24),
+      new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.28, metalness: 0.55 })
+    );
+    topDisc.rotation.x = -Math.PI / 2;
+    topWrap.add(topDisc);
+    group.add(topWrap);
+
+    if (moduleId) tagModule(group, moduleId);
+    if (customTooltip) setCustomTooltip(group, customTooltip.title, customTooltip.sub, customTooltip.extra);
+    return group;
+  }
+
+  // Radial electrolytic cap with neatly formed insulated leads spanning directly across two
+  // breadboard column strips (e.g. DFPlayer pin 1 VCC at b52 and pin 7 GND at b58).
+  function buildSpanElectrolyticCap(bb, posRow, posCol, negRow, negCol, bodyZ, label, moduleId, customTooltip) {
+    const group = makeBBAttachedGroup(bb, 'DFP_Decoupling_Cap');
+    const pPos = bb.getHoleLocal(posRow, posCol);
+    const pNeg = bb.getHoleLocal(negRow, negCol);
+    const y0 = bb.topY;
+    const midX = (pPos.x + pNeg.x) / 2;
+    const rad = 3.05;
+    const h = 11.2;
+    const baseY = y0 + 3.0;
+    const leadY = y0 + 2.3;
+    const leadPitch = 1.65; // half of 3.3 mm radial lead pitch
+
+    const addChamferedLead = (pts, radius, mat) => {
+      const smooth = [pts[0]];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1];
+        const curr = pts[i];
+        const next = pts[i + 1];
+        const dP = curr.distanceTo(prev);
+        const dN = curr.distanceTo(next);
+        const r = Math.min(0.65, dP * 0.35, dN * 0.35);
+        smooth.push(new THREE.Vector3().lerpVectors(curr, prev, r / dP));
+        smooth.push(curr);
+        smooth.push(new THREE.Vector3().lerpVectors(curr, next, r / dN));
+      }
+      smooth.push(pts[pts.length - 1]);
+      const curve = new THREE.CatmullRomCurve3(smooth, false, 'centripetal', 0.25);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), mat);
+      mesh.castShadow = true;
+      group.add(mesh);
+    };
+
+    const dirSign = pNeg.x >= pPos.x ? 1 : -1;
+    const posEntryX = midX - dirSign * leadPitch;
+    const negEntryX = midX + dirSign * leadPitch;
+
+    // Positive (+) shiny tinned lead plunging directly into posRow/posCol (e.g. BB2 b52)
+    addChamferedLead([
+      new THREE.Vector3(pPos.x, y0 - 0.5, pPos.z),
+      new THREE.Vector3(pPos.x, leadY, pPos.z),
+      new THREE.Vector3(posEntryX, leadY, pPos.z),
+      new THREE.Vector3(posEntryX, leadY, bodyZ),
+      new THREE.Vector3(posEntryX, baseY + 0.5, bodyZ)
+    ], 0.28, MAT.silverMetal);
+
+    // Negative (−) shiny tinned lead plunging directly into negRow/negCol (e.g. BB2 b58)
+    addChamferedLead([
+      new THREE.Vector3(pNeg.x, y0 - 0.5, pNeg.z),
+      new THREE.Vector3(pNeg.x, leadY, pNeg.z),
+      new THREE.Vector3(negEntryX, leadY, pNeg.z),
+      new THREE.Vector3(negEntryX, leadY, bodyZ),
+      new THREE.Vector3(negEntryX, baseY + 0.5, bodyZ)
+    ], 0.28, MAT.silverMetal);
+
+    // Polarity-coded insulation sleeves on elevated horizontal spans (leaves bare silver pins at holes visible)
+    const sleeveRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45, metalness: 0.05 });
+    const sleeveBlkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.05 });
+    const posSpanStart = pPos.x + dirSign * 1.1;
+    const negSpanStart = pNeg.x - dirSign * 1.1;
+    addChamferedLead([
+      new THREE.Vector3(posSpanStart, leadY, pPos.z),
+      new THREE.Vector3(posEntryX, leadY, pPos.z),
+      new THREE.Vector3(posEntryX, leadY, bodyZ - 0.35)
+    ], 0.46, sleeveRedMat);
+    addChamferedLead([
+      new THREE.Vector3(negSpanStart, leadY, pNeg.z),
+      new THREE.Vector3(negEntryX, leadY, pNeg.z),
+      new THREE.Vector3(negEntryX, leadY, bodyZ - 0.35)
+    ], 0.46, sleeveBlkMat);
+
+    // High-res side sleeve: white '−' stripe at u = 228/256 (points to pNeg/GND),
+    // red '+' stripe at u = 100/256 (points to pPos/VCC), and crisp 470µF 16V on both faces.
+    const sideTex = makeCanvasTex(512, 256, (ctx, W, H) => {
+      ctx.fillStyle = '#172554';
+      ctx.fillRect(0, 0, W, H);
+
+      // Bold white negative stripe centered at x = 456 (u = 228/256)
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(424, 0, 64, H);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 54px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('−', 456, 54);
+      ctx.fillText('−', 456, 128);
+      ctx.fillText('−', 456, 202);
+
+      // Crisp red positive polarity stripe centered at x = 200 (u = 100/256)
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(178, 0, 44, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px monospace';
+      ctx.fillText('+', 200, 54);
+      ctx.fillText('+', 200, 128);
+      ctx.fillText('+', 200, 202);
+
+      // Capacitance & voltage labels on both front (-Z, facing DFPlayer) and back (+Z) faces
+      [72, 328].forEach((cx) => {
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.fillText(label, cx, 102);
+        ctx.font = 'bold 34px monospace';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('16V', cx, 162);
+      });
+    });
+
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad, rad, h, 28),
+      [
+        new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.30, metalness: 0.25 }),
+        MAT.silverMetal,
+        MAT.blackPlastic
+      ]
+    );
+    cyl.position.set(midX, baseY + h / 2, bodyZ);
+    cyl.castShadow = true;
+    const targetTheta = Math.atan2(pNeg.x - pPos.x, pNeg.z - pPos.z);
+    const stripeTheta = (228 / 256) * Math.PI * 2;
+    cyl.rotation.y = targetTheta - stripeTheta;
+    group.add(cyl);
+
+    // Top aluminum disc with realistic vent scoring + unmistakable '+' (pPos side) and '−' (pNeg side)
+    const topTex = makeCanvasTex(256, 256, (ctx, W, H) => {
+      ctx.fillStyle = '#d1d5db';
+      ctx.fillRect(0, 0, W, H);
+      // Subtle radial metallic sheen
+      const grad = ctx.createRadialGradient(W * 0.42, H * 0.38, 12, W / 2, H / 2, W / 2);
+      grad.addColorStop(0, '#f3f4f6');
+      grad.addColorStop(1, '#9ca3af');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Classic electrolytic X-vent score lines
+      ctx.strokeStyle = '#6b7280';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(64, 64); ctx.lineTo(192, 192);
+      ctx.moveTo(192, 64); ctx.lineTo(64, 192);
+      ctx.stroke();
+
+      // Polarity marks aligned to local X: -X (left, x=52) = pPos (+), +X (right, x=204) = pNeg (−)
+      const posX = dirSign > 0 ? 52 : 204;
+      const negX = dirSign > 0 ? 204 : 52;
+      // White/dark negative crescent on the GND (−) side
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(negX, H / 2, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('−', negX, H / 2 + 2);
+
+      // Bold red '+' badge on the VCC (+) side
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(posX, H / 2, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px monospace';
+      ctx.fillText('+', posX, H / 2 + 2);
+    });
+    const topDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(rad - 0.12, 28),
+      new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.28, metalness: 0.55 })
+    );
+    topDisc.rotation.x = -Math.PI / 2;
+    topDisc.position.set(midX, baseY + h + 0.04, bodyZ);
+    group.add(topDisc);
+
     if (moduleId) tagModule(group, moduleId);
     if (customTooltip) setCustomTooltip(group, customTooltip.title, customTooltip.sub, customTooltip.extra);
     return group;
@@ -630,16 +898,16 @@
     return group;
   }
 
-  function buildPushButton(bb, colLeft, colRight, capColor, label, moduleId) {
+  function buildPushButton(bb, colLeft, colRight, capColor, label, moduleId, wireId, rows = ['e', 'f']) {
     const group = makeBBAttachedGroup(bb, `Btn_${label}`);
-    const p1 = bb.getHoleLocal('e', colLeft);
-    const p2 = bb.getHoleLocal('f', colRight);
+    const p1 = bb.getHoleLocal(rows[0], colLeft);
+    const p2 = bb.getHoleLocal(rows[1], colRight);
     const cx = (p1.x + p2.x) / 2;
     const cz = (p1.z + p2.z) / 2;
     const y0 = bb.topY;
 
     [colLeft, colRight].forEach((c) => {
-      ['e', 'f'].forEach((r) => {
+      rows.forEach((r) => {
         const pt = bb.getHoleLocal(r, c);
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, 0.5), MAT.silverMetal);
         leg.position.set(pt.x, y0 + 1.2, pt.z);
@@ -675,6 +943,10 @@
     group.add(cap);
 
     tagModule(group, moduleId);
+    if (wireId) {
+      const wire = global.PARKING_DATA.NETLIST.find(entry => entry.id === wireId);
+      setCustomTooltip(group, wire.moduleLabel + ' · ' + wire.picPinName, wire.note, { hoverWireId: wireId });
+    }
     return { group, anchor: bb.localToWorldVec(cx, y0 + 9, cz) };
   }
 
@@ -770,126 +1042,98 @@
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz + 18) };
   }
 
-  function buildSN74LS245N(bb, startCol, moduleId) {
+  function buildBSS138(bb, startCol, moduleId) {
+    const { SHIFTER_HEADER, SHIFTERS, MODULES, NETLIST } = global.PARKING_DATA;
+    const spec = SHIFTERS[moduleId];
     const group = makeBBAttachedGroup(bb, moduleId);
-    const p1  = bb.getHoleLocal('e', startCol);
-    const p10 = bb.getHoleLocal('e', startCol + 9);
-    const p20 = bb.getHoleLocal('f', startCol);
-    const cx = (p1.x + p10.x) / 2;
-    const cz = (p1.z + p20.z) / 2;
-    const y0 = bb.topY;
+    const hv = bb.getHoleLocal('g', startCol);
+    const lv = bb.getHoleLocal('e', startCol);
+    const cx = hv.x + 2.5 * PITCH;
+    const cz = (hv.z + lv.z) / 2;
+    const top = bb.topY + 5.1;
+    const length = 16.2, width = 13.4;
+    const pinName = (side, key) => key === 'V' ? side : key === 'GND' ? 'GND' : side + key;
 
-    // Standard 20-pin 0.300" DIP (straddles centre channel across rows e and f)
-    const bodyLen = 25.4;
-    const bodyWid = 6.5;
-    const bodyH = 3.6;
-
-    const topTex = makeCanvasTex(640, 220, (ctx, W, H) => {
-      ctx.fillStyle = '#1b1d22';
-      ctx.fillRect(0, 0, W, H);
-
-      // Pin 1 semicircular orientation notch on left edge
-      ctx.fillStyle = '#090a0d';
-      ctx.beginPath();
-      ctx.arc(0, H / 2, 26, -Math.PI / 2, Math.PI / 2);
-      ctx.fill();
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      // Pin 1 circular indent near bottom-left (DIR pin 1)
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.arc(36, H - 56, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Laser-etched TI SN74LS245N marking
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = 'bold 30px monospace';
+    const silk = makeCanvasTex(972, 804, (ctx, w, h) => {
+      ctx.fillStyle = '#103f86';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#3978a4';
+      ctx.lineWidth = 5;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('SN74LS245N', W / 2 + 6, H / 2 - 14);
-
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 17px monospace';
-      ctx.fillText('TI · 3.3V→5V (A→B)', W / 2 + 6, H / 2 + 16);
-
-      // Top row (pins 20..11 left-to-right) and bottom row (pins 1..10 left-to-right)
-      const topPins = [
-        { n: '20', s: 'VCC', c: '#f87171' },
-        { n: '19', s: '/OE', c: '#94a3b8' },
-        { n: '18', s: 'B1',  c: '#38bdf8' },
-        { n: '17', s: 'B2',  c: '#38bdf8' },
-        { n: '16', s: 'B3',  c: '#475569' },
-        { n: '15', s: 'B4',  c: '#475569' },
-        { n: '14', s: 'B5',  c: '#475569' },
-        { n: '13', s: 'B6',  c: '#475569' },
-        { n: '12', s: 'B7',  c: '#475569' },
-        { n: '11', s: 'B8',  c: '#475569' }
-      ];
-      const botPins = [
-        { n: '1',  s: 'DIR', c: '#f87171' },
-        { n: '2',  s: 'A1',  c: '#fbbf24' },
-        { n: '3',  s: 'A2',  c: '#fbbf24' },
-        { n: '4',  s: 'A3',  c: '#64748b' },
-        { n: '5',  s: 'A4',  c: '#64748b' },
-        { n: '6',  s: 'A5',  c: '#64748b' },
-        { n: '7',  s: 'A6',  c: '#64748b' },
-        { n: '8',  s: 'A7',  c: '#64748b' },
-        { n: '9',  s: 'A8',  c: '#64748b' },
-        { n: '10', s: 'GND', c: '#94a3b8' }
-      ];
-
-      const padX = 38;
-      const stepX = (W - padX * 2) / 9;
-      ctx.font = 'bold 14px monospace';
-      for (let i = 0; i < 10; i++) {
-        const px = padX + i * stepX;
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(topPins[i].n, px, 14);
-        ctx.fillStyle = topPins[i].c;
-        ctx.fillText(topPins[i].s, px, 32);
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(botPins[i].n, px, H - 14);
-        ctx.fillStyle = botPins[i].c;
-        ctx.fillText(botPins[i].s, px, H - 32);
-      }
+      SHIFTER_HEADER.forEach((key, i) => {
+        const x = w * (0.5 + (i - 2.5) * PITCH / length);
+        for (const [side, sign] of [['HV', -1], ['LV', 1]]) {
+          const y = h * (0.5 + sign * 5.08 / width);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, h / 2 + sign * 125);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 55px monospace';
+          ctx.fillText(pinName(side, key), x, h * (0.5 + sign * 3.55 / width));
+        }
+      });
+      ctx.fillStyle = '#082e64';
+      ctx.fillRect(14, h / 2 - 47, w - 28, 94);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 65px monospace';
+      ctx.fillText('BSS138 #' + spec.number, w / 2, h / 2 + 2);
     });
 
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(bodyLen, bodyH, bodyWid),
-      [
-        MAT.darkIC, MAT.darkIC,
-        new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.44, metalness: 0.12 }),
-        MAT.darkIC, MAT.darkIC, MAT.darkIC
-      ]
-    );
-    body.position.set(cx, y0 + 2.4 + bodyH / 2, cz);
-    group.add(body);
+    const face = new THREE.MeshStandardMaterial({ map: silk, roughness: 0.74 });
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(length, 1.2, width),
+      [MAT.pcbBlue, MAT.pcbBlue, face, MAT.pcbBlue, MAT.pcbBlue, MAT.pcbBlue]);
+    pcb.position.set(cx, top - 0.6, cz);
+    group.add(pcb);
+    setCustomTooltip(pcb, MODULES[moduleId].name,
+      'Four bidirectional MOSFET channels. Onboard 10 kΩ pull-ups take the PIC side to 5 V for its ~4 V Schmitt high and the peripheral side to 3.3 V. Click for SPI timing.');
 
-    // 20 DIP legs + shoulders straddling rows e (pins 1–10) and f (pins 20–11)
-    const legGeo = new THREE.BoxGeometry(0.62, 3.4, 0.52);
-    const shoulderGeo = new THREE.BoxGeometry(0.92, 0.65, 1.15);
-    for (let i = 0; i < 10; i++) {
-      const x = p1.x + i * PITCH;
-      const legB = new THREE.Mesh(legGeo, MAT.silverMetal);
-      legB.position.set(x, y0 + 1.7, p1.z);
-      group.add(legB);
-      const shB = new THREE.Mesh(shoulderGeo, MAT.silverMetal);
-      shB.position.set(x, y0 + 3.2, p1.z - 0.45);
-      group.add(shB);
+    const box = (w, h, d, material, x, y, z) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      group.add(mesh);
+      return mesh;
+    };
+    const padGeo = new THREE.CylinderGeometry(0.78, 0.78, 0.15, 14);
+    for (const [side, row, z] of [['HV', 'g', hv.z], ['LV', 'e', lv.z]]) {
+      box(6 * PITCH, 2.2, 2.2, MAT.blackPlastic, cx, bb.topY + 2, z);
+      SHIFTER_HEADER.forEach((key, i) => {
+        const col = startCol + i;
+        const point = bb.getHoleLocal(row, col);
+        const pin = box(0.62, 6.5, 0.62, MAT.goldPin, point.x, bb.topY + 2.75, point.z);
+        pin.name = key === 'GND' ? side + '-GND' : pinName(side, key);
+        const pad = new THREE.Mesh(padGeo, MAT.silverMetal);
+        pad.position.set(point.x, top + 0.03, point.z);
+        group.add(pad);
+        const wire = NETLIST.find(e => e.shifter === moduleId && e.channel === Number(key));
+        const signal = wire ? `${wire.moduleLabel} ${wire.modulePin} ↔ PIC1 ${wire.picPinName} (#${wire.picPinNum})` :
+          key === 'V' ? (side === 'HV' ? 'Logic +5 V' : 'AMS1117 +3.3 V') :
+          key === 'GND' ? 'Common ground' : 'Spare channel. Leave both header pins open.';
+        const title = `BSS138 #${spec.number} · ${pinName(side, key)} · BB1 ${row}${col}`;
+        const tip = wire ? { hoverWireId: wire.id } : {};
+        [pin, pad].forEach(mesh => setCustomTooltip(mesh, title, signal, tip));
+      });
+    }
 
-      const legT = new THREE.Mesh(legGeo, MAT.silverMetal);
-      legT.position.set(x, y0 + 1.7, p20.z);
-      group.add(legT);
-      const shT = new THREE.Mesh(shoulderGeo, MAT.silverMetal);
-      shT.position.set(x, y0 + 3.2, p20.z + 0.45);
-      group.add(shT);
+    // Four SOT-23 packages and two SMD pull-ups per channel.
+    for (let channel = 1; channel <= 4; channel++) {
+      const x = cx + (channel - 2.5) * 3.7;
+      const z = cz + 1.9;
+      for (const [dx, dz] of [[-0.65, -0.56], [0.65, -0.56], [0, 0.56]]) {
+        box(0.42, 0.2, 0.65, MAT.silverMetal, x + dx, top + 0.14, z + dz);
+      }
+      const mosfet = box(2.05, 0.75, 1.02, MAT.darkIC, x, top + 0.47, z);
+      setCustomTooltip(mosfet, 'BSS138 · channel ' + channel, 'Gate referenced to LV. Source faces the 3.3 V side and drain faces the 5 V side.');
+      for (const [side, offset] of [['HV', -0.84], ['LV', 0.84]]) {
+        box(1.48, 0.27, 0.68, MAT.silverMetal, x + offset, top + 0.16, cz - 1.88);
+        const resistor = box(0.93, 0.31, 0.69, MAT.darkIC, x + offset, top + 0.2, cz - 1.88);
+        setCustomTooltip(resistor, `10 kΩ onboard · ${side}${channel}`, `Pulls channel ${channel} up to the ${side === 'HV' ? '5 V' : '3.3 V'} reference.`);
+      }
     }
 
     tagModule(group, moduleId);
-    return { group, anchor: bb.localToWorldVec(cx, y0 + 11, cz) };
+    return { group, anchor: bb.localToWorldVec(cx, top + 4, cz) };
   }
 
   function buildContrastPot10k(bb, startCol, moduleId) {
@@ -923,51 +1167,147 @@
 
   function buildAT24C256(bb, startCol, moduleId) {
     const group = makeBBAttachedGroup(bb, moduleId);
-    const p1 = bb.getHoleLocal('g', startCol);
-    const p4 = bb.getHoleLocal('g', startCol + 3);
+    const p1 = bb.getHoleLocal('e', startCol);
+    const p4 = bb.getHoleLocal('e', startCol + 3);
+    const p8 = bb.getHoleLocal('f', startCol);
     const cx = (p1.x + p4.x) / 2;
-    const cz = p1.z + 4.5;
+    const cz = (p1.z + p8.z) / 2;
     const y0 = bb.topY;
 
-    const tex = makeCanvasTex(256, 384, (ctx, W, H) => {
-      ctx.fillStyle = '#0d4a8a';
+    // Real 8-pin 0.300" DIP IC straddling the center channel across rows e (pins 1-4) and f (pins 8-5)
+    const bodyLen = 9.8;
+    const bodyWid = 6.4;
+    const bodyH = 3.4;
+
+    const topTex = makeCanvasTex(384, 240, (ctx, W, H) => {
+      ctx.fillStyle = '#1b1d22';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#f8fafc';
+
+      // Pin 1 semicircular orientation notch on left edge
+      ctx.fillStyle = '#090a0d';
+      ctx.beginPath();
+      ctx.arc(0, H / 2, 26, -Math.PI / 2, Math.PI / 2);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Pin 1 circular indent near bottom-left (pin 1 A0)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(38, H - 48, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Laser-etched marking: ATMEL AT24C256 PU18
+      ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 26px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('AT24C256', W / 2, 120);
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 20px monospace';
-      ctx.fillText('I2C EEPROM', W / 2, 154);
-      ctx.fillText('0x50', W / 2, 186);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 20px monospace';
-      ['VCC', 'GND', 'SCL', 'SDA'].forEach((n, i) => ctx.fillText(n, 36 + i * 61, 36));
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '16px monospace';
-      ctx.fillText('A0 A1 A2 WP=GND', W / 2, H - 24);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ATMEL', W / 2 + 8, H / 2 - 34);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 30px monospace';
+      ctx.fillText('AT24C256', W / 2 + 8, H / 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText('PU18', W / 2 + 8, H / 2 + 34);
+
+      // Subtle pin labels along top (8..5) & bottom (1..4)
+      const botNames = ['1:A0', '2:A1', '3:A2', '4:GND'];
+      const topNames = ['8:VCC', '7:WP', '6:SCL', '5:SDA'];
+      ctx.font = 'bold 17px monospace';
+      for (let i = 0; i < 4; i++) {
+        const px = 56 + i * 94;
+        ctx.fillStyle = i === 0 ? '#fca5a5' : (i >= 2 ? '#93c5fd' : '#94a3b8');
+        ctx.fillText(topNames[i], px, 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(botNames[i], px, H - 18);
+      }
     });
 
-    const pcb = new THREE.Mesh(
-      new THREE.BoxGeometry(12.2, 1.6, 17.5),
-      [MAT.pcbBlue, MAT.pcbBlue, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 }), MAT.pcbBlue, MAT.pcbBlue, MAT.pcbBlue]
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(bodyLen, bodyH, bodyWid),
+      [MAT.darkIC, MAT.darkIC, new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.45 }), MAT.darkIC, MAT.darkIC, MAT.darkIC]
     );
-    pcb.position.set(cx, y0 + 4.4, cz);
-    group.add(pcb);
+    body.position.set(cx, y0 + 1.1 + bodyH / 2, cz);
+    body.castShadow = true;
+    group.add(body);
 
-    const ic = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 6.2), MAT.darkIC);
-    ic.position.set(cx, y0 + 6.1, cz + 1.0);
-    group.add(ic);
-
+    // 8 silver DIP gull-wing leads into rows e (pins 1-4) and f (pins 8-5)
     for (let i = 0; i < 4; i++) {
-      const pt = bb.getHoleLocal('g', startCol + i);
-      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 4.6, 0.64), MAT.goldPin);
-      pin.position.set(pt.x, y0 + 2.3, pt.z);
-      group.add(pin);
+      ['e', 'f'].forEach((r) => {
+        const pt = bb.getHoleLocal(r, startCol + i);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.0, 0.32), MAT.silverMetal);
+        leg.position.set(pt.x, y0 + 1.5, pt.z);
+        group.add(leg);
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 1.0), MAT.silverMetal);
+        shoulder.position.set(pt.x, y0 + 2.8, pt.z + (r === 'e' ? -0.42 : 0.42));
+        group.add(shoulder);
+      });
     }
 
     tagModule(group, moduleId);
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz) };
+  }
+
+  // 100 nF ceramic decoupling cap right beside AT24C256 DIP-8, directly connecting pin 8 VCC (g36) ↔ pin 4 GND (d39)
+  function buildAT24C256BypassCap(bb, startCol, moduleId) {
+    const group = makeBBAttachedGroup(bb, 'AT24C256_100nF_Cap');
+    const pVcc = bb.getHoleLocal('g', startCol);      // pin 8 VCC strip (col 36)
+    const pGnd = bb.getHoleLocal('d', startCol + 3);  // pin 4 GND strip (col 39)
+    const y0 = bb.topY;
+    const discX = bb.getHoleLocal('f', startCol - 1).x; // col 35, right beside DIP-8 pin 1/8 notch
+    const discZ = -1.2;
+    const discY = y0 + 4.8;
+
+    const addLead = (pts) => {
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.2);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.24, 8, false), MAT.copperLead);
+      group.add(mesh);
+    };
+
+    // Lead from pin 8 VCC (g36) to left/top of ceramic disc beside chip
+    addLead([
+      new THREE.Vector3(pVcc.x, y0 - 0.3, pVcc.z),
+      new THREE.Vector3(pVcc.x, y0 + 2.2, pVcc.z),
+      new THREE.Vector3(discX, y0 + 2.6, pVcc.z + 1.5),
+      new THREE.Vector3(discX, discY - 1.5, discZ - 1.0)
+    ]);
+
+    // Lead from pin 4 GND (d39) neatly along row d (above grounded pins 1-3) around chip edge to disc
+    addLead([
+      new THREE.Vector3(pGnd.x, y0 - 0.3, pGnd.z),
+      new THREE.Vector3(pGnd.x, y0 + 2.1, pGnd.z),
+      new THREE.Vector3(discX, y0 + 2.1, pGnd.z),
+      new THREE.Vector3(discX, y0 + 2.6, discZ + 1.2),
+      new THREE.Vector3(discX, discY - 1.5, discZ + 1.0)
+    ]);
+
+    const faceTex = makeCanvasTex(128, 128, (ctx, W, H) => {
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1f2937';
+      ctx.font = 'bold 42px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('104', W / 2, H / 2);
+    });
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.42, metalness: 0.05 });
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.1, 1.4, 16),
+      [MAT.capYellow, faceMat, faceMat]
+    );
+    disc.position.set(discX, discY, discZ);
+    disc.rotation.z = Math.PI / 2; // flat face spans Z, thin profile along X right beside DIP-8!
+    group.add(disc);
+
+    tagModule(group, moduleId);
+    setCustomTooltip(
+      group,
+      '100 nF Ceramic (Non-Polarized) · AT24C256 Decoupling Cap',
+      'Directly across AT24C256 DIP-8 pin 8 (VCC, BB2 g36) and pin 4 (GND, BB2 d39), right beside the chip. Filters high-frequency I2C switching spikes.',
+      { hoverWireId: 'B2-EEP-VCC' }
+    );
+    return group;
   }
 
   function buildDFPlayerMini(bb, startCol, moduleId) {
@@ -1137,7 +1477,118 @@
       pinRegistry.R307[name] = new THREE.Vector3(x + lx, y - 30.0, z);
     });
 
+    // Local 100 µF / 16 V electrolytic decoupling cap right at the R307 JST connector:
+    // + leg on pin 1 (5V, lx = -6.35), − white-stripe leg on pin 2 (GND, lx = -3.81)
+    const r307Cap = new THREE.Group();
+    const pin1X = -6.35;
+    const pin2X = -6.35 + PITCH; // -3.81
+    const capMidX = (pin1X + pin2X) / 2; // -5.08
+    const capY = -26.4; // world y = 6.1 (clears Gate Tile y=3.0 and R307 housing y=11.5)
+    const capRad = 2.6;
+    const capLen = 8.4;
+    const capStartZ = 2.8;
+
+    // Two radial leads connecting directly to pin 1 (5V, +) and pin 2 (GND, −) stubs
+    [pin1X, pin2X].forEach((lx) => {
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, capStartZ + 0.6, 8), MAT.silverMetal);
+      lead.rotation.x = Math.PI / 2;
+      lead.position.set(lx, capY, (capStartZ - 0.2) / 2);
+      r307Cap.add(lead);
+    });
+
+    const r307CapTex = makeCanvasTex(512, 256, (ctx, W, H) => {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(0, 0, W, H);
+      // White negative stripe at u = 228/256 (points +X toward pin 2 GND)
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(424, 0, 64, H);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 54px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('−', 456, 54);
+      ctx.fillText('−', 456, 128);
+      ctx.fillText('−', 456, 202);
+      // Red positive stripe at u = 100/256 (points -X toward pin 1 VCC +5 V)
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(178, 0, 44, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px monospace';
+      ctx.fillText('+', 200, 54);
+      ctx.fillText('+', 200, 128);
+      ctx.fillText('+', 200, 202);
+      // Value & voltage on top (+Y) and bottom (-Y) faces (rotated upright when cap extends +Z)
+      [72, 328].forEach((cx) => {
+        ctx.save();
+        ctx.translate(cx, H / 2);
+        ctx.rotate(Math.PI);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.fillText('100µF', 0, -26);
+        ctx.font = 'bold 34px monospace';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('16V', 0, 34);
+        ctx.restore();
+      });
+    });
+
+    const capOrient = new THREE.Group();
+    capOrient.position.set(capMidX, capY, capStartZ + capLen / 2);
+    capOrient.rotation.x = Math.PI / 2; // cylinder +Y axis points +Z (out from connector)
+    const capCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(capRad, capRad, capLen, 24),
+      [
+        new THREE.MeshStandardMaterial({ map: r307CapTex, roughness: 0.30, metalness: 0.25 }),
+        MAT.silverMetal,
+        MAT.blackPlastic
+      ]
+    );
+    // Align white '−' stripe (u = 228/256) to +X (pin 2 GND) and red '+' (u = 100/256) to -X (pin 1 VCC)
+    capCyl.rotation.y = Math.PI / 2 - (228 / 256) * Math.PI * 2;
+    capOrient.add(capCyl);
+    r307Cap.add(capOrient);
+
+    // Front aluminum end-cap (+Z face) with crisp '+' on pin 1 (-X) side and '−' on pin 2 (+X) side
+    const r307CapEndTex = makeCanvasTex(256, 256, (ctx, W, H) => {
+      const grad = ctx.createRadialGradient(W * 0.42, H * 0.38, 12, W / 2, H / 2, W / 2);
+      grad.addColorStop(0, '#f3f4f6');
+      grad.addColorStop(1, '#9ca3af');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#6b7280';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(64, 64); ctx.lineTo(192, 192);
+      ctx.moveTo(192, 64); ctx.lineTo(64, 192);
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(52, H / 2, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('+', 52, H / 2 + 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(204, H / 2, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('−', 204, H / 2 + 2);
+    });
+    const endDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(capRad - 0.1, 24),
+      new THREE.MeshStandardMaterial({ map: r307CapEndTex, roughness: 0.28, metalness: 0.55 })
+    );
+    endDisc.position.set(capMidX, capY, capStartZ + capLen + 0.04);
+    r307Cap.add(endDisc);
+
+    group.add(r307Cap);
     tagModule(group, moduleId);
+    setCustomTooltip(
+      r307Cap,
+      '100 µF / 16 V Electrolytic · R307 Local Decoupling Cap',
+      'Polarized electrolytic across R307 JST connector pin 1 (VCC +5 V, + leg) and pin 2 (GND, − white-stripe leg). Absorbs optical-sensor & LED current spikes right at the connector.',
+      { hoverWireId: 'B1-R307-VCC' }
+    );
+
     return { group, anchor: new THREE.Vector3(x, y + 26, z) };
   }
 
@@ -1499,19 +1950,45 @@
     const ams = buildAMS1117(BB1, 2, 'AMS1117');
     register('AMS1117', ams.group, 2, 'Board 1', ams.anchor);
 
-    // Bulk electrolytic caps across breadboard rails
+    // Bulk electrolytic + high-frequency 100 nF ceramic input caps across breadboard rails
     register('PSU_5V', buildElectrolyticCap(
       BB1.getRailWorld('top+', 4), BB1.getRailWorld('top-', 4), '100µF', false, 'PSU_5V',
-      { title: '100 µF / 16 V Logic Rail Bulk Cap (Board 1)', sub: 'Decouples Board 1 +5 V logic rail (+ to top+, − stripe to top-).' }
+      { title: '100 µF / 16 V Electrolytic · Board 1 5 V Input Bulk Cap', sub: 'Polarized electrolytic on BB1 top+ col 4 (+ leg, +5 V logic) ↔ top- col 4 (− white-stripe leg, GND). Smooths low-frequency supply ripple.' }
     ), 2, 'Board 1', null);
+    const bb1InCerWrap = makeBBAttachedGroup(BB1, 'BB1_Input_100nF');
+    bb1InCerWrap.add(buildCeramicCap(
+      BB1.getRailLocal('top+', 3), BB1.getRailLocal('top-', 3), true, 'PSU_5V',
+      { title: '100 nF Ceramic (Non-Polarized) · Board 1 5 V Input Decoupling Cap', sub: 'Non-polarized 100 nF ceramic right beside the 100 µF input electrolytic across BB1 top+ col 3 (+5 V logic) ↔ top- col 3 (GND). Filters high-frequency rail noise.' },
+      { alignAlongLegs: true, bodyOffset: new THREE.Vector3(-1.15, 0, 0) }
+    ));
+    register('PSU_5V', bb1InCerWrap, 2, 'Board 1', null);
+
     register('PSU_5V', buildElectrolyticCap(
       BB2.getRailWorld('top+', 4), BB2.getRailWorld('top-', 4), '100µF', false, 'PSU_5V',
-      { title: '100 µF / 16 V Logic Rail Bulk Cap (Board 2)', sub: 'Decouples Board 2 +5 V logic rail (+ to top+, − stripe to top-).' }
+      { title: '100 µF / 16 V Electrolytic · Board 2 5 V Input Bulk Cap', sub: 'Polarized electrolytic on BB2 top+ col 4 (+ leg, +5 V logic) ↔ top- col 4 (− white-stripe leg, GND). Smooths low-frequency supply ripple.' }
     ), 2, 'Board 2', null);
+    const bb2InCerWrap = makeBBAttachedGroup(BB2, 'BB2_Input_100nF');
+    bb2InCerWrap.add(buildCeramicCap(
+      BB2.getRailLocal('top+', 6), BB2.getRailLocal('top-', 6), true, 'PSU_5V',
+      { title: '100 nF Ceramic (Non-Polarized) · Board 2 5 V Input Decoupling Cap', sub: 'Non-polarized 100 nF ceramic right beside the 100 µF input electrolytic across BB2 top+ col 6 (+5 V logic) ↔ top- col 6 (GND). Filters high-frequency rail noise.' },
+      { alignAlongLegs: true }
+    ));
+    register('PSU_5V', bb2InCerWrap, 2, 'Board 2', null);
+
+    // Optional ≥10 µF / 16 V electrolytic on AMS1117 3.3 V output rail (ASSUMPTION)
+    register('AMS1117', buildElectrolyticCap(
+      BB1.getRailWorld('bot+', 12), BB1.getRailWorld('bot-', 12), '10µF', 'small', 'AMS1117',
+      {
+        title: '≥ 10 µF / 16 V Electrolytic · AMS1117 3.3 V Output Cap [ASSUMPTION]',
+        sub: 'Polarized electrolytic across BB1 bot+ col 12 (+ leg, +3.3 V output) ↔ bot- col 12 (− white-stripe leg, GND) — only if the AMS1117 module has no output capacitor fitted.',
+        extra: { hoverWireId: 'PWR-AMS-VOUT' }
+      }
+    ), 2, 'Board 1', null);
+
     // Large 1000 µF servo rail bulk cap on BB2 isolated bottom rail!
     register('PSU_SERVO', buildElectrolyticCap(
       BB2.getRailWorld('bot+', 56), BB2.getRailWorld('bot-', 56), '1000µF', true, 'PSU_SERVO',
-      { title: '1000 µF / 16 V Servo Bulk Capacitor', sub: 'Servo supply bulk capacitor — supplies servo start-up current so the rail doesn’t sag' }
+      { title: '1000 µF / 16 V Electrolytic · Servo Bulk Capacitor', sub: 'Polarized electrolytic across BB2 bot+ col 56 (+ leg, isolated Servo +5 V) ↔ bot- col 56 (− white-stripe leg, common GND). Supplies servo start-up current so the rail doesn’t sag.' }
     ), 2, 'Board 2', null);
 
     // --- Step 3: Board 1 & Board 2 Minimum Systems (PIC1 + PIC2) ---
@@ -1520,11 +1997,25 @@
 
     const pic1Min = makeBBAttachedGroup(BB1, 'PIC1_MinSys');
     pic1Min.add(buildMCLRPullup(BB1, 16, 14, 'PIC1', 'Board 1', 'B1-MIN-MCLR'));
-    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('c', 26), BB1.getHoleLocal('c', 27), true, 'PIC1'));
-    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('i', 24), BB1.getHoleLocal('i', 25), true, 'PIC1'));
+    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('c', 26), BB1.getHoleLocal('c', 27), true, 'PIC1', {
+      title: '100 nF Ceramic (Non-Polarized) · PIC1 Pins 11–12 Decoupling',
+      sub: 'Across PIC1 VDD pin 11 (BB1 c26) and VSS pin 12 (BB1 c27) — local high-frequency bypass.',
+      extra: { hoverWireId: 'B1-MIN-VDD11' }
+    }));
+    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('i', 24), BB1.getHoleLocal('i', 25), true, 'PIC1', {
+      title: '100 nF Ceramic (Non-Polarized) · PIC1 Pins 32–31 Decoupling',
+      sub: 'Across PIC1 VDD pin 32 (BB1 i24) and VSS pin 31 (BB1 i25) — local high-frequency bypass.',
+      extra: { hoverWireId: 'B1-MIN-VDD32' }
+    }));
     pic1Min.add(buildCrystal20MHz(BB1.getHoleLocal('c', 28), BB1.getHoleLocal('c', 29), 'PIC1'));
-    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('b', 28), BB1.getRailLocal('bot-', 28), false, 'PIC1'));
-    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('b', 29), BB1.getRailLocal('bot-', 29), false, 'PIC1'));
+    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('b', 28), BB1.getRailLocal('bot-', 28), false, 'PIC1', {
+      title: '22 pF Ceramic (Non-Polarized) · PIC1 OSC1 Load Cap',
+      sub: '20 MHz crystal load capacitor from PIC1 pin 13 OSC1 (BB1 b28) to GND (BB1 bot- col 28).'
+    }));
+    pic1Min.add(buildCeramicCap(BB1.getHoleLocal('b', 29), BB1.getRailLocal('bot-', 29), false, 'PIC1', {
+      title: '22 pF Ceramic (Non-Polarized) · PIC1 OSC2 Load Cap',
+      sub: '20 MHz crystal load capacitor from PIC1 pin 14 OSC2 (BB1 b29) to GND (BB1 bot- col 29).'
+    }));
     register('PIC1', pic1Min, 3, 'Board 1', null);
 
     const icsp1 = buildICSPHeader(BB1, 1, 'ICSP1', 'ICSP1 (K150)');
@@ -1535,15 +2026,50 @@
 
     const pic2Min = makeBBAttachedGroup(BB2, 'PIC2_MinSys');
     pic2Min.add(buildMCLRPullup(BB2, 14, 12, 'PIC2', 'Board 2', 'B2-MIN-MCLR'));
-    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('c', 24), BB2.getHoleLocal('c', 25), true, 'PIC2'));
-    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('i', 22), BB2.getHoleLocal('i', 23), true, 'PIC2'));
+    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('c', 24), BB2.getHoleLocal('c', 25), true, 'PIC2', {
+      title: '100 nF Ceramic (Non-Polarized) · PIC2 Pins 11–12 Decoupling',
+      sub: 'Across PIC2 VDD pin 11 (BB2 c24) and VSS pin 12 (BB2 c25) — local high-frequency bypass.',
+      extra: { hoverWireId: 'B2-MIN-VDD11' }
+    }));
+    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('i', 22), BB2.getHoleLocal('i', 23), true, 'PIC2', {
+      title: '100 nF Ceramic (Non-Polarized) · PIC2 Pins 32–31 Decoupling',
+      sub: 'Across PIC2 VDD pin 32 (BB2 i22) and VSS pin 31 (BB2 i23) — local high-frequency bypass.',
+      extra: { hoverWireId: 'B2-MIN-VDD32' }
+    }));
     pic2Min.add(buildCrystal20MHz(BB2.getHoleLocal('c', 26), BB2.getHoleLocal('c', 27), 'PIC2'));
-    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('b', 26), BB2.getRailLocal('bot-', 26), false, 'PIC2'));
-    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('b', 27), BB2.getRailLocal('bot-', 27), false, 'PIC2'));
+    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('b', 26), BB2.getRailLocal('bot-', 26), false, 'PIC2', {
+      title: '22 pF Ceramic (Non-Polarized) · PIC2 OSC1 Load Cap',
+      sub: '20 MHz crystal load capacitor from PIC2 pin 13 OSC1 (BB2 b26) to GND (BB2 bot- col 26).'
+    }));
+    pic2Min.add(buildCeramicCap(BB2.getHoleLocal('b', 27), BB2.getRailLocal('bot-', 27), false, 'PIC2', {
+      title: '22 pF Ceramic (Non-Polarized) · PIC2 OSC2 Load Cap',
+      sub: '20 MHz crystal load capacitor from PIC2 pin 14 OSC2 (BB2 b27) to GND (BB2 bot- col 27).'
+    }));
     register('PIC2', pic2Min, 3, 'Board 2', null);
 
     const icsp2 = buildICSPHeader(BB2, 1, 'ICSP2', 'ICSP2 (K150)');
     register('ICSP2', icsp2.group, 3, 'Board 2', icsp2.anchor);
+
+    for (const reset of global.PARKING_DATA.RESET_SWITCHES) {
+      const { bb, pic, board, prefix, groundCol, signalCol } = reset;
+      const button = buildPushButton(bbs[bb], groundCol, signalCol, '#9f2639', 'RST', pic, null, ['f', 'i']);
+      setCustomTooltip(button.group, pic + ' RESET · normally open',
+        `Press to ground MCLR (pin 1). Each contact spans rows f–i in one column. ${bb} j${signalCol} goes to MCLR and j${groundCol} to common GND.`,
+        { hoverWireId: prefix + '-RESET-MCLR' });
+      register(pic, button.group, 3, board, null);
+    }
+
+    for (const { bb, module, label, wire, col } of global.PARKING_DATA.BUTTON_PULLUPS) {
+      const board = bbs[bb];
+      const info = global.PARKING_DATA.MODULES[module];
+      const group = makeBBAttachedGroup(board, label + '_10k');
+      const resistor = buildResistor(board.getHoleLocal('i', col), board.getRailLocal('top+', col),
+        ['brown', 'black', 'orange', 'gold'], module, 3.6);
+      setCustomTooltip(resistor, label + ' · 10 kΩ pull-up',
+        `${bb} i${col} to logic +5 V at top+ ${col}. The input rests high and goes low when pressed.`, { hoverWireId: wire });
+      group.add(resistor);
+      register(module, group, info.step, info.board, null);
+    }
 
     // --- Step 4: 16×2 LCD (in Hall_Right Wall) + 10 kΩ Pot + 220 Ω Backlight ---
     const lcd = buildLCDInWall(112.0, 55.0, -4.0, registry.pins, 'LCD1602');
@@ -1579,9 +2105,9 @@
     }
     register('FC51_ARRAY', fcGroup, 7, 'Board 2', new THREE.Vector3(-174.0, 18, -93));
 
-    // --- Step 8: Board 1 LEDs, Buttons, RC522 Kiosk, SN74LS245N + 2.2k Pull-Ups, 5× 2.2k/3.3k Dividers ---
-    const enrolBtn = buildPushButton(BB1, 6, 8, '#16a34a', 'ENR', 'B1_UI');
-    const delBtn = buildPushButton(BB1, 10, 12, '#dc2626', 'DEL', 'B1_UI');
+    // --- Step 8: Board 1 LEDs, Buttons, RC522 Kiosk, 2× BSS138 Breakouts ---
+    const enrolBtn = buildPushButton(BB1, 6, 8, '#16a34a', 'ENR', 'B1_UI', 'B1-BTN-ENROL');
+    const delBtn = buildPushButton(BB1, 10, 12, '#dc2626', 'DEL', 'B1_UI', 'B1-BTN-DELETE');
     register('B1_UI', enrolBtn.group, 8, 'Board 1', BB1.localToWorldVec(global.BREADBOARD.colToX(60), 22, 0));
     register('B1_UI', delBtn.group, 8, 'Board 1', null);
 
@@ -1599,67 +2125,10 @@
     const rc522 = buildRC522InKiosk(0.0, 56.0, 66.3, registry.pins, 'RC522');
     register('RC522', rc522.group, 8, 'Board 1', rc522.anchor);
 
-    const ls245 = buildSN74LS245N(BB1, 37, 'LS245');
-    register('LS245', ls245.group, 8, 'Board 1', ls245.anchor);
-
-    // SN74LS245N local passives: 100 nF ceramic right at pin 20 (VCC) + 2× 2.2 kΩ pull-ups on B1/B2
-    const lsPassives = makeBBAttachedGroup(BB1, 'LS245_Passives');
-    const lsCap = buildCeramicCap(BB1.getHoleLocal('g', 37), BB1.getHoleLocal('g', 38), true, 'LS245');
-    setCustomTooltip(
-      lsCap,
-      '100 nF Ceramic Decoupling Cap · SN74LS245N Pin 20',
-      'Right at pin 20 (VCC +5 V) to GND (adjacent grounded pin 19 /OE strip) — suppresses LS-TTL switching current spikes.',
-      { hoverWireId: 'B1-LS245-VCC' }
-    );
-    lsPassives.add(lsCap);
-
-    const puB1 = buildResistor(BB1.getHoleLocal('i', 39), BB1.getRailLocal('top+', 39), ['red', 'red', 'red', 'gold'], 'LS245', 4.2);
-    setCustomTooltip(
-      puB1,
-      '2.2 kΩ Pull-Up (Red-Red-Red) · LS245 B1 (pin 18) → +5 V',
-      'Finishes B1 high ≥ 4.2 V for PIC1 RC7/RX (Schmitt input needs ~4.0 V; LS245 VOH alone is only 2.4–3.4 V).',
-      { hoverWireId: 'B1-R307-TXD' }
-    );
-    lsPassives.add(puB1);
-
-    const puB2 = buildResistor(BB1.getHoleLocal('i', 40), BB1.getRailLocal('top+', 40), ['red', 'red', 'red', 'gold'], 'LS245', 6.0);
-    setCustomTooltip(
-      puB2,
-      '2.2 kΩ Pull-Up (Red-Red-Red) · LS245 B2 (pin 17) → +5 V',
-      'Finishes B2 high ≥ 4.2 V for PIC1 RC4/SDI (Schmitt input needs ~4.0 V; LS245 VOH alone is only 2.4–3.4 V; SPI 312 kHz Fosc/64).',
-      { hoverWireId: 'B1-RC522-MISO' }
-    );
-    lsPassives.add(puB2);
-    register('LS245', lsPassives, 8, 'Board 1', null);
-
-    // 5× Voltage Dividers: 2.2 kΩ top (red-red-red-gold) / 3.3 kΩ bottom to GND (orange-orange-red-gold) → 3.0 V
-    const divWrap = makeBBAttachedGroup(BB1, 'Dividers_2k2_3k3');
-    [
-      { col: 48, wireId: 'B1-RC522-SDA',  sig: 'PIC1 RB0 (pin 33) → RC522 SDA (CS)' },
-      { col: 50, wireId: 'B1-RC522-RST',  sig: 'PIC1 RB1 (pin 34) → RC522 RST' },
-      { col: 52, wireId: 'B1-RC522-SCK',  sig: 'PIC1 RC3 (pin 18) → RC522 SCK (312 kHz Fosc/64)' },
-      { col: 54, wireId: 'B1-RC522-MOSI', sig: 'PIC1 RC5 (pin 24) → RC522 MOSI' },
-      { col: 56, wireId: 'B1-R307-RXD',   sig: 'PIC1 RC6/TX (pin 25) → R307 pin 4 RXD' }
-    ].forEach((d) => {
-      const rTop = buildResistor(BB1.getHoleLocal('f', d.col), BB1.getHoleLocal('e', d.col), ['red', 'red', 'red', 'gold'], 'DIVIDERS', 3.4);
-      setCustomTooltip(
-        rTop,
-        `2.2 kΩ Divider Top (Red-Red-Red) · BB1 col ${d.col}`,
-        `${d.sig} — 2.2 kΩ / 3.3 kΩ divider steps 5 V down to 3.0 V (LS245 cannot shift down).`,
-        { hoverWireId: d.wireId }
-      );
-      divWrap.add(rTop);
-
-      const rBot = buildResistor(BB1.getHoleLocal('b', d.col), BB1.getRailLocal('bot-', d.col), ['orange', 'orange', 'red', 'gold'], 'DIVIDERS', 3.4);
-      setCustomTooltip(
-        rBot,
-        `3.3 kΩ Divider Bottom to GND (Orange-Orange-Red) · BB1 col ${d.col}`,
-        `${d.sig} — 2.2 kΩ / 3.3 kΩ divider gives 5 × 3.3 / 5.5 = 3.0 V.`,
-        { hoverWireId: d.wireId }
-      );
-      divWrap.add(rBot);
-    });
-    register('DIVIDERS', divWrap, 8, 'Board 1', BB1.localToWorldVec(global.BREADBOARD.colToX(52), 18, 0));
+    for (const [id, spec] of Object.entries(global.PARKING_DATA.SHIFTERS)) {
+      const shifter = buildBSS138(BB1, spec.startCol, id);
+      register(id, shifter.group, 8, 'Board 1', shifter.anchor);
+    }
 
     // --- Step 9: R307 Optical Fingerprint Sensor (in Fingerprint_Tower) ---
     const r307 = buildR307InTower(0.0, 32.5, 106.5, registry.pins, 'R307');
@@ -1669,15 +2138,17 @@
     const dfp = buildDFPlayerMini(BB2, 52, 'DFPLAYER');
     register('DFPLAYER', dfp.group, 10, 'Board 2', dfp.anchor);
 
-    const dfpCap = buildElectrolyticCap(
-      BB2.getHoleWorld('g', 61),
-      BB2.getHoleWorld('g', 62),
+    const dfpCap = buildSpanElectrolyticCap(
+      BB2,
+      'b', 52,
+      'b', 58,
+      13.35,
       '470µF',
-      'medium',
       'DFPLAYER',
       {
-        title: '470 µF / 16 V DFPlayer Decoupling Capacitor',
-        sub: 'DFPlayer supply decoupling: absorbs current spikes when audio starts; prevents pops/PIC resets (+ to +5 V logic / DFPlayer VCC, − white stripe to GND)'
+        title: '470 µF / 16 V DFPlayer Decoupling Capacitor (BB2 b52+ ↔ b58−)',
+        sub: 'Directly across DFPlayer VCC/GND: + leg in BB2 b52 (same strip as pin 1 VCC), − white-stripe leg in BB2 b58 (same strip as pin 7 GND). Absorbs audio start-up current spikes right at the module; prevents pops & PIC resets (no rail routing).',
+        extra: { hoverWireId: 'B2-DFP-VCC' }
       }
     );
     register('DFPLAYER', dfpCap, 10, 'Board 2', null);
@@ -1689,16 +2160,33 @@
     const spk = buildSpeaker(198, 134, registry.pins, 'DFPLAYER');
     register('DFPLAYER', spk.group, 10, 'Board 2', null);
 
-    // --- Step 11: AT24C256 EEPROM + 2× 4.7 kΩ Pull-Ups + Log Button ---
+    // --- Step 11: AT24C256 DIP-8 EEPROM + 100 nF Ceramic Cap + 2× 4.7 kΩ Pull-Ups + Log Button ---
     const eep = buildAT24C256(BB2, 36, 'AT24C256');
     register('AT24C256', eep.group, 11, 'Board 2', eep.anchor);
 
+    const eepCap = buildAT24C256BypassCap(BB2, 36, 'AT24C256');
+    register('AT24C256', eepCap, 11, 'Board 2', null);
+
     const pullupWrap = makeBBAttachedGroup(BB2, 'I2C_Pullups');
-    pullupWrap.add(buildResistor(BB2.getHoleLocal('i', 38), BB2.getRailLocal('top+', 38), ['yellow', 'violet', 'red', 'gold'], 'AT24C256', 4.5));
-    pullupWrap.add(buildResistor(BB2.getHoleLocal('i', 39), BB2.getRailLocal('top+', 39), ['yellow', 'violet', 'red', 'gold'], 'AT24C256', 6.5));
+    const puScl = buildResistor(BB2.getHoleLocal('i', 38), BB2.getRailLocal('top+', 38), ['yellow', 'violet', 'red', 'gold'], 'AT24C256', 4.5);
+    setCustomTooltip(
+      puScl,
+      '4.7 kΩ I2C Pull-Up (Yellow-Violet-Red) · AT24C256 Pin 6 (SCL)',
+      'Pulls I2C clock (BB2 col 38, PIC2 RC3/SCL #18) up to +5 V logic rail.',
+      { hoverWireId: 'B2-EEP-SCL' }
+    );
+    pullupWrap.add(puScl);
+    const puSda = buildResistor(BB2.getHoleLocal('i', 39), BB2.getRailLocal('top+', 39), ['yellow', 'violet', 'red', 'gold'], 'AT24C256', 6.5);
+    setCustomTooltip(
+      puSda,
+      '4.7 kΩ I2C Pull-Up (Yellow-Violet-Red) · AT24C256 Pin 5 (SDA)',
+      'Pulls I2C data (BB2 col 39, PIC2 RC4/SDA #23) up to +5 V logic rail.',
+      { hoverWireId: 'B2-EEP-SDA' }
+    );
+    pullupWrap.add(puSda);
     register('AT24C256', pullupWrap, 11, 'Board 2', null);
 
-    const logBtn = buildPushButton(BB2, 7, 9, '#2563eb', 'LOG', 'B2_LOG_BTN');
+    const logBtn = buildPushButton(BB2, 7, 9, '#2563eb', 'LOG', 'B2_LOG_BTN', 'B2-BTN-LOG');
     register('B2_LOG_BTN', logBtn.group, 11, 'Board 2', logBtn.anchor);
 
     // Virtual Inter-Board Link anchor

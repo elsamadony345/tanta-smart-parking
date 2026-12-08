@@ -1,7 +1,7 @@
 (() => {
   const { T, v, world, theme, disposeTree } = ParkingScene;
   const { NETLIST, PIC_PINOUT, WIRE_COLORS } = PARKING_DATA;
-  const { electronics, firstColumn, dividerColumns, pullUpColumns } = ParkingHardware;
+  const { electronics, firstColumn } = ParkingHardware;
   const B = BREADBOARD;
   const offboard = {
     RC522: [-21, 3, -58],
@@ -30,18 +30,18 @@
     ]))
   };
   const slides = {
-    rc522: [1, "RC522", "DIVIDERS", "SN74LS245N", "AMS1117"],
-    r307: [1, "R307", "DIVIDERS", "SN74LS245N", "AMS1117"],
+    rc522: [1, "RC522", "BSS1", "BSS2", "AMS1117"],
+    r307: [1, "R307", "BSS1", "AMS1117"],
     lcd: [2, "LCD1602"],
     audio: [2, "DFPLAYER"],
     eeprom: [2, "AT24C256"],
     sonar: [2, "HCSR04_ENTRY", "HCSR04_EXIT"],
     slots: [2, "FC51_ARRAY"],
     servos: [2, "SERVO_ENTRY", "SERVO_EXIT"],
-    shifter: [1, "SN74LS245N", "RC522", "R307", "AMS1117"],
-    regulator: [1, "AMS1117", "RC522", "R307", "PSU_5V"],
+    shifter: [1, "BSS1", "BSS2", "RC522", "R307", "AMS1117"],
+    regulator: [1, "BSS1", "BSS2", "AMS1117", "RC522", "R307", "PSU_5V"],
     controls: [0, "B1_UI", "B2_LOG_BTN"],
-    power: [0, "PSU_5V", "PSU_SERVO", "AMS1117", "SERVO_ENTRY", "SERVO_EXIT"],
+    power: [0, "BSS1", "BSS2", "PSU_5V", "PSU_SERVO", "AMS1117", "SERVO_ENTRY", "SERVO_EXIT"],
     pic1: [1],
     pic2: [2],
     link: [0, "LINK"]
@@ -60,8 +60,7 @@
       boards: board ? [board === 1 ? [0, 0, 0] : [], board === 2 ? [0, 0, 0] : []] :
         [[-11, -43, 0], [11, 39, 0]],
       modules, positions, rotations, sonarFacesUp: true, recessedChannel: true,
-      minimum: id === "pic1" || id === "pic2" || id === "power",
-      dividerColumns: id === "rc522" ? dividerColumns.slice(0, 4) : dividerColumns.slice(4)
+      minimum: id === "pic1" || id === "pic2" || id === "power"
     };
   }
 
@@ -75,8 +74,10 @@
       (layout.modules.includes(wire.module) ||
        layout.minimum && wire.section === "sec2" && (id === "power" || wire.board.endsWith(id.at(-1))) ||
        groundBridge.test(wire.id) && boards[wire.segments[0][0].bb]);
+    const resetLead = wire => wire.id.endsWith("-RESET-MCLR") && layout.minimum &&
+      boards[wire.segments[0][0].bb];
     const auxiliary = NETLIST.filter(wire => !tracedIds.has(wire.id) &&
-      (relevantPower(wire) || id === "power" && wire.section === "sec3"));
+      (relevantPower(wire) || resetLead(wire) || id === "power" && wire.section === "sec3"));
     const usedRails = new Set();
     for (const bb of Object.keys(boards)) {
       if (layout.modules.includes("PSU_5V")) {
@@ -90,11 +91,8 @@
       for (const col of [38, 39]) usedRails.add(`BB2top+${B.nearestRailCol(col)}`);
     }
 
-    if (layout.modules.includes("SN74LS245N")) {
-      for (const col of pullUpColumns) usedRails.add(`BB1top+${B.nearestRailCol(col)}`);
-    }
-    if (layout.modules.includes("DIVIDERS")) {
-      for (const col of layout.dividerColumns) usedRails.add(`BB1bot-${B.nearestRailCol(col)}`);
+    for (const [id, bb, col] of [["B1_UI", "BB1", 21], ["B1_UI", "BB1", 19], ["B2_LOG_BTN", "BB2", 17]]) {
+      if (layout.modules.includes(id)) usedRails.add(`${bb}top+${col}`);
     }
 
     function resolve(desc) {

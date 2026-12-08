@@ -3,10 +3,6 @@
   const M = ParkingModels;
   const B = BREADBOARD;
 
-  const { ls245Column } = PARKING_DATA;
-  const dividerColumns = [47, 49, 51, 53, 55];
-  const pullUpColumns = [ls245Column + 2, ls245Column + 3];
-  const resistor22 = ["red", "red", "red", "gold"];
   const firstColumn = { BB1: 16, BB2: 14 };
 
   function electronics(parent, layout) {
@@ -68,6 +64,8 @@
           M.buildCeramicCap(bb.getHoleLocal("i", col + 8), bb.getHoleLocal("i", col + 9), true, pic),
           M.buildCrystal20MHz(bb.getHoleLocal("c", col + 12), bb.getHoleLocal("c", col + 13), pic),
           ...[12, 13].map(offset => M.buildCeramicCap(bb.getHoleLocal("b", col + offset), bb.getRailLocal("bot-", col + offset), false, pic)));
+        const reset = PARKING_DATA.RESET_SWITCHES[index - 1];
+        add(pic, M.buildPushButton(bb, reset.groundCol, reset.signalCol, "#9f2639", "RST", pic, ["f", "i"]));
         add(icsp, M.buildICSPHeader(bb, 1, icsp, `ICSP${index}`));
       }
     }
@@ -134,20 +132,12 @@
       });
     }
     if (has("AMS1117")) add("AMS1117", M.buildAMS1117(BB1, 2, "AMS1117"));
-    if (has("SN74LS245N")) {
-      const chip = "SN74LS245N";
-      add(chip, M.buildSN74LS245N(BB1, ls245Column, chip));
-      attach(BB1, chip,
-        // Pin 19 is grounded, so the neighboring strip gives the bypass cap a short return.
-        M.buildCeramicCap(BB1.getHoleLocal("i", ls245Column), BB1.getHoleLocal("i", ls245Column + 1), true, chip),
-        ...pullUpColumns.map(col => M.buildResistor(
-          BB1.getHoleLocal("i", col), BB1.getRailLocal("top+", col), resistor22, chip)));
+    for (const spec of ParkingShifters.modules) {
+      if (has(spec.id)) add(spec.id, M.buildBSS138(BB1, spec));
     }
-    if (has("DIVIDERS")) {
-      attach(BB1, "DIVIDERS", ...(layout.dividerColumns ?? dividerColumns).flatMap(col => [
-        M.buildResistor(BB1.getHoleLocal("f", col), BB1.getHoleLocal("e", col), resistor22, "DIVIDERS"),
-        M.buildResistor(BB1.getHoleLocal("b", col), BB1.getRailLocal("bot-", col), ["orange", "orange", "red", "gold"], "DIVIDERS")
-      ]));
+    for (const [id, board, col] of [["B1_UI", BB1, 21], ["B1_UI", BB1, 19], ["B2_LOG_BTN", BB2, 17]]) {
+      if (has(id)) attach(board, id, M.buildResistor(board.getHoleLocal("i", col), board.getRailLocal("top+", col),
+        ["brown", "black", "orange", "gold"], id));
     }
     if (has("B1_UI")) {
       add("B1_UI", M.buildPushButton(BB1, 6, 8, "#16a34a", "ENR", "B1_UI"));
@@ -184,5 +174,5 @@
     return { boards, pins, anchors, setLcd: layout.setLcd, getLcd: layout.getLcd };
   }
 
-  window.ParkingHardware = { electronics, firstColumn, dividerColumns, pullUpColumns };
+  window.ParkingHardware = { electronics, firstColumn };
 })();

@@ -553,7 +553,7 @@
   // =========================================================================
   // 3. Simple 3D Laptop with "Tanta Burners" Screen Texture
   // =========================================================================
-  function buildLaptop() {
+  function buildLaptop(screenReady) {
     const group = new THREE.Group();
     group.name = 'Laptop_TantaBurners';
     group.position.copy(LAPTOP_POS);
@@ -687,10 +687,9 @@
     const screenW = 236.8;
     const screenH = 148.0;
 
-    // Fallback placeholder canvas drawn synchronously, immediately replaced once PNG loads
-    const fallbackTex = makeCanvasTex(720, 450, (ctx, W, H) => {
+    const placeholder = makeCanvasTex(720, 450, (ctx, w, h) => {
       ctx.fillStyle = '#18181b';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#f97316';
       ctx.font = 'bold 34px system-ui, sans-serif';
       ctx.fillText('Tanta Burners', 48, 84);
@@ -698,43 +697,19 @@
       ctx.font = '20px monospace';
       ctx.fillText('K150 PIC Programmer · PIC16F877A · 0x3F72', 48, 128);
     });
-
-    const screenMat = new THREE.MeshBasicMaterial({
-      map: fallbackTex,
-      toneMapped: false
+    const screenMat = new THREE.MeshBasicMaterial({ map: placeholder, toneMapped: false });
+    const ready = screenReady || new THREE.TextureLoader().loadAsync(location.protocol === 'file:'
+      ? global.PROGRAMMING_ASSETS?.screenDataUri || 'assets/dark-programming.png' : 'assets/dark-programming.png').catch(() => null);
+    ready.then(texture => {
+      if (!texture) return;
+      texture.encoding = THREE.sRGBEncoding;
+      texture.anisotropy = 8;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      screenMat.map = texture;
+      screenMat.needsUpdate = true;
+      placeholder.dispose();
     });
-
-    // Load dark-programming.png cleanly in BOTH http:// (assets/dark-programming.png)
-    // and file:// (embedded data URI in js/programming_assets.js to avoid WebGL CORS taint)
-    const isFileProto = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
-    const dataUri = global.PROGRAMMING_ASSETS && global.PROGRAMMING_ASSETS.screenDataUri;
-    const screenSrc = (isFileProto && dataUri) ? dataUri : 'assets/dark-programming.png';
-
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      screenSrc,
-      (tex) => {
-        tex.encoding = THREE.sRGBEncoding;
-        tex.anisotropy = 8;
-        tex.minFilter = THREE.LinearMipmapLinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.needsUpdate = true;
-        screenMat.map = tex;
-        screenMat.needsUpdate = true;
-      },
-      undefined,
-      () => {
-        // If HTTP load somehow failed, fall back to embedded data URI
-        if (dataUri && screenSrc !== dataUri) {
-          loader.load(dataUri, (tex) => {
-            tex.encoding = THREE.sRGBEncoding;
-            tex.anisotropy = 8;
-            screenMat.map = tex;
-            screenMat.needsUpdate = true;
-          });
-        }
-      }
-    );
 
     const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
     screenMesh.position.set(0, lidH / 2 - 1.0, 0.78);
@@ -800,12 +775,12 @@
   // =========================================================================
   // 5. Master Programming Station Controller & Chip Lift/Land Animation
   // =========================================================================
-  function buildProgrammingStation(scene, bbs, registry) {
+  function buildProgrammingStation(scene, bbs, registry, screenReady) {
     const root = new THREE.Group();
     root.name = 'Programming_Station';
 
     const k150 = buildK150Board();
-    const laptop = buildLaptop();
+    const laptop = buildLaptop(screenReady);
     const usbCable = buildUsbCable(k150.usbCableStartWorld, laptop.usbCableEndWorld);
     const chip = buildMovablePIC();
 
@@ -884,7 +859,10 @@
       emitStatus(`Program + Verify ${selectedHex}.hex · Config 0x3F72 ✓`, 'verifying');
     }
 
+    let poseChanged = false;
+
     function resetToZIF(silent) {
+      poseChanged = true;
       anim = null;
       restoreHiddenBoardPic();
       currentLocation = 'ZIF';
@@ -948,7 +926,11 @@
         k150.pgmLedMat.emissiveIntensity = 0.75 + idlePulse * 0.75;
       }
 
-      if (!anim) return;
+      if (!anim) {
+        const changed = poseChanged;
+        poseChanged = false;
+        return changed;
+      }
 
       const u = Math.min(1, (nowMs - anim.startTime) / anim.duration);
       const liftH = 44.0;
@@ -1008,6 +990,7 @@
         const boardLabel = landedId === 'PIC1' ? 'Board 1 (BB1 · Auth)' : 'Board 2 (BB2 · Gates & Lot)';
         emitStatus(`Seated PIC16F877A (${selectedHex}.hex) into ${boardLabel} ✓`, 'seated');
       }
+      return true;
     }
 
     return {

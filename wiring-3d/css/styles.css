@@ -70,6 +70,32 @@ html, body {
   display: flex;
 }
 
+#startup-status {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  width: min(260px, 80%);
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+#startup-status progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  accent-color: var(--accent);
+}
+
+#startup-status progress[hidden] { display: none; }
+
 /* 3D Canvas Container */
 #viewport {
   position: relative;
