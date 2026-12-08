@@ -32,8 +32,8 @@
       source: "auth", lcd: ["ENTRY: scan card", "or fingerprint"], focus: "kiosk"
     },
     {
-      id: "transmit", title: "The user ID crosses the link", subtitle: "PIC1 RD7 → PIC2 RC7/RX at 9600 baud.",
-      phase: "Link / AA 41 01 15", description: "PIC1 sends a four-byte MSG_AUTH frame. PIC2 validates it and chooses the waiting lane. If both lanes are waiting, the older request wins.",
+      id: "transmit", title: "The user ID crosses the link", subtitle: "PIC1 RD7 → PIC2 RC7/RX at 9600 baud, 8N1.",
+      phase: "Link / AA 41 01 15", description: "PIC1 sends a four-byte MSG_AUTH frame. PIC2 validates it and checks the user’s saved side. A user outside takes entry and a user inside takes exit when that lane is waiting.",
       detail: "AA is the start byte, 41 is ‘A’, 01 is the user ID, and 15 is the XOR check. Both boards share ground.",
       source: "link", lcd: ["ENTRY: scan card", "or fingerprint"], focus: "link"
     },
@@ -83,7 +83,7 @@
 
   const modules = [
     ["rc522", "RC522 RFID reader", "PCB antenna → UID → PIC1", "Reads a 13.56 MHz guest card and looks up its UID in IDs 9–12. BSS138 #1 channels 3 and 4 carry MISO and RST. On #2, channels 1–3 carry SCK, MOSI and SDA/NSS.",
-      ["3.3 V rail", "SPI · 312.5 kHz (Fosc/64)"], "rc522", "", "Leave IRQ open. Probe SCK at the reader and MISO at PIC1 during a card read."],
+      ["3.3 V rail", "SPI · 312.5 kHz (Fosc/64)"], "rc522", "", "RFID detection is still open on the bench. Leave IRQ open. Probe SCK at the reader and MISO at PIC1 during a card read."],
     ["r307", "R307 fingerprint reader", "Optical image → template slot → PIC1", "Template slots 1–8 match fingerprint user IDs. R307 TXD (3) drives #1 LV1 toward PIC1 RC7/RX (26). PIC1 RC6/TX (25) drives #1 HV2 toward R307 RXD (4).",
       ["Pin 1: 5 V", "UART · 57,600 baud"], "r307", "", "Pin 2 is GND. Leave TOUCH (5) open and supply pin 6 at 3.3 V for touch detection. Check idle TXD near 3.3 V at LV1 and near 5 V at HV1."],
     ["lcd", "16×2 LCD + contrast pot", "Six PIC2 outputs drive the display in 4-bit mode", "The HD44780-compatible display holds two 16-character lines. The 10 kΩ pot sets V0 and the 220 Ω resistor feeds the backlight.",
@@ -91,7 +91,7 @@
     ["audio", "DFPlayer Mini + speaker", "PIC2 TX queues the requested voice track", "PIC2 sends 0011–0018 for named fingerprint users and 0001 for guests. The 4–8 Ω speaker connects across SPK_1 and SPK_2. PIC2 RC6/TX reaches DFPlayer RX through 1 kΩ.",
       ["5 V", "UART · 9600 baud"], "audio", "Speaker model and clip files are illustrative.", "Command 0x03 selects a file by card order. Verify tracks 100 and 101 on the actual card."],
     ["eeprom", "AT24C256 log memory", "PIC2 writes timestamped events over I²C", "Each event takes eight bytes. The 32 KiB circular log holds 4,096 records. PIC2’s internal EEPROM keeps the write index.",
-      ["5 V", "I²C · 100 kHz · 0x50"], "eeprom", "The model shows a four-pin breakout. The installed module is unconfirmed.", "A0–A2 and WP are grounded. SDA and SCL each have a 4.7 kΩ pull-up."],
+      ["5 V", "I²C · 100 kHz · 0x50"], "eeprom", "The model shows a four-pin breakout.", "AT24C256 detection is still open on the bench. Check for an ACK at 0x50 with A0–A2 grounded and 4.7 kΩ pull-ups on SDA and SCL. Ground WP for writes."],
     ["sonar", "HC-SR04 ×2", "One downward-looking rangefinder per lane", "PIC2 sends a 10 µs trigger and times ECHO with Timer0. It alternates lanes every 60 ms, so each sensor is sampled every 120 ms.",
       ["5 V", "40 kHz ultrasound"], "sonar", "Confirm the 15 mm detection margin with the real cars and empty-lane calibration."],
     ["slots", "FC-51 ×8", "Eight parking bays feed eight PORTD bits", "The LM393 modules report presence at each bay. Firmware treats OUT low as occupied and accepts a changed mask after three further matching 20 ms reads.",
@@ -104,8 +104,8 @@
       ["5 V in", "3.3 V out"], "regulator", "Verify VIN, GND and VOUT on the installed module.", "With the PIC and modules out, the AMS1117 output should measure 3.2–3.4 V."],
     ["controls", "LEDs + push-buttons", "Board 1 manages credentials. Board 2 browses the log.", "Press ENROL or DELETE, then tap a guest card or present a fingerprint. The LCD prompts Card or finger. ENROL, DELETE and LOG each have a 10 kΩ pull-up to +5 V. Hold ENROL and DELETE for 3 s to clear all credentials and fingerprint templates.",
       ["5 V logic", "Active-low buttons"], "controls", "Switch package and breadboard placement are illustrative."],
-    ["power", "Logic + servo supplies", "Two 5 V rails with a common return", "The logic rail feeds both PICs. A separate supply powers the SG90 pair with 470–1000 µF of bulk capacitance.",
-      ["Logic ≥2 A", "Servos ≥1 A"], "power", "Supply ratings, modules and breadboards follow the proposed build. Grounds are tied together."],
+    ["power", "Logic + servo supplies", "Two 5 V rails with a common return", "The shared 5 V rail sagged to about 4.1 V under servo load. A separate servo supply, common ground and 470–1000 µF at the servos stopped the PIC resets.",
+      ["Logic ≥2 A", "Servos ≥1 A"], "power", "Supply ratings and breadboard placement are design targets."],
     ["pic1", "PIC1 minimum system", "20 MHz authentication controller in a DIP-40 package", "Wire both VDD/VSS pairs, decouple each with 100 nF, wire RESET from MCLR to GND, pull MCLR up with 10 kΩ, and fit the crystal and its two 22 pF loads.",
       ["5 V", "20 MHz · HS"], "pic1", "ICSP connector orientation and 830-point breadboard layout are illustrative."],
     ["pic2", "PIC2 minimum system", "20 MHz gate, display and parking controller", "PIC2 uses the same minimum system. Its hardware UART has RX for PIC1 and TX for DFPlayer. RB6 and RB7 remain available to ICSP.",

@@ -140,7 +140,7 @@
       step: 11,
       briefStep: 11,
       title: 'Step 11 · AT24C256 DIP-8 EEPROM & Log Button',
-      desc: 'Place AT24C256 DIP-8 ("ATMEL AT24C256 PU18") on BB2 cols 36–39: pins 1–3 (A0/A1/A2), pin 4 (GND) and pin 7 (WP) → GND (addr 0x50); pin 8 (VCC) → +5 V logic with a 100 nF ceramic across pin 8–pin 4 right beside the chip; pin 5 (SDA) → RC4 & pin 6 (SCL) → RC3 with 4.7 kΩ pull-ups to +5 V (note: PU18 is 1.8–3.6 V; use 24LC256 / AT24C256C for 5 V). Wire the LOG switch from RB4 to GND and its 10 kΩ pull-up from RB4 to logic +5 V. Pass: log button shows entries with timestamps on LCD.'
+      desc: 'Place a 5 V-rated 24LC256 or AT24C256C DIP-8 on BB2 cols 36–39: pins 1–3 (A0/A1/A2), pin 4 (GND) and pin 7 (WP) → GND (addr 0x50); pin 8 (VCC) → +5 V logic with a 100 nF ceramic across pin 8–pin 4 right beside the chip; pin 5 (SDA) → RC4 & pin 6 (SCL) → RC3 with 4.7 kΩ pull-ups to +5 V (the PU18 marking on the pictured part denotes a 1.8–3.6 V device). Wire the LOG switch from RB4 to GND and its 10 kΩ pull-up from RB4 to logic +5 V. Pass: log button shows entries with timestamps on LCD.'
     },
     {
       step: 12,
@@ -253,8 +253,7 @@
       board: 'Board 2',
       step: 2,
       size: '44 × 24 mm (isolated 5V ≥1A) + 1000 µF / 16 V electrolytic',
-      desc: 'Dedicated 5 V ≥1 A supply feeding Board 2 bottom power rail (isolated Servo 5 V rail) with a 1000 µF / 16 V electrolytic bulk capacitor (+ on bot+ col 56, − white stripe on bot- col 56). Ground tied to common logic GND.',
-      assumptions: ['ASSUMPTION (Brief Sec 3): Separate 5 V ≥1 A servo supply + 470–1000 µF cap — confirm with Mohamed.'],
+      desc: 'Dedicated 5 V ≥1 A supply feeding Board 2 bottom power rail (isolated Servo 5 V rail) with a 1000 µF / 16 V electrolytic bulk capacitor (+ on bot+ col 56, − white stripe on bot- col 56). Ground tied to common logic GND. On the bench the shared rail sagged to about 4.1 V. A separate servo supply, common ground and 470–1000 µF stopped the resets.',
       extraPins: [
         { pin: '1000 µF / 16 V Electrolytic', target: 'BB2 bot+ col 56 (+ leg) ↔ bot- col 56 (− stripe)', note: 'Supplies SG90 servo start-up current spikes on isolated servo rail' }
       ]
@@ -282,7 +281,7 @@
       board: 'Board 1',
       step: 8,
       size: '59.5 × 39.0 mm (upright inside median kiosk)',
-      desc: '13.56 MHz MIFARE RFID reader mounted upright inside RFID_Kiosk (3.3 V ONLY from AMS1117 — never 5 V!). SPI runs at 312.5 kHz (Fosc/64). BSS138 #1 channels 3–4 carry MISO and RST. BSS138 #2 channels 1–3 carry SCK, MOSI and SDA/NSS. Each reader signal connects to a 3.3 V LV channel. Pin order (Handsontec datasheet): SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.',
+      desc: '13.56 MHz MIFARE RFID reader mounted upright inside RFID_Kiosk (3.3 V ONLY from AMS1117 — never 5 V!). SPI runs at 312.5 kHz (Fosc/64). BSS138 #1 channels 3–4 carry MISO and RST. BSS138 #2 channels 1–3 carry SCK, MOSI and SDA/NSS. Each reader signal connects to a 3.3 V LV channel. RFID detection on the bench remains open. Pin order (Handsontec datasheet): SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.',
       assumptions: [],
       extraPins: [
         { pin: 'IRQ (pin 5)', target: 'Not connected', note: 'Unused interrupt line (Brief Sec 4)' }
@@ -337,12 +336,12 @@
     },
     AT24C256: {
       id: 'AT24C256',
-      name: 'AT24C256 I2C EEPROM (DIP-8 · ATMEL AT24C256 PU18)',
+      name: 'AT24C256 I2C EEPROM (DIP-8 · PU18 marking)',
       shortName: 'AT24C256 DIP-8',
       board: 'Board 2',
       step: 11,
       size: '9.8 × 6.4 mm (8-pin 0.300" DIP · BB2 cols 36–39) + 100 nF ceramic',
-      desc: '32 KB I2C EEPROM (8-pin DIP marked "ATMEL AT24C256 PU18") on BB2 cols 36–39 straddling rows e (pins 1–4) & f (pins 8–5), storing the entry/exit log at address 0x50. Pins 1 (A0), 2 (A1), 3 (A2/NC), 4 (GND), and 7 (WP) are tied to GND; pin 8 (VCC) connects to +5 V logic with a 100 nF ceramic decoupling cap (non-polarized) across pin 8 (g36) ↔ pin 4 (d39) right beside the chip; pin 5 (SDA) → PIC2 RC4 (#23) and pin 6 (SCL) → PIC2 RC3 (#18) with 4.7 kΩ pull-ups to +5 V. NOTE: The PU18 version is rated 1.8–3.6 V, so a 24LC256 or AT24C256C is the 5 V-rated replacement.',
+      desc: 'The pictured AT24C256 PU18 is rated 1.8–3.6 V. Detection on the bench remains open. The diagram’s 5 V wiring requires a 24LC256 or AT24C256C. The 32 KB log EEPROM sits on BB2 cols 36–39 at address 0x50, across rows e (pins 1–4) and f (pins 8–5). Pins 1 (A0), 2 (A1), 3 (A2/NC), 4 (GND), and 7 (WP) are tied to GND; pin 8 (VCC) connects to +5 V logic with a 100 nF ceramic decoupling cap (non-polarized) across pin 8 (g36) ↔ pin 4 (d39) right beside the chip; pin 5 (SDA) → PIC2 RC4 (#23) and pin 6 (SCL) → PIC2 RC3 (#18) with 4.7 kΩ pull-ups to +5 V.',
       assumptions: [],
       extraPins: [
         { pin: '100 nF Ceramic (Non-Polarized)', target: 'Pin 8 VCC (BB2 g36) ↔ Pin 4 GND (BB2 d39)', note: 'Local high-frequency decoupling right beside the DIP-8 chip' },
@@ -432,7 +431,7 @@
       board: 'Inter-Board',
       step: 8,
       size: '2-wire harness via underside channel',
-      desc: 'One-way 9600 baud software-UART TX from PIC1 RD7 (30) to PIC2 hardware RX RC7 (26) + common ground wire between BB1 and BB2. Frame: 0xAA | type | arg | check.',
+      desc: 'One-way 9600 baud 8N1 software-UART TX from PIC1 RD7 (30) to PIC2 hardware RX RC7 (26) + common ground wire between BB1 and BB2. Frame: 0xAA | type | arg | check.',
       assumptions: []
     }
   };
@@ -679,16 +678,16 @@
       id: 'PWR-SERVO-5V', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
       module: 'PSU_SERVO', moduleLabel: 'Servo 5V PSU', modulePin: '+5V Servo OUT',
       via: '1000 µF bulk cap', picBoard: null, picPinName: 'BB2 Servo 5V rail (bot+ Half B ONLY)', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): Dedicated 5 V ≥1 A servo supply feeding ONLY BB2 isolated bot+ Half B (cols 33–61: SG90 Entry & Exit servos + 1000 µF cap; Half A left open).',
-      assumption: true,
+      color: 'red', note: 'Dedicated 5 V ≥1 A servo supply feeding ONLY BB2 isolated bot+ Half B (cols 33–61: SG90 Entry & Exit servos + 1000 µF cap; Half A left open).',
+      assumption: false,
       segments: [[mpin('PSU_SERVO', 'VOUT+'), rail('BB2', 'bot+', 60), 20]]
     },
     {
       id: 'PWR-SERVO-GND', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
       module: 'PSU_SERVO', moduleLabel: 'Servo 5V PSU', modulePin: 'GND OUT',
       via: '—', picBoard: null, picPinName: 'BB2 Common GND', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION (Sec 3): Servo PSU ground tied to common GND rail.',
-      assumption: true,
+      color: 'black', note: 'Servo PSU ground tied to common GND rail.',
+      assumption: false,
       segments: [[mpin('PSU_SERVO', 'GND'), rail('BB2', 'bot-', 60), 16]]
     },
     {

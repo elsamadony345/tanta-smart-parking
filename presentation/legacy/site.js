@@ -250,7 +250,7 @@
       <div class="panel"><h2>Entry when full</h2>${lcdScreen('PARKING FULL!','NO FREE SPACES')}</div>
       </div><p style="margin-top:.6em">Firmware screens from the handoff. The UID is its worked example.</p>`)+
     slide('gate-logic','System','How PIC2 chooses a gate',`<div class="panel-grid">
-      <div class="panel"><h2>Idle → waiting</h2><p>A lane waits as long as its sensor sees a car. If both lanes wait, the oldest arrival goes first.</p></div>
+      <div class="panel"><h2>Idle → waiting</h2><p>A lane waits as long as its sensor sees a car. When both lanes wait, a user recorded outside takes entry and a user recorded inside takes exit.</p></div>
       <div class="panel"><h2>Waiting → open</h2><p>A valid ID opens the selected gate. Full entry stays waiting. With no lane waiting the LCD shows “Drive to a gate”.</p></div>
       <div class="panel"><h2>Open → idle</h2><p>The barrier closes after 1.5 s clear. Each scan message holds for 3 s before idle refresh resumes.</p></div>
       <div class="panel"><h2>Available spots</h2><p>FC-51 free count minus admitted cars still in transit. A car parking consumes a transit reservation.</p></div>
@@ -260,9 +260,9 @@
       <div class="panel"><h2>Board 2 · Gates and lot</h2><p>8 × FC-51, 2 × HC-SR04, 2 × SG90, 16×2 LCD, DFPlayer Mini, AT24C256, software clock and log button.</p></div>
       </div><div class="test-box" style="margin-top:.75em"><p><strong>On both:</strong> PIC16F877A DIP-40 at 20 MHz, two supply pairs, decoupling, MCLR pull-up and K150 ICSP header.</p></div>`)+
     slide('power-link','Hardware','Power and the four-byte link',`<div class="slide-columns">
-      <div class="panel"><h2>Assumption – confirm</h2><p>Regulated 5 V ≥2 A logic feed. Separate 5 V ≥1 A for the servos and 470–1000 µF on that rail. All grounds common.</p>
+      <div class="panel"><h2>Servo brown-out fixed</h2><p>The shared 5 V rail sagged to about 4.1 V. A separate servo supply, common ground and 470–1000 µF at the servos stopped the resets.</p>
       <p>The AMS1117 feeds both BSS138 LV headers, RC522 VCC and R307 pin 6 (touch supply). R307 pin 1 and both BSS138 HV headers use 5 V.</p></div>
-      <div><h2>PIC1 → PIC2 · 9600 baud</h2>${topFrame()}<p style="margin-top:.55em">A auth · D denied · S prompt · N saved · X deleted · E error · H hello.</p></div></div>
+      <div><h2>PIC1 → PIC2 · 9600 baud · 8N1</h2>${topFrame()}<p style="margin-top:.55em">A auth · D denied · S prompt · N saved · X deleted · E error · H hello.</p></div></div>
       <div class="panel" style="margin-top:.75em">${legend()}</div>`)+
     slide('uid-link','Hardware','One denied card, five frames',`<div class="slide-columns">
       <div>${table(['Bytes (hex)','Payload'],uidFrames)}</div>
@@ -286,10 +286,10 @@
       ['Log and power cycle','RB4 scrolls log. Enrolled users still authenticate.']
     ])+`<p style="margin-top:.65em"><a href="guide.html#acceptance">Full test matrix ↗</a></p>`)+
     slide('open-items','Acceptance','Confirm before the demo',`<div class="panel-grid">
-      <div class="panel"><h2>Firmware and UID</h2><p>Firmware is written. Host tests passed 24/24 and 26/26. XC8 builds and hardware runs remain open.</p></div>
+      <div class="panel"><h2>Builds and host tests</h2><p>PIC1 uses 3,606 words and passed 31/31 tests. PIC2 uses 7,163 words and passed 42/42.</p></div>
       <div class="panel"><h2>Power and level shifting</h2><p>Check the 5 V and 3.3 V rails, both breakout grounds and the released levels on HVx and LVx before connecting the modules.</p></div>
       <div class="panel"><h2>Audio</h2><p>Current command 0x03 follows copy order. The proposed 0x12 /MP3/ fix is open. Verify tracks 100 and 101.</p></div>
-      <div class="panel"><h2>Lane and user state</h2><p>Firmware already serves the longest-waiting lane. Verify that and user persistence on real hardware.</p></div></div>`)+
+      <div class="panel"><h2>Simulation and bench</h2><p>The full Parking-final-v4 test passed in SimulIDE. RFID and AT24C256 detection remain open on the real boards.</p></div></div>`)+
     slide('closing','Demo','Show one complete trip',`<div class="slide-columns">
       <div class="panel"><h2>Arrive → scan → park → exit</h2><p>Show the LCD free count as the car occupies a space, then show the matching log entries after it leaves.</p>
       <p style="margin-top:.75em"><a href="guide.html#bom">Printable BOM checklist ↗</a></p><p><a href="guide.html#acceptance">Acceptance tests ↗</a></p></div>${lotDiagram()}</div>`);
@@ -477,8 +477,8 @@
     if (step.n === 0) return `<h3>Working K150 setup</h3>
       <p>Confirm firmware 3 and protocol P18A in Tanta Burners. The programmer can be detected with an empty socket. <a href="#programming-pics">Open the step 3 flashing walkthrough ↓</a></p>`;
     if (step.n === 1) return `<h3>Record both build reports</h3>
-      ${table(['Build','Flash used','RAM used','Warning 1393'],[['Board 1','________','________','Absent required'],['Board 2','________','________','Absent required']])}
-      <p>Recorded host results are 24/24 and 26/26. XC8 totals are unmeasured. The host-reviewed worst path is 7 of 8 stack levels on each PIC, including the PIC2 interrupt. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
+      ${table(['Build','Flash used','RAM used','Warning 1393'],[['Board 1','3,606 words','________','Absent required'],['Board 2','7,163 words','________','Absent required']])}
+      <p>Board 1 passed 31/31 host tests and Board 2 passed 42/42. The linked XC8 listings show 6 of 8 stack levels on PIC1 and 7 of 8 on PIC2, including interrupt entry. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
     if (step.n === 3) {
       const { title, steps, configWord, fuseSettings, firstFlash } = ParkingProgramming;
       const deckSlide = new URL("../index.html#programming-pics", assets).href;

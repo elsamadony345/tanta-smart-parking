@@ -266,7 +266,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
         <p class="">RC522 via SPI, R307 via UART. ENROL and DELETE buttons plus status LEDs.</p>
       </div>
       <div class="node" data-step="1"><span class="tag">One-way link</span>
-        <h2>9,600 baud</h2>
+        <h2>9,600 baud · 8N1</h2>
         <p class="">RD7 software TX → RC7 hardware RX, with a shared ground.</p>
       </div>
       <div class="node" data-step="2"><span class="tag">PIC2 · 20 MHz</span><img loading="lazy" class="" src="assets/images/pic.webp" alt="Parking control">
@@ -566,12 +566,12 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
           <h3>The reader signals were unreliable</h3>
           <p class="">PIC1 runs at 5 V. Its RC4 and RC7 Schmitt inputs need about 4 V for a guaranteed high.</p>
         </div>
-        <div class="row" data-step="1"><span class="tag">First design</span>
-          <h3>LS245 up, dividers down</h3>
-          <p class="">The buffer lifted signals returning to the PIC. Dividers reduced signals going to the sensors.</p>
+        <div class="row" data-step="1"><span class="tag">One BSS138 channel</span>
+          <h3>A low passes in either direction</h3>
+          <p class="">When the line is released, pull-ups restore 5 V on the PIC side and 3.3 V on the reader side.</p>
         </div>
         <div class="row" data-step="2"><span class="tag">Final v4 design</span>
-          <h3>Two BSS138 modules</h3>
+          <h3>Two four-channel BSS138 modules</h3>
           <p class="">Seven channels translate SPI and UART. SimulIDE passes. Bench RFID is open.</p>
         </div>
       </div>
@@ -681,7 +681,7 @@ Card reader  00</div>
         <div class="hero-readout" data-step="1"><span class="num">≈4.1</span><span class="unit">V</span></div>
         <p class="lead">The stalled motor pulled the logic rail low enough for the controller to reset.</p>
         <div data-step="2">
-          <p class="note">Fix the mechanical stall. Give the servos their own supply, join the grounds and add 470–1000 µF at the servo rail.</p>
+          <p class="note">A separate servo supply, common ground and 470–1000 µF at the servo rail stopped the resets.</p>
         </div>
       </div>
       <figure class="model-panel instrument-panel"><div class="viewport" data-scene="servo-power" ><img loading="lazy" class="scene-still" src="assets/images/servo.webp" alt="SG90 gearbox and horn"></div><div class="scope"><div class="scope-caption">Logic supply · illustrative trace<span class="scope-state"></span></div><svg viewBox="0 0 426 104" role="img" aria-label="Logic supply · illustrative trace"><path class="scope-grid" d="M20 19H359 M20 43H359 M20 67H359 M20 91H359 M20 16V95 M88 16V95 M156 16V95 M224 16V95 M292 16V95"/><path class="trace rail-nominal" pathLength="1" d="M20 28H357"/><path class="trace rail-droop" pathLength="1" d="M20 28H110 Q130 28 141 54 T168 73 H207 Q220 73 234 53 T268 28 H357"/><text x="369" y="32">5 V</text><text x="369" y="77">≈4.1 V</text></svg></div></figure>
@@ -704,7 +704,7 @@ Card reader  00</div>
       </div>
       <div class="node" data-step="1"><span class="tag">Team correction</span>
         <h2>10 kΩ pull-up</h2>
-        <p class="">Remove the MCLR diodes. Connect the pull-up directly to pin 1.</p>
+        <p class="">We removed both MCLR diodes. Each board now has a direct pull-up to pin 1.</p>
       </div>
       <div class="node" data-step="2"><span class="tag">PIC16F877A</span>
         <h2>Pin 1 · MCLR</h2>

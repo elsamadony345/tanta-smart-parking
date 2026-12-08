@@ -45,7 +45,7 @@
       ],
       "test": "Check the programmer connection and identify the stock and open BOM items.",
       "pass": "Tanta Burners detects the programmer and the bench parts are identified.",
-      "mistakes": "Assuming the actual breadboard count or relying on the old electrical labels in the garage drawings."
+      "mistakes": "Assuming the breadboard count before checking the parts."
     },
     {
       "n": 1,
@@ -255,7 +255,7 @@
       ],
       "test": "Park in each space in turn and check the free count.",
       "pass": "Each occupied bay lowers the available count by one during this sensor test.",
-      "mistakes": "Assuming PORTD DIP numbers are consecutive or wiring the stale RB0–RB7 labels from the garage drawings."
+      "mistakes": "Assuming PORTD occupies consecutive DIP pins. RD0–RD3 are pins 19–22 and RD4–RD7 are pins 27–30."
     },
     {
       "n": 8,
@@ -417,7 +417,7 @@
       ],
       "test": "Test both gates and every spot after reconnecting the mounted harnesses.",
       "pass": "Neither arm binds, both readers work at the median, and all eight bays and both lanes detect cars.",
-      "mistakes": "Crossed lane harnesses, pinched arm wiring or relying on outdated CAD electrical labels."
+      "mistakes": "Crossed lane harnesses, pinched arm wiring or swapped spot numbers."
     },
     {
       "n": 14,
@@ -426,7 +426,7 @@
       "kit": "Known and unknown credentials, cars, assembled model and a test log.",
       "actions": [
         "Run known entry and exit, a denied card, a denied finger and a full-lot entry attempt. Compare the LCD and log against the test matrix.",
-        "Leave a car under an open arm beyond 1.5 seconds. Remove it and time the close after detection clears. Test both lane order and an authorised scan with no lane waiting.",
+        "Leave a car under an open arm beyond 1.5 seconds. Remove it and time the close after detection clears. Test saved-side selection with both lanes waiting, then scan with neither lane waiting.",
         "Scroll events with RB4 and power-cycle both boards. Check saved card/finger credentials. Repeat until the complete run passes three times in a row."
       ],
       "summary": [
@@ -462,7 +462,7 @@
     ['Denied finger','Scan an unenrolled fingerprint.','ACCESS DENIED / Unknown finger. Track 0002 and D log.'],
     ['Lot full','Occupy every space and authenticate at entry.','PARKING FULL! / NO FREE SPACES, track 0100, F log. Entry gate remains closed.'],
     ['Barrier hold','Keep the car under the sensor, then clear the lane.','Arm stays open while a car is seen and closes 1.5 s after detection clears.'],
-    ['Two lanes or neither','Queue a car first at one lane, then the other. Also scan with neither lane waiting.','Longest-waiting lane wins. With no lane waiting, the LCD shows the user name / Drive to a gate and neither opens.'],
+    ['Two lanes or neither','Queue a car at each gate. Scan an outside user, then an inside user. Also scan with neither lane waiting.','A user recorded outside takes entry. A user recorded inside takes exit. With no lane waiting, the LCD shows the user name / Drive to a gate and neither opens.'],
     ['Log scroll','Press PIC2 RB4 after a set of logged events.','Newest first, each press moves back, then idle after 5 s.'],
     ['Delete individually','Press DELETE and scan a saved card or finger.','USER DELETED with the matching name. Its credential is denied afterward.'],
     ['Clear all','With test credentials, hold ENROL + DELETE for 3 s.','CLEAR ALL / All deleted. Fingerprint templates and guest cards are cleared.'],
@@ -474,7 +474,7 @@
     ['Core', 'K150 · labelled 5-contact ICSP header', '1 programmer · 2 headers'],
     ['Core', '10 kΩ MCLR resistor · normally open RESET switch', '2 resistors · 2 switches'],
     ['Power', '830-point breadboard · 47–100 µF electrolytic', '2 of each · Assumption – confirm actual count'],
-    ['Power', 'Regulated 5 V ≥2 A logic supply (or set LM2596) · separate 5 V ≥1 A servo supply', '1 of each · Assumption – confirm'],
+    ['Power', 'Regulated 5 V ≥2 A logic supply (or set LM2596) · separate 5 V ≥1 A servo supply', '1 of each · check current ratings'],
     ['Power', 'AMS1117-3.3 module · 470–1000 µF servo bulk cap', '1 of each · verify regulator pin labels and supply sizing'],
     ['PIC1', 'RC522 and team cards · R307 with matching connector', '1 reader · team cards · 1 fingerprint module'],
     ['PIC1', 'Four-channel BSS138 breakout with onboard 10 kΩ pull-ups', '2 modules'],
@@ -490,11 +490,11 @@
     ['Model', 'Gate units · barrier arms', '2 of each']
   ];
   const issues = [
-    ['XC8 build and hardware acceptance','Both firmware images are written. Recorded host results are PIC1 24/24 and PIC2 26/26. XC8 memory usage, hardware calibration and three clean hardware runs are still open.'],
-    ['Old design files','The garage drawings label the FC-51 inputs RB0–RB7. Use RD0–RD7 from the current brief.'],
+    ['Build and simulation results','PIC1 uses 3,606 XC8 words and passed 31/31 host tests. PIC2 uses 7,163 words and passed 42/42. The full Parking-final-v4 test passed in SimulIDE.'],
+    ['Open bench checks','RFID detection on PIC1 and AT24C256 detection on PIC2 remain open. Trace the RC522 SPI connections and check for an EEPROM ACK at 0x50.'],
     ['DFPlayer file addressing','The firmware uses 0x03, which indexes the copy order. The handoff recommends 0x12 with /MP3/0001.mp3-style numeric filenames. This has not been applied. Tracks 0100 and 0101 only work with the current command if those copy positions exist.'],
     ['DFPlayer speaker labels','The Flyron drawing agrees with the brief but its pin table swaps the speaker labels. Connect the speaker across physical pins 6 and 8 and check the actual silk.'],
-    ['Power and level shifting','Two BSS138 modules, designed / not yet measured. Record the rail voltages, released levels and SPI edges during bring-up.'],
+    ['Power and level shifting','Two four-channel BSS138 modules translate the reader signals. Record the released levels and SPI edges during bring-up.'],
     ['Demo schedule','The original deadline was 29 Nov 2026 and has passed. A replacement demo date has not been set.']
   ];
   const modelParts = [

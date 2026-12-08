@@ -75,8 +75,8 @@
   function systemDetails() {
     details.append(el("h2", "detail-head", "Installed electronics"));
     for (const [title, copy] of [
-      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. Two BSS138 breakouts translate all seven SPI, reset and UART signals between PIC1 at 5 V and the readers at 3.3 V. Designed / not yet measured."],
-      ["PIC2 · Parking control", "Counts eight bays and operates both gates. The LCD shows the user’s name or Guest 1–4. The speaker plays personal tracks 0011–0018 or the generic guest welcome 0001."]
+      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. Two BSS138 breakouts translate all seven SPI, reset and UART signals between PIC1 at 5 V and the readers at 3.3 V. RFID detection is still open on the bench."],
+      ["PIC2 · Parking control", "Counts eight bays and operates both gates. The LCD shows the user’s name or Guest 1–4. The speaker plays tracks 0011–0018 for fingerprint users and 0001 for guests. AT24C256 detection is still open on the bench."]
     ]) {
       const board = el("div", "board-card");
       board.append(el("strong", "", title), line(copy));
@@ -84,7 +84,7 @@
     }
     const link = el("div", "system-link");
     link.append(el("strong", "", "PIC1 RD7 → PIC2 RC7/RX"), el("span", "", "9600 baud · 8N1 · Common GND"));
-    details.append(link, line("3D model from the project’s nine assembled STL parts. The wiring view labels the exact PIC pins."),
+    details.append(link, line("The full Parking-final-v4 test passed in SimulIDE. The model uses the nine assembled CAD parts. The wiring view labels the PIC pins."),
       assumption("Illustrative breadboard mounting. The project CAD is shown in millimetres."));
     const start = el("a", "panel-action", "Start the car journey →");
     start.href = "#idle";

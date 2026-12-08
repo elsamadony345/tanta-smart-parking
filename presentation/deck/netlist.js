@@ -236,8 +236,7 @@
       board: 'Board 2',
       step: 2,
       size: '44 × 24 mm (isolated 5V ≥1A)',
-      desc: 'Dedicated 5 V ≥1 A supply feeding Board 2 bottom power rail (isolated Servo 5 V rail) with a 1000 µF bulk capacitor. Ground tied to common logic GND.',
-      assumptions: ['ASSUMPTION (Brief Sec 3): Separate 5 V ≥1 A servo supply + 470–1000 µF cap — confirm with Mohamed.']
+      desc: 'Dedicated 5 V ≥1 A supply feeding Board 2 bottom power rail (isolated Servo 5 V rail) with a 1000 µF bulk capacitor. Ground tied to common logic GND. On the bench the shared rail sagged to about 4.1 V. A separate servo supply, common ground and 470–1000 µF stopped the resets.'
     },
     AMS1117: {
       id: 'AMS1117',
@@ -395,7 +394,7 @@
       board: 'Inter-Board',
       step: 8,
       size: '2-wire harness via underside channel',
-      desc: 'One-way 9600 baud software-UART TX from PIC1 RD7 (30) to PIC2 hardware RX RC7 (26) + common ground wire between BB1 and BB2. Frame: 0xAA | type | arg | check.',
+      desc: 'One-way 9600 baud 8N1 software-UART TX from PIC1 RD7 (30) to PIC2 hardware RX RC7 (26) + common ground wire between BB1 and BB2. Frame: 0xAA | type | arg | check.',
       assumptions: []
     }
   };
@@ -594,16 +593,16 @@
       id: 'PWR-SERVO-5V', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
       module: 'PSU_SERVO', moduleLabel: 'Servo 5V PSU', modulePin: '+5V Servo OUT',
       via: '1000 µF bulk cap', picBoard: null, picPinName: 'BB2 Servo 5V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION (Sec 3): Dedicated 5 V ≥1 A servo supply feeding BB2 isolated bottom rail (bot+).',
-      assumption: true,
+      color: 'red', note: 'Dedicated 5 V ≥1 A servo supply feeding BB2 isolated bottom rail (bot+).',
+      assumption: false,
       segments: [[mpin('PSU_SERVO', 'VOUT+'), rail('BB2', 'bot+', 60), 20]]
     },
     {
       id: 'PWR-SERVO-GND', section: 'sec3', board: 'Board 2', category: 'power', step: 2,
       module: 'PSU_SERVO', moduleLabel: 'Servo 5V PSU', modulePin: 'GND OUT',
       via: '—', picBoard: null, picPinName: 'BB2 Common GND', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION (Sec 3): Servo PSU ground tied to common GND rail.',
-      assumption: true,
+      color: 'black', note: 'Servo PSU ground tied to common GND rail.',
+      assumption: false,
       segments: [[mpin('PSU_SERVO', 'GND'), rail('BB2', 'bot-', 60), 16]]
     },
     {
