@@ -174,7 +174,7 @@
       const x = (minX+maxX)/2, z = (minZ+maxZ)/2;
       const large = part.external || ['pic','display','shifter','eeprom','audio','header','regulator'].includes(part.type);
       const current = part.step === n;
-      const dip = part.type === 'pic';
+      const dip = part.type === 'pic' || part.type === 'eeprom';
       const solder = points.map(p=>`<circle cx="${p.x}" cy="${p.z}" r=".27" fill="#daf3e9"/>`).join('');
       const shortName = part.name.replace(' · PIC16F877A','').replace(' UART series','');
       let shape;
@@ -257,7 +257,7 @@
       </div>`)+
     slide('hardware','Hardware','What goes on each board?',`<div class="panel-grid">
       <div class="panel"><h2>Board 1 · Authentication</h2><p>RC522 RFID, R307 fingerprint sensor, two four-channel BSS138 level shifters, ENROL and DELETE, three status LEDs.</p></div>
-      <div class="panel"><h2>Board 2 · Gates and lot</h2><p>8 × FC-51, 2 × HC-SR04, 2 × SG90, 16×2 LCD, DFPlayer Mini, AT24C256, software clock and log button.</p></div>
+      <div class="panel"><h2>Board 2 · Gates and lot</h2><p>8 × FC-51, 2 × HC-SR04, 2 × SG90, 16×2 LCD, DFPlayer Mini, 24C04, software clock and log button.</p></div>
       </div><div class="test-box" style="margin-top:.75em"><p><strong>On both:</strong> PIC16F877A DIP-40 at 20 MHz, two supply pairs, decoupling, MCLR pull-up and K150 ICSP header.</p></div>`)+
     slide('power-link','Hardware','Power and the four-byte link',`<div class="slide-columns">
       <div class="panel"><h2>Servo brown-out fixed</h2><p>The shared 5 V rail sagged to about 4.1 V. A separate servo supply, common ground and 470–1000 µF at the servos stopped the resets.</p>
@@ -285,11 +285,11 @@
       ['Car stays under arm','Arm stays open. Closes 1.5 s after the car clears.'],
       ['Log and power cycle','RB4 scrolls log. Enrolled users still authenticate.']
     ])+`<p style="margin-top:.65em"><a href="guide.html#acceptance">Full test matrix ↗</a></p>`)+
-    slide('open-items','Acceptance','Confirm before the demo',`<div class="panel-grid">
-      <div class="panel"><h2>Builds and host tests</h2><p>PIC1 uses 3,606 words and passed 31/31 tests. PIC2 uses 7,163 words and passed 42/42.</p></div>
-      <div class="panel"><h2>Power and level shifting</h2><p>Check the 5 V and 3.3 V rails, both breakout grounds and the released levels on HVx and LVx before connecting the modules.</p></div>
-      <div class="panel"><h2>Audio</h2><p>Current command 0x03 follows copy order. The proposed 0x12 /MP3/ fix is open. Verify tracks 100 and 101.</p></div>
-      <div class="panel"><h2>Simulation and bench</h2><p>The full Parking-final-v4 test passed in SimulIDE. RFID and AT24C256 detection remain open on the real boards.</p></div></div>`)+
+    slide('open-items','Acceptance','Full-system results',`<div class="panel-grid">
+      <div class="panel"><h2>Builds and host tests</h2><p>PIC1 uses 3,606 words and passed 31/31 tests. PIC2 uses 7,155 words and passed 43/43.</p></div>
+      <div class="panel"><h2>Power and level shifting</h2><p>The two BSS138 breakouts carry the seven reader signals between the 5 V and 3.3 V rails.</p></div>
+      <div class="panel"><h2>Audio</h2><p>The DFPlayer plays numbered files in /MP3 using command 0x12, including the full-lot and goodbye prompts.</p></div>
+      <div class="panel"><h2>Simulation and bench</h2><p>The full system works on both physical boards and in SimulIDE. Guest cards authenticate and PIC2 reads timestamped events from the 24C04.</p></div></div>`)+
     slide('closing','Demo','Show one complete trip',`<div class="slide-columns">
       <div class="panel"><h2>Arrive → scan → park → exit</h2><p>Show the LCD free count as the car occupies a space, then show the matching log entries after it leaves.</p>
       <p style="margin-top:.75em"><a href="guide.html#bom">Printable BOM checklist ↗</a></p><p><a href="guide.html#acceptance">Acceptance tests ↗</a></p></div>${lotDiagram()}</div>`);
@@ -462,7 +462,7 @@
     8:'RC4 and RC7 require about 4 V for a high at 5 V VDD. The module pull-ups bring released HVx to 5 V and LVx to 3.3 V. Each MOSFET passes a low in either direction.',
     9:'Check both GND pins, HV at 5 V, LV at 3.3 V and the two UART channels on #1 before troubleshooting. Match the R307 pin numbers on the connector.',
     10:'Speaker leads go across physical pins 6 and 8. DFPlayer TX is left open so PIC2 RC7 stays available to the PIC1 link.',
-    11:'Check whether the module has pull-ups. A0–A2 low selects 0x50 and WP low permits writes.',
+    11:'Each bus line has a 4.7 kΩ pull-up to 5 V. A1 and A2 are grounded. Address bit 8 selects block 0x50 or 0x51, and one word-address byte selects the offset. WP low enables writes.',
     13:'Power off during mounting. Recheck the RC522 3.3 V feed and keep logic and servo positives separate.'
   };
 
@@ -477,8 +477,8 @@
     if (step.n === 0) return `<h3>Working K150 setup</h3>
       <p>Confirm firmware 3 and protocol P18A in Tanta Burners. The programmer can be detected with an empty socket. <a href="#programming-pics">Open the step 3 flashing walkthrough ↓</a></p>`;
     if (step.n === 1) return `<h3>Record both build reports</h3>
-      ${table(['Build','Flash used','RAM used','Warning 1393'],[['Board 1','3,606 words','________','Absent required'],['Board 2','7,163 words','________','Absent required']])}
-      <p>Board 1 passed 31/31 host tests and Board 2 passed 42/42. The linked XC8 listings show 6 of 8 stack levels on PIC1 and 7 of 8 on PIC2, including interrupt entry. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
+      ${table(['Build','Flash used','RAM used','Warning 1393'],[['Board 1','3,606 words','________','Absent required'],['Board 2','7,155 words','________','Absent required']])}
+      <p>Board 1 passed 31/31 host tests and Board 2 passed 43/43. The linked XC8 listings show 6 of 8 stack levels on PIC1 and 7 of 8 on PIC2, including interrupt entry. <a href="${sources.firmware}">Firmware build notes ↗</a></p>`;
     if (step.n === 3) {
       const { title, steps, configWord, fuseSettings, firstFlash } = ParkingProgramming;
       const deckSlide = new URL("../index.html#programming-pics", assets).href;
@@ -517,7 +517,7 @@
         ['6','Plug in the RC522. Run Board 1 firmware with Board 2 connected and read a card in ENROL mode.','A genuine RC522 reports version 0x91 or 0x92. The LCD shows no BOARD 1 ERROR / Card reader, and the ENROL card read works.'],
         ['7','Enrol a fingerprint.','The sequence completes with USER SAVED and the user’s name, with no BOARD 1 ERROR / Fingerprint.']
       ], { name: 'Board 1 bring-up measurements' })}
-      <p><strong>Designed / not yet measured.</strong> At 20 MHz, RC522 SPI uses Fosc/64 = 312.5 kHz. With 10 kΩ pull-ups and an assumed 20–50 pF per line, the estimated 10–90% rise time is about 0.4–1.1 µs against a 1.6 µs half-cycle. During a card read, scope SCK at the reader and MISO at PIC1. Record both traces and the rail and idle voltages. <a href="${assetURL('bss138.pdf')}">onsemi BSS138 MOSFET datasheet ↗</a></p>
+      <p><strong>Shifter timing estimate.</strong> At 20 MHz, RC522 SPI uses Fosc/64 = 312.5 kHz. With 10 kΩ pull-ups and an assumed 20–50 pF per line, the estimated 10–90% rise time is about 0.4–1.1 µs against a 1.6 µs half-cycle. The team reports reliable card reads with this SPI configuration. <a href="${assetURL('bss138.pdf')}">onsemi BSS138 MOSFET datasheet ↗</a></p>
       </section>
       <h3>Capture an optional guest UID</h3>${lcdScreen('ACCESS DENIED','UID A3 1F 5C 9D')}
       <p>Scan an unregistered card and copy its UID into <code>board1/users_seed.h</code> if you want to preconfigure that guest card. The worked example uses <code>check = type ^ arg ^ 0x55</code>.</p>
@@ -542,12 +542,12 @@
       ])}
       <p>Deleting a fingerprint also removes its R307 template. Clearing all removes both types of credentials. <a href="#board1-bring-up">Board 1 voltage and reader checks ↑</a> · <a href="${sources.finger}">Hangzhou Grow R307 manual ↗</a></p>`;
     if (step.n === 10 || step.n === 12) return `<h3>microSD tracks</h3>${audioTable()}
-      <p>Current play-track-1 frame: <code>7E FF 06 03 00 00 01 FE F7 EF</code>. Command 0x12 with file-number addressing in <code>/MP3/</code> is proposed. Confirm actual speaker pad labels. <a href="${sources.player}">Flyron datasheet ↗</a></p>`;
+      <p>Track 0001 uses <code>7E FF 06 12 00 00 01 FE E8 EF</code>. Command 0x12 plays <code>/MP3/0001.mp3</code> by number. <a href="${sources.player}">Flyron datasheet ↗</a></p>`;
     if (step.n === 11) return `<h3>Storage and expected log format</h3>${lcdScreen('#12 IN  User 03','d0 14:32:07 F5')}
       ${table(['Memory','Layout'],[
         ['PIC1 internal EEPROM','0x00–0x07: fingerprint user flags (R307 slot = ID) · 0x10–0x23: four guest records, each with a flag and UID[4]'],
         ['PIC2 internal EEPROM','0x00–0x02 log index/wrap · 0x11–0x1C inside flags (0x10 + ID)'],
-        ['AT24C256 at 0x50','4096 × 8 B · day, hour, min, sec, event, ID, free spots, 0x5A · wraps to oldest']
+        ['24C04 at 0x50/0x51','512 B · 64 records, 8 B each, two per 16-byte page · day, hour, min, sec, event, ID, free spots, 0x5A · wraps to oldest']
       ])}`;
     if (step.n === 13) return `<h3>Printed model and cable paths</h3>
       <p>The assembled T-shaped model is 384 × 366 × approximately 89 mm. The viewer uses the nine assembled-position STL files, in millimetres.</p>
@@ -578,12 +578,12 @@
   function setupGuide() {
     const tocItems = [
       ['bench','—','Read the coordinates'],...steps.map(step=>[`step-${step.n}`,stepLabel(step.n),step.title]),
-      ['acceptance','✓','Acceptance tests'],['open-items','—','Open items'],['pin-maps','—','PIC pin maps'],['bom','—','Printable BOM']
+      ['acceptance','✓','Acceptance tests'],['open-items','—','Build results'],['pin-maps','—','PIC pin maps'],['bom','—','Printable BOM']
     ];
     $('#toc').innerHTML = tocItems.map(([id,index,title])=>`<a href="#${id}"><span>${index}</span>${esc(title)}</a>`).join('');
     $('#guide').innerHTML = `<section class="guide-intro" aria-labelledby="guide-title">
       <p class="kicker">Tanta University · Embedded Systems</p><h1 id="guide-title">Smart Parking<br>Build guide</h1>
-      <p class="lede">Build and verify two 20 MHz PIC16F877A systems from the bench to the 1:64 model. Team lead Mohamed coordinates the 11-person course team.</p>
+      <p class="lede">The two 20 MHz PIC16F877A boards run the 1:64 garage on real hardware and in SimulIDE. Team lead Mohamed coordinates the 11-person course team.</p>
       <div class="guide-actions"><a href="#step-0">Start at step 0 ↓</a><a href="#pin-maps">PIC pin maps ↓</a><a href="#bom">BOM checklist ↓</a></div></section>
     <section class="guide-section" id="bench">
       <h2>Read the coordinates</h2>
@@ -599,7 +599,7 @@
       <p>The idle screen shows the actual free count and software clock. Example with five places free.</p>
       ${lcdScreen('SMART PARKING','FREE: 05   14:32')}
       ${table(['Scenario','Action','Expected result'],scenario,{name:'Acceptance test matrix'})}</section>
-    <section class="guide-section" id="open-items"><h2>Open items for Mohamed</h2>
+    <section class="guide-section" id="open-items"><h2>Build results and project notes</h2>
       <div class="reference-list">${issues.map(([title,description])=>`<div class="panel"><strong>${esc(title)}</strong><p>${esc(description)}</p></div>`).join('')}</div>
       <h3>Original November plan</h3>
       <p>Simulation 17–20, hardware checks 21–23, board integration 23–24, core model demo 25, add-on merge and feature freeze 26–27, rehearsal 28, original deadline 29. The 11-person team plan uses Integrators A/B/C and M1–M8.</p>

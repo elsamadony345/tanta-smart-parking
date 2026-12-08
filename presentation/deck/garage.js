@@ -3,7 +3,7 @@
   const bayRows = [-24.75, -70.25, -115.75, -161.25];
   const initialBays = [1, 4, 6];
   const fullBays = [1, 2, 3, 4, 5, 6, 7, 8];
-  const allModules = ["RC522", "R307", "LCD1602", "DFPLAYER", "AT24C256", "HCSR04_ENTRY",
+  const allModules = ["RC522", "R307", "LCD1602", "DFPLAYER", "24C04", "HCSR04_ENTRY",
     "HCSR04_EXIT", "SERVO_ENTRY", "SERVO_EXIT", "FC51_ARRAY", "BSS1", "AMS1117",
     "BSS2", "B1_UI", "B2_LOG_BTN", "PSU_5V", "PSU_SERVO"];
 

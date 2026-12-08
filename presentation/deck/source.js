@@ -1,4 +1,4 @@
-// Excerpts from esp-main SmartParking-XC8. Line numbers are one-based.
+// XC8 excerpts use the linked revision. Local mikroC excerpts use the current board firmware. Line numbers are one-based.
 window.ParkingSource = {
   "idle": {
     "file": "board2/main.c",
@@ -85,16 +85,18 @@ window.ParkingSource = {
     "code": "for (row = 0; row < 2u; row++) {\n    Lcd_Cmd(row == 0u ? _LCD_FIRST_ROW : _LCD_SECOND_ROW);\n    t = (row == 0u) ? line1 : line2;\n    for (col = 0; col < 16u; col++) Lcd_Chr_Cp(*t ? *t++ : ' ');"
   },
   "audio": {
-    "file": "board2/dfplayer.h",
-    "line": 64,
+    "file": "mikroC/board2_mikroC.c",
+    "line": 497,
+    "local": "../mikroC/board2_mikroC.c",
     "symbol": "DF_PlayTrack",
-    "code": "DF_Frame(0x03, (unsigned char)(track >> 8), (unsigned char)(track & 0xFFu));"
+    "code": "void DF_PlayTrack(unsigned int track) {          /* plays /MP3/nnnn.mp3 (by number) */\n    DF_Frame(0x12, track >> 8, track);\n}"
   },
   "eeprom": {
-    "file": "board2/logbook.h",
-    "line": 57,
-    "symbol": "Log_Write",
-    "code": "Clock_Get(&rec[0], &rec[1], &rec[2], &rec[3]);\nrec[4] = event; rec[5] = userId; rec[6] = freeSpots; rec[7] = LOG_MARK;\naddr = log_next * LOG_REC_SIZE;         /* 8-byte aligned: never crosses a 64-byte page */\nif (!log_ready()) { I2C1_Stop(); log_ok = 0; return; }"
+    "file": "mikroC/board2_mikroC.c",
+    "line": 599,
+    "local": "../mikroC/board2_mikroC.c",
+    "symbol": "Log_Read",
+    "code": "    idx = (log_next + LOG_MAX - 1 - n) & (LOG_MAX - 1);\n    addr = idx << 3;\n    if (!log_ready(LOG_DEV(addr))) { I2C1_Stop(); return 0; }\n    I2C1_Wr(addr);\n    I2C1_Repeated_Start();\n    I2C1_Wr(LOG_DEV(addr) | 1);"
   },
   "sonar": {
     "file": "board2/ultrasonic.h",

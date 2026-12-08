@@ -156,10 +156,11 @@
       add("SPEAKER", M.buildSpeaker(...loc("SPEAKER"), pins, "DFPLAYER"));
       attach(BB2, "DFPLAYER", M.buildResistor(BB2.getHoleLocal("e", 49), BB2.getHoleLocal("f", 49), ["brown", "black", "red", "gold"], "DFPLAYER"));
     }
-    if (has("AT24C256")) {
-      add("AT24C256", M.buildAT24C256(BB2, 36, "AT24C256"));
-      attach(BB2, "AT24C256", ...[38, 39].map(col => M.buildResistor(
-        BB2.getHoleLocal("i", col), BB2.getRailLocal("top+", col), ["yellow", "violet", "red", "gold"], "AT24C256", 5)));
+    if (has("24C04")) {
+      add("24C04", M.build24C04(BB2, 36, "24C04"));
+      add("24C04", M.build24C04BypassCap(BB2, 36, "24C04"));
+      attach(BB2, "24C04", ...[38, 39].map(col => M.buildResistor(
+        BB2.getHoleLocal("i", col), BB2.getRailLocal("top+", col), ["yellow", "violet", "red", "gold"], "24C04", 5)));
     }
     if (has("PSU_5V")) {
       add("PSU_5V", M.buildPowerSupply(...loc("PSU_5V"), pins, "PSU_5V", "5 V LOGIC", "2 A min. · Regulated", "#e85454", "PSU_5V"));

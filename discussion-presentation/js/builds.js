@@ -46,10 +46,9 @@
       '<circle cx="80" cy="25" r="6"/><circle cx="720" cy="25" r="6"/>','Run-mode pull-up from the logic supply through the resistor to MCLR','0 0 800 52');
   }
   const flowLabels={
-    'firmware-map':['board1 / user_records','common / link_protocol','board2 / on_auth'],
+    'firmware-map':['Authenticate','Send user ID','Control the garage'],
     'requirements':['Credential','Lane + capacity','Event log'],
-    'gate-conflict':['Both lanes waiting','Read saved side','Permit exit'],
-    'integration':['SimulIDE run','PIC1 continuity','PIC2 address probe']
+    'gate-conflict':['Both lanes waiting','Read saved side','Permit exit']
   };
   function slotDiagram(slide,count,parent) {
     $(slide,parent).insertAdjacentHTML('beforeend','<div class="slot-diagram" aria-hidden="true">'+
@@ -89,7 +88,7 @@
           const target=Number(number.textContent.split('/')[0].trim().replaceAll(',',''));
           number.dataset.count=target;
           const stat=number.closest('.stat');
-          stat.style.setProperty('--fill',id==='host-tests'?'100%':(100*target/7163)+'%');
+          stat.style.setProperty('--fill',id==='host-tests'?'100%':(100*target/8192)+'%');
           stat.insertAdjacentHTML('beforeend','<div class="word-bar" aria-hidden="true"><i></i></div>');
           if(id==='compiler-limit'&&i)stat.dataset.step=1;
         });
@@ -99,13 +98,12 @@
         const pic=$(slide,'figure');pic.classList.add('print-detail');
       }
       if(id==='reader-retry')all(slide,'.lcd').forEach((e,i)=>e.dataset.step=i+1);
-      if(id==='eeprom')$(slide,'.stack.tight > .muted').dataset.step=2;
       if(id==='servo-power')$(slide,'.scope').setAttribute('aria-live','polite');
       if(id==='blank-lcd'){
         const lcd=$(slide,'.lcd');lcd.dataset.display=lcd.textContent;
       }
       if(id==='questions'){
-        $(slide,'.actions:last-child').insertAdjacentHTML('beforeend','<a class="action" href="#gate-code">Gate code →</a><a class="action" href="#integration">Bench checks →</a>');
+        $(slide,'.actions:last-child').insertAdjacentHTML('beforeend','<a class="action" href="#gate-code">Gate code →</a><a class="action" href="#firmware-map">Part index →</a>');
       }
       if(id!=='opening-film')all(slide,'video').forEach(mediaControls);
       slide.querySelectorAll('.brand img').forEach(img=>img.draggable=false);

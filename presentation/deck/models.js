@@ -588,53 +588,143 @@
     return { group, anchor: bb.localToWorldVec(pMid.x, y0 + 12, pMid.z) };
   }
 
-  function buildAT24C256(bb, startCol, moduleId) {
+  function build24C04(bb, startCol, moduleId) {
     const group = makeBBAttachedGroup(bb, moduleId);
-    const p1 = bb.getHoleLocal('g', startCol);
-    const p4 = bb.getHoleLocal('g', startCol + 3);
+    const p1 = bb.getHoleLocal('e', startCol);
+    const p4 = bb.getHoleLocal('e', startCol + 3);
+    const p8 = bb.getHoleLocal('f', startCol);
     const cx = (p1.x + p4.x) / 2;
-    const cz = p1.z + 4.5;
+    const cz = (p1.z + p8.z) / 2;
     const y0 = bb.topY;
 
-    const tex = makeCanvasTex(256, 384, (ctx, W, H) => {
-      ctx.fillStyle = '#0d4a8a';
+    // Real 8-pin 0.300" DIP IC straddling the center channel across rows e (pins 1-4) and f (pins 8-5)
+    const bodyLen = 9.8;
+    const bodyWid = 6.4;
+    const bodyH = 3.4;
+
+    const topTex = makeCanvasTex(384, 240, (ctx, W, H) => {
+      ctx.fillStyle = '#1b1d22';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#f8fafc';
+
+      // Pin 1 semicircular orientation notch on left edge
+      ctx.fillStyle = '#090a0d';
+      ctx.beginPath();
+      ctx.arc(0, H / 2, 26, -Math.PI / 2, Math.PI / 2);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Pin 1 circular indent near bottom-left (pin 1, grounded NC)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(38, H - 48, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Identify the log memory used by the working board.
+      ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 26px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('AT24C256', W / 2, 120);
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 20px monospace';
-      ctx.fillText('I2C EEPROM', W / 2, 154);
-      ctx.fillText('0x50', W / 2, 186);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 20px monospace';
-      ['VCC', 'GND', 'SCL', 'SDA'].forEach((n, i) => ctx.fillText(n, 36 + i * 61, 36));
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '16px monospace';
-      ctx.fillText('A0 A1 A2 WP=GND', W / 2, H - 24);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('EEPROM', W / 2 + 8, H / 2 - 34);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 30px monospace';
+      ctx.fillText('24C04', W / 2 + 8, H / 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText('4 Kbit', W / 2 + 8, H / 2 + 34);
+
+      // Subtle pin labels along top (8..5) & bottom (1..4)
+      const botNames = ['1:NC', '2:A1', '3:A2', '4:GND'];
+      const topNames = ['8:VCC', '7:WP', '6:SCL', '5:SDA'];
+      ctx.font = 'bold 17px monospace';
+      for (let i = 0; i < 4; i++) {
+        const px = 56 + i * 94;
+        ctx.fillStyle = i === 0 ? '#fca5a5' : (i >= 2 ? '#93c5fd' : '#94a3b8');
+        ctx.fillText(topNames[i], px, 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(botNames[i], px, H - 18);
+      }
     });
 
-    const pcb = new THREE.Mesh(
-      new THREE.BoxGeometry(12.2, 1.6, 17.5),
-      [MAT.pcbBlue, MAT.pcbBlue, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 }), MAT.pcbBlue, MAT.pcbBlue, MAT.pcbBlue]
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(bodyLen, bodyH, bodyWid),
+      [MAT.darkIC, MAT.darkIC, new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.45 }), MAT.darkIC, MAT.darkIC, MAT.darkIC]
     );
-    pcb.position.set(cx, y0 + 4.4, cz);
-    group.add(pcb);
+    body.position.set(cx, y0 + 1.1 + bodyH / 2, cz);
+    body.castShadow = true;
+    group.add(body);
 
-    const ic = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 6.2), MAT.darkIC);
-    ic.position.set(cx, y0 + 6.1, cz + 1.0);
-    group.add(ic);
-
+    // 8 silver DIP gull-wing leads into rows e (pins 1-4) and f (pins 8-5)
     for (let i = 0; i < 4; i++) {
-      const pt = bb.getHoleLocal('g', startCol + i);
-      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 4.6, 0.64), MAT.goldPin);
-      pin.position.set(pt.x, y0 + 2.3, pt.z);
-      group.add(pin);
+      ['e', 'f'].forEach((r) => {
+        const pt = bb.getHoleLocal(r, startCol + i);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.0, 0.32), MAT.silverMetal);
+        leg.position.set(pt.x, y0 + 1.5, pt.z);
+        group.add(leg);
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 1.0), MAT.silverMetal);
+        shoulder.position.set(pt.x, y0 + 2.8, pt.z + (r === 'e' ? -0.42 : 0.42));
+        group.add(shoulder);
+      });
     }
 
     tagModule(group, moduleId);
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz) };
+  }
+
+  // 100 nF ceramic decoupling cap right beside 24C04 DIP-8, directly connecting pin 8 VCC (g36) ↔ pin 4 GND (d39)
+  function build24C04BypassCap(bb, startCol, moduleId) {
+    const group = makeBBAttachedGroup(bb, '24C04_100nF_Cap');
+    const pVcc = bb.getHoleLocal('g', startCol);      // pin 8 VCC strip (col 36)
+    const pGnd = bb.getHoleLocal('d', startCol + 3);  // pin 4 GND strip (col 39)
+    const y0 = bb.topY;
+    const discX = bb.getHoleLocal('f', startCol - 1).x; // col 35, right beside DIP-8 pin 1/8 notch
+    const discZ = -1.2;
+    const discY = y0 + 4.8;
+
+    const addLead = (pts) => {
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.2);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.24, 8, false), MAT.copperLead);
+      group.add(mesh);
+    };
+
+    // Lead from pin 8 VCC (g36) to left/top of ceramic disc beside chip
+    addLead([
+      new THREE.Vector3(pVcc.x, y0 - 0.3, pVcc.z),
+      new THREE.Vector3(pVcc.x, y0 + 2.2, pVcc.z),
+      new THREE.Vector3(discX, y0 + 2.6, pVcc.z + 1.5),
+      new THREE.Vector3(discX, discY - 1.5, discZ - 1.0)
+    ]);
+
+    // Lead from pin 4 GND (d39) neatly along row d (above grounded pins 1-3) around chip edge to disc
+    addLead([
+      new THREE.Vector3(pGnd.x, y0 - 0.3, pGnd.z),
+      new THREE.Vector3(pGnd.x, y0 + 2.1, pGnd.z),
+      new THREE.Vector3(discX, y0 + 2.1, pGnd.z),
+      new THREE.Vector3(discX, y0 + 2.6, discZ + 1.2),
+      new THREE.Vector3(discX, discY - 1.5, discZ + 1.0)
+    ]);
+
+    const faceTex = makeCanvasTex(128, 128, (ctx, W, H) => {
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1f2937';
+      ctx.font = 'bold 42px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('104', W / 2, H / 2);
+    });
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.42, metalness: 0.05 });
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.1, 1.4, 16),
+      [MAT.capYellow, faceMat, faceMat]
+    );
+    disc.position.set(discX, discY, discZ);
+    disc.rotation.z = Math.PI / 2; // flat face spans Z, thin profile along X right beside DIP-8!
+    group.add(disc);
+
+    tagModule(group, moduleId);
+    return group;
   }
 
   function buildDFPlayerMini(bb, startCol, moduleId) {
@@ -1236,7 +1326,7 @@
   global.ParkingModels = {
     buildPIC16F877A, buildResistor, buildCeramicCap, buildCrystal20MHz,
     buildElectrolyticCap, buildICSPHeader, buildPushButton, buildLED,
-    buildAMS1117, buildBSS138, buildContrastPot10k, buildAT24C256,
+    buildAMS1117, buildBSS138, buildContrastPot10k, build24C04, build24C04BypassCap,
     buildDFPlayerMini, buildRC522InKiosk, buildR307InTower, buildLCDInWall,
     buildHCSR04InPortal, buildSG90InPillar, buildFC51InBay, buildSpeaker,
     buildPowerSupply

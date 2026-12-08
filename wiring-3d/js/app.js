@@ -510,7 +510,7 @@ window.startWiringApp = function (bench, components, garage, programming) {
     { key: 'B2-US',      label: 'Board 2 · HC-SR04 Gate Sensors ×2 (Sec 5)', test: (e) => e.section === 'sec5' && (e.module === 'HCSR04_ENTRY' || e.module === 'HCSR04_EXIT') },
     { key: 'B2-FC51',    label: 'Board 2 · FC-51 Spot Sensors ×8 (Sec 5)', test: (e) => e.section === 'sec5' && e.module === 'FC51_ARRAY' },
     { key: 'B2-DFP',     label: 'Board 2 · DFPlayer Mini & Speaker (Sec 5)', test: (e) => e.section === 'sec5' && e.module === 'DFPLAYER' },
-    { key: 'B2-EEP',     label: 'Board 2 · AT24C256 EEPROM & Log Btn (Sec 5)', test: (e) => e.section === 'sec5' && (e.module === 'AT24C256' || e.module === 'B2_LOG_BTN') }
+    { key: 'B2-EEP',     label: 'Board 2 · 24C04 EEPROM & Log Btn (Sec 5)', test: (e) => e.section === 'sec5' && (e.module === '24C04' || e.module === 'B2_LOG_BTN') }
   ];
 
   const paneNetlist = document.getElementById('pane-netlist');

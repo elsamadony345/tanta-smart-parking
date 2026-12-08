@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Parking · Tanta Burners</title>
-<meta name="description" content="Tanta University Smart Parking presentation, simulator demo, firmware walkthrough and bench findings.">
+<meta name="description" content="Tanta University Smart Parking presentation, working garage hardware, SimulIDE demo and firmware walkthrough.">
 <link rel="icon" href="assets/images/burners.png">
 <link rel="stylesheet" href="assets/deck.css">
 <link rel="stylesheet" href="assets/cinema.css">
@@ -32,7 +32,7 @@
     </div>
     <figure class="plate model-panel"><div class="viewport" data-scene="smart-parking" ><img class="scene-still" src="assets/images/cover.webp" alt="Assembled garage with twin portals and eight parking bays"></div><figcaption class="instrument-caption"><i></i>Garage assembly · 1:64 scale</figcaption></figure>
   </div>
-  <div class="baseline"><span>Embedded Systems · TA project presentation</span><span class="page">02 / 41</span></div>
+  <div class="baseline"><span>Embedded Systems · TA project presentation</span><span class="page">02 / 49</span></div>
 </section>
 <section class="slide dark chapter " id="project-idea" data-section="Project idea" hidden>
   <div class="mast">
@@ -48,7 +48,7 @@
     </div>
     <figure class="plate model-panel"><div class="viewport" data-scene="project-idea" ><img loading="lazy" class="scene-still" src="assets/images/entry.webp" alt="Two portal assemblies beside the shared median"></div><figcaption class="instrument-caption"><i></i>Entry and exit · shared median</figcaption></figure>
   </div>
-  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">03 / 41</span></div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">03 / 49</span></div>
 </section>
 <section class="slide " id="shared-kiosk" data-section="Project idea" hidden>
   <div class="mast">
@@ -75,7 +75,7 @@
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Shared median · R307 + RC522</span><span class="page">04 / 41</span></div>
+  <div class="baseline"><span>Shared median · R307 + RC522</span><span class="page">04 / 49</span></div>
 </section>
 <section class="slide " id="last-bay" data-section="Project idea" hidden>
   <div class="mast">
@@ -111,7 +111,7 @@
         <span class="tag">Illustrated eight-bay example</span></div>
     </div>
   </div>
-  <div class="baseline"><span>Board 2 · FC-51 sensors and the in-transit count</span><span class="page">05 / 41</span></div>
+  <div class="baseline"><span>Board 2 · FC-51 sensors and the in-transit count</span><span class="page">05 / 49</span></div>
 </section>
 <section class="slide chapter dark" id="demo" data-section="Demo" hidden>
   <div class="mast">
@@ -130,7 +130,7 @@
       <figcaption>Garage journey <a class="action" href="#opening-film">Replay opening film</a></figcaption>
     </figure>
   </div>
-  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">06 / 41</span></div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">06 / 49</span></div>
 </section>
 <section class="slide dark" id="live-hardware" data-section="Demo" hidden>
   <div class="mast">
@@ -140,14 +140,14 @@
   <h1 tabindex="-1">Switch to live hardware</h1>
   <div class="body">
     <div class="split ">
-      <div class="stack"><span class="mark search"><i class="orb"></i>Bench demo · diagnosis in progress</span>
-        <p class="lead">Show the gate, scan a finger and press LOG. Read the actual LCD response aloud.</p>
-        <div class="lcd" aria-label="LCD display">LOG
-No AT24C256</div>
-        <div class="actions"><a class="action primary" href="#simulator-demo">Backup video slot <span aria-hidden="true">→</span></a></div>
+      <div class="stack"><span class="mark ok"><i class="orb"></i>Full system working on both PICs</span>
+        <p class="lead">Scan an enrolled credential, watch the entry arm rise, then press LOG to read the event.</p>
+        <div class="lcd" aria-label="Example LCD admission message">WELCOME!
+Guest 1</div>
+        <div class="actions"><a class="action primary" href="#simulator-demo">SimulIDE recording <span aria-hidden="true">→</span></a></div>
       </div>
       <div class="stack tight">
-        <div class="row"><span class="tag">Demo checklist · SimulIDE</span>
+        <div class="row"><span class="tag">Live demo · real boards</span>
           <h3>Guest card entry + fingerprint</h3>
           <p class="">Use an enrolled card for admission. Point out the arm movement.</p>
         </div>
@@ -157,12 +157,12 @@ No AT24C256</div>
         </div>
         <div class="row"><span class="tag">Finish with LOG</span>
           <h3>Read the newest event</h3>
-          <p class="">On the bench, RFID and EEPROM detection are still open.</p>
+          <p class="">The 24C04 stores the event. Press LOG again to page back through earlier scans.</p>
         </div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Live handoff · return with the slide picker</span><span class="page">07 / 41</span></div>
+  <div class="baseline"><span>Live handoff · return with the slide picker</span><span class="page">07 / 49</span></div>
 </section>
 <section class="slide dark" id="simulator-demo" data-section="Demo" hidden>
   <div class="mast">
@@ -179,9 +179,9 @@ No AT24C256</div>
         </div>
         <div class="row"><span class="tag">Then</span>
           <h3>Entry arm opened. LOG displayed.</h3>
-          <p class="">The remaining bench tests target the two physical connections.</p>
+          <p class="">The team also ran the full system successfully on the real boards.</p>
         </div>
-        <div class="actions"><a class="action" href="assets/Parking-SimulIDE-Windows.zip" target="_blank" rel="noopener">Open v4 simulator kit <span aria-hidden="true">↗</span></a></div>
+        <div class="actions"><a class="action" href="assets/Parking-SimulIDE-Windows.zip" target="_blank" rel="noopener">Open earlier v4 simulator kit <span aria-hidden="true">↗</span></a></div>
       </div>
       <div class="stack">
         <div class="mediashell">
@@ -191,7 +191,7 @@ No AT24C256</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Simulator images use the simulator HEX pair · physical PICs use the production HEX pair</span><span class="page">08 / 41</span></div>
+  <div class="baseline"><span>Simulator images use the simulator HEX pair · physical PICs use the production HEX pair</span><span class="page">08 / 49</span></div>
 </section>
 <section class="slide dark" id="garage-journey" data-builds="6" data-section="Demo" hidden>
   <div class="mast">
@@ -210,7 +210,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       <figure class="journey-panel model-panel"><div class="viewport" data-scene="garage-journey" ><img loading="lazy" class="scene-still" src="assets/images/journey.webp" alt="Car moving through the garage"></div><figcaption class="instrument-caption journey-count">3 occupied · 0 in transit · 5 available</figcaption></figure>
     </div>
   </div>
-  <div class="baseline"><span>Original garage animation · illustrative occupancy and clock</span><span class="page">09 / 41</span></div>
+  <div class="baseline"><span>Original garage animation · illustrative occupancy and clock</span><span class="page">09 / 49</span></div>
 </section>
 <section class="slide dark chapter " id="work-and-code" data-builds="1" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -226,7 +226,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
     </div>
     <figure class="plate model-panel"><div class="viewport" data-scene="work-and-code" ><img loading="lazy" class="scene-still" src="assets/images/exploded.webp" alt="Exploded print assembly and electronics"></div><figcaption class="instrument-caption"><i></i>Placed CAD · exploded assembly</figcaption></figure>
   </div>
-  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">10 / 41</span></div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">10 / 49</span></div>
 </section>
 <section class="slide " id="requirements" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -244,13 +244,14 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
         <h2>Correct lane + room</h2>
         <p class="">The driver’s saved side picks a lane. Entry also needs a free bay.</p>
       </div>
-      <div class="node" data-step="2"><span class="tag">Remember</span><img loading="lazy" class="" src="assets/images/memory.webp" alt="Record the outcome">
+      <div class="node" data-step="2"><span class="tag">Remember</span><div class="lcd tiny" aria-label="Example LCD entry log">#12 IN  User 03
+d0 14:32:07 F5</div>
         <h2>Record the outcome</h2>
-        <p class="">The screen, sound and event log explain what the gate did.</p>
+        <p class="">PIC2 shows the decision on the LCD, plays a prompt and saves the event to the 24C04.</p>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Acceptance criteria · authentication, capacity and history</span><span class="page">11 / 41</span></div>
+  <div class="baseline"><span>Acceptance criteria · authentication, capacity and history</span><span class="page">11 / 49</span></div>
 </section>
 <section class="slide dark " id="architecture" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -275,7 +276,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </div>
     </div>
   </div>
-  <div class="baseline"><span>PIC16F877A on both boards · local oscillator on each board</span><span class="page">12 / 41</span></div>
+  <div class="baseline"><span>PIC16F877A on both boards · local oscillator on each board</span><span class="page">12 / 49</span></div>
 </section>
 <section class="slide dark" id="link-frame" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -295,7 +296,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       <p class="note">The receiver uses the sync byte to find the start of the next frame.</p>
     </div>
   </div>
-  <div class="baseline"><span>SmartParking-XC8/common/link_protocol.h · PIC1 → PIC2</span><span class="page">13 / 41</span></div>
+  <div class="baseline"><span>SmartParking-XC8/common/link_protocol.h · PIC1 → PIC2</span><span class="page">13 / 49</span></div>
 </section>
 <section class="slide " id="simulate-v4" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -321,31 +322,387 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </figure>
     </div>
   </div>
-  <div class="baseline"><span>Windows handoff v4 · circuit, custom parts and paired simulator HEX files</span><span class="page">14 / 41</span></div>
+  <div class="baseline"><span>Windows handoff v4 · circuit, custom parts and paired simulator HEX files</span><span class="page">14 / 49</span></div>
 </section>
 <section class="slide " id="firmware-map" data-section="Work steps and code" hidden>
   <div class="mast">
     <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
     <div class="meta">Smart Parking<span>Work steps and code</span></div>
   </div>
-  <h1 tabindex="-1">Where does a scan go in the code?</h1>
+  <h1 tabindex="-1">Follow a scan through the firmware</h1>
   <div class="body">
     <div class="flow" style="--n:3">
-      <div class="node"><span class="tag">board1/</span>
+      <div class="node"><span class="tag">Board 1</span>
         <h2>Read the credential</h2>
-        <p class="">main.c calls the reader driver. user_records.h maps the credential to an ID.</p>
+        <p class=""><a href="#part-rfid">RFID</a> · <a href="#part-fingerprint">Fingerprint</a><br><a href="#part-users">Enrollment and deletion</a></p>
       </div>
-      <div class="node" data-step="1"><span class="tag">common/</span>
+      <div class="node" data-step="1"><span class="tag">Between boards</span>
         <h2>Agree on a frame</h2>
-        <p class="">link_protocol.h defines the message types and user-ID ranges.</p>
+        <p class=""><a href="#integration">PIC1 TX → PIC2 RX</a></p>
       </div>
-      <div class="node" data-step="2"><span class="tag">board2/</span>
+      <div class="node" data-step="2"><span class="tag">Board 2</span>
         <h2>Act on the ID</h2>
-        <p class="">main.c receives AUTH. on_auth checks the lane, then calls the gate, LCD and log drivers.</p>
+        <p class=""><a href="#part-sensors">Sensors</a> · <a href="#part-servos">Servos</a><br><a href="#part-lcd">LCD</a> · <a href="#part-mp3">MP3</a> · <a href="#part-log">Access log</a></p>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>SmartParking-XC8 · board1/ → common/ → board2/</span><span class="page">15 / 41</span></div>
+  <div class="baseline"><span>mikroC · select a part to jump to its wiring and driver</span><span class="page">15 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-rfid" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">RC522 RFID reader</h1>
+    <p><b>Board 1</b><span>Bothina Elhaw</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="RC522 RFID reader connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">BSS138</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RC4 (23) ← MISO (4)</th><td>#1 ch3</td></tr>
+            <tr><th scope="row">RB1 (34) → RST (7)</th><td>#1 ch4</td></tr>
+            <tr><th scope="row">RC3 (18) → SCK (2)</th><td>#2 ch1</td></tr>
+            <tr><th scope="row">RC5 (24) → MOSI (3)</th><td>#2 ch2</td></tr>
+            <tr><th scope="row">RB0 (33) → SDA/NSS (1)</th><td>#2 ch3</td></tr>
+          </tbody>
+        </table>
+        <p>Reader 8 = 3.3 V, 6 = GND, 5 (IRQ) unused. Both BSS138s use 5 V on HV, 3.3 V on LV and common ground. #2 ch4 is spare.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">ISO 14443-A · SPI mode 0 · 312.5 kHz (20 MHz ÷ 64)</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">RFID_GetCard()</figcaption>
+          <pre><code>same = 1;
+for (i = 0; i &lt; 4; i++)
+    if (tmp[i] != rfid_last[i]) same = 0;
+if (rfid_present &amp;&amp; same) return 0;</code></pre>
+        </figure>
+        <p data-step="2">After reading a UID, PIC1 compares its four lookup bytes with the last card. A card held against the antenna triggers just one scan. A different card returns its UID for guest lookup.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board1_mikroC.c · lines 474–476</span><span class="page">16 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-fingerprint" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">R307 fingerprint sensor</h1>
+    <p><b>Board 1</b><span>Haneen Salama</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="R307 fingerprint sensor connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">BSS138</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">R307 TXD (3) → RC7/RX (26)</th><td>#1 ch1</td></tr>
+            <tr><th scope="row">RC6/TX (25) → R307 RXD (4)</th><td>#1 ch2</td></tr>
+          </tbody>
+        </table>
+        <p>Harness 1 = 5 V, 2 = GND, 6 = 3.3 V touch supply. Pin 5 (TOUCH) is unused. BSS138 #1 translates the two UART signals between 3.3 V and 5 V.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">Hardware UART · 57,600 baud · 8N1</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">fp_identify()</figcaption>
+          <pre><code>unsigned char r = fp_gen_img();
+if (r != FP_OK) return r;
+r = fp_img2tz(1);
+if (r != FP_OK) return r;
+return fp_search_lib(1, id);</code></pre>
+        </figure>
+        <p data-step="2">PIC1 asks the reader to capture a print and convert it into a template in buffer 1. If both steps succeed, it searches the library and returns the matching slot as the user ID.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board1_mikroC.c · lines 261–265</span><span class="page">17 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-users" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">User enrollment and deletion</h1>
+    <p><b>Board 1</b><span>Mariam Ragab</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="User enrollment and deletion connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RB2 (35)</th><td>ENROL switch → GND</td></tr>
+            <tr><th scope="row">RB4 (37)</th><td>DELETE switch → GND</td></tr>
+            <tr><th scope="row">RD2 (21)</th><td>Admin LED → 330 Ω → GND</td></tr>
+          </tbody>
+        </table>
+        <p>The switches idle high. The firmware enables the PORTB pull-ups, and the wiring also provides 10 kΩ pull-ups to 5 V.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">Active-low inputs · 30 ms debounce · hold both 3 s to clear all</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">handle_buttons()</figcaption>
+          <pre><code>if (Button(&amp;PORTB, 2, 30, 0)) {
+    while (BTN_ENROL == 0) {
+        if (BTN_DELETE == 0) return ACT_NONE;
+    }
+    return ACT_ENROL;
+}</code></pre>
+        </figure>
+        <p data-step="2">Releasing ENROL selects enrollment. Pressing DELETE while ENROL is held cancels this choice. The DELETE branch mirrors it. Scan a card for guest IDs 9–12 or a finger for IDs 1–8.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board1_mikroC.c · lines 713–716</span><span class="page">18 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="integration" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">The Board 1 → Board 2 link</h1>
+    <p><b>Boards 1 &amp; 2</b><span>Mohamed Elsamadony · Mohamed Bassem · Kamel Mohamed Kamel</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="The Board 1 → Board 2 link connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PIC1 RD7 (30)</th><td>→ PIC2 RC7/RX (26)</td></tr>
+            <tr><th scope="row">PIC1 VSS (12, 31)</th><td>Common GND with PIC2 VSS (12, 31)</td></tr>
+          </tbody>
+        </table>
+        <p>Both boards use 5 V logic. PIC1 RD6 (29), its software receive pin, is unused. PIC2’s TX pin remains available for audio.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">One-way UART · 9,600 baud · 8N1</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">Link_Send()</figcaption>
+          <pre><code>Soft_UART_Write(LINK_START);
+Soft_UART_Write(type);
+Soft_UART_Write(arg);
+Soft_UART_Write(type ^ arg ^ 0x55);</code></pre>
+        </figure>
+        <p data-step="2">PIC1 writes a start byte, a message type, an argument and an XOR check. PIC2 uses the start byte to align the frame and the check byte to reject a damaged message.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board1_mikroC.c · lines 121–124</span><span class="page">19 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-sensors" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">IR bay sensors and ultrasonic lane sensors</h1>
+    <p><b>Board 2</b><span>Rawda Tamer</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="IR bay sensors and ultrasonic lane sensors connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Bay 1–4 OUT</th><td>RD0–RD3 (19–22)</td></tr>
+            <tr><th scope="row">Bay 5–8 OUT</th><td>RD4–RD7 (27–30)</td></tr>
+            <tr><th scope="row">Entry TRIG / ECHO</th><td>RB0 (33) / RB1 (34)</td></tr>
+            <tr><th scope="row">Exit TRIG / ECHO</th><td>RB2 (35) / RB3 (36)</td></tr>
+          </tbody>
+        </table>
+        <p>Each FC-51 and HC-SR04 takes 5 V and GND. FC-51 OUT is low for an occupied bay. HC-SR04 header order is VCC, TRIG, ECHO, GND.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">10 µs trigger · ECHO timed in 3.2 µs Timer0 ticks</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">Sonar_Calibrate()</figcaption>
+          <pre><code>best = 0;
+for (i = 0; i &lt; 5; i++) {
+    d = Sonar_ReadMM(s);
+    if (d != SONAR_NONE &amp;&amp; d &gt; best) best = d;
+    Delay_ms(60);
+}</code></pre>
+        </figure>
+        <p data-step="2">PIC2 samples each empty lane five times and keeps the longest valid echo. A car must shorten that distance by more than 15 mm on two consecutive readings before the lane requests a scan.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board2_mikroC.c · lines 435–440</span><span class="page">20 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-servos" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">SG90 gate servos</h1>
+    <p><b>Board 2</b><span>Shahd Elhwehy</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="SG90 gate servos connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RC2 (17)</th><td>Entry SG90 signal · orange</td></tr>
+            <tr><th scope="row">RC1 (16)</th><td>Exit SG90 signal · orange</td></tr>
+            <tr><th scope="row">Red / brown</th><td>Separate 5 V servo rail / common GND</td></tr>
+          </tbody>
+        </table>
+        <p>Both signal pulses begin together. The motor supply shares ground with PIC2 so the pulse voltages have the same reference.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">Timer1 · 20 ms period (50 Hz) · 893 µs open · 1,693 µs closed</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">interrupt()</figcaption>
+          <pre><code>frameEntry = entryPulse;
+frameExit  = exitPulse;
+SERVO_ENTRY_PIN = 1;
+SERVO_EXIT_PIN = 1;
+if (frameEntry &lt;= frameExit)
+    servoDuration = frameEntry;
+else
+    servoDuration = frameExit;</code></pre>
+        </figure>
+        <p data-step="2">The interrupt copies each gate’s requested width and raises both outputs. It schedules the shorter pulse first, then lowers each signal when its own width has elapsed.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board2_mikroC.c · lines 324–328</span><span class="page">21 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-lcd" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">16 × 2 LCD</h1>
+    <p><b>Board 2</b><span>Toka Hosney</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="16 × 2 LCD connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RE0 (8) / RE1 (9)</th><td>RS (4) / E (6)</td></tr>
+            <tr><th scope="row">RA0–RA3 (2–5)</th><td>D4–D7 (11–14), in order</td></tr>
+            <tr><th scope="row">5 V / GND</th><td>VDD (2) / VSS (1), R/W (5), K (16)</td></tr>
+          </tbody>
+        </table>
+        <p>V0 (3) takes the 10 kΩ contrast-pot wiper. Backlight A (15) takes 5 V through 220 Ω. D0–D3 (7–10) are unused.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">HD44780 · 4-bit parallel writes · 300 ms startup wait</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">lcd_line()</figcaption>
+          <pre><code>if (row == 1) Lcd_Cmd(_LCD_FIRST_ROW);
+else Lcd_Cmd(_LCD_SECOND_ROW);
+while (*t &amp;&amp; col &lt; 16) {
+    Lcd_Chr_Cp(*t); t++; col++;
+}
+while (col &lt; 16) {
+    Lcd_Chr_Cp(' '); col++;
+}</code></pre>
+        </figure>
+        <p data-step="2">PIC2 selects the requested row and sends up to 16 characters. It pads the rest with spaces so a shorter message erases the tail of the previous one.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board2_mikroC.c · lines 623–625</span><span class="page">22 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-mp3" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">DFPlayer Mini MP3 player</h1>
+    <p><b>Board 2</b><span>Rafah</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="DFPlayer Mini MP3 player connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RC6/TX (25)</th><td>1 kΩ → DFPlayer RX (2)</td></tr>
+            <tr><th scope="row">DFPlayer TX (3)</th><td>Unused · PIC2 RC7 receives PIC1</td></tr>
+            <tr><th scope="row">VCC (1) / GND (7)</th><td>Logic 5 V / common GND</td></tr>
+            <tr><th scope="row">Speaker</th><td>Across pins 6 and 8</td></tr>
+          </tbody>
+        </table>
+        <p>After a 2 s boot delay PIC2 sets the volume to 25/30. Command 0x12 selects a numbered file, such as /MP3/0101.mp3 for goodbye.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">Hardware UART · 9,600 baud · 8N1 · 10-byte commands</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">DF_Frame()</figcaption>
+          <pre><code>chk = 0 - (0xFF + 0x06 + cmd + hi + lo);
+DF_Push(0x7E); DF_Push(0xFF); DF_Push(0x06);
+DF_Push(cmd); DF_Push(0x00);
+DF_Push(hi); DF_Push(lo);
+DF_Push(chk &gt;&gt; 8); DF_Push(chk);
+DF_Push(0xEF);</code></pre>
+        </figure>
+        <p data-step="2">PIC2 calculates the checksum and queues the command between the 0x7E start and 0xEF end bytes. The UART sends the queued bytes as it becomes ready.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board2_mikroC.c · lines 482–486</span><span class="page">23 / 49</span></div>
+</section>
+<section class="slide dark part-slide" id="part-log" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <header class="part-heading">
+    <h1 tabindex="-1">24C04 EEPROM access log</h1>
+    <p><b>Board 2</b><span>Mahmoud Elshoobary · Kamel Mohamed Kamel</span></p>
+  </header>
+  <div class="body">
+    <div class="part-layout">
+      <div class="part-wiring">
+        <table aria-label="24C04 EEPROM access log connections">
+          <thead><tr><th scope="col">Signal / pin</th><th scope="col">Connection</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RC3 (18) / RC4 (23)</th><td>SCL (6) / SDA (5)</td></tr>
+            <tr><th scope="row">RB4 (37)</th><td>LOG switch → GND</td></tr>
+            <tr><th scope="row">EEPROM pin 8</th><td>5 V · 4.7 kΩ on SCL and SDA to 5 V</td></tr>
+            <tr><th scope="row">EEPROM pins 1–4, 7</th><td>GND · address straps and WP low</td></tr>
+          </tbody>
+        </table>
+        <p>The 512-byte chip holds 64 eight-byte events. PIC2 keeps the next record index in its internal EEPROM. Each 256-byte block takes a one-byte word address.</p>
+      </div>
+      <div class="part-driver">
+        <p class="part-protocol">I²C · 100 kHz · 7-bit addresses 0x50 / 0x51</p>
+        <figure class="codebox" data-step="1">
+          <figcaption class="codehead">Log_Read()</figcaption>
+          <pre><code>idx = (log_next + LOG_MAX - 1 - n)
+      &amp; (LOG_MAX - 1);
+addr = idx &lt;&lt; 3;
+if (!log_ready(LOG_DEV(addr))) {
+    I2C1_Stop(); return 0;
+}
+I2C1_Wr(addr);
+I2C1_Repeated_Start();
+I2C1_Wr(LOG_DEV(addr) | 1);</code></pre>
+        </figure>
+        <p data-step="2">LOG starts with the newest record. PIC2 sends 0xA0 or 0xA2 and the offset, repeats START, then reads eight bytes using 0xA1 or 0xA3.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>mikroC/board2_mikroC.c · lines 599–604</span><span class="page">24 / 49</span></div>
 </section>
 <section class="slide dark" id="gate-code" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -375,7 +732,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </div>
     </div>
   </div>
-  <div class="baseline"><span>XC8 source · on_auth()</span><span class="page">16 / 41</span></div>
+  <div class="baseline"><span>XC8 source · on_auth()</span><span class="page">25 / 49</span></div>
 </section>
 <section class="slide dark" id="pacing-code" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -394,7 +751,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </div>
     </div>
   </div>
-  <div class="baseline"><span>XC8 source · unknown-card path in handle_card()</span><span class="page">17 / 41</span></div>
+  <div class="baseline"><span>XC8 source · unknown-card path in handle_card()</span><span class="page">26 / 49</span></div>
 </section>
 <section class="slide dark" id="i2c-code" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -413,7 +770,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </div>
     </div>
   </div>
-  <div class="baseline"><span>EasyPIC-XC8 · I2C1_Rd()</span><span class="page">18 / 41</span></div>
+  <div class="baseline"><span>EasyPIC-XC8 · I2C1_Rd()</span><span class="page">27 / 49</span></div>
 </section>
 <section class="slide " id="host-tests" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -424,11 +781,11 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
   <div class="body">
     <div class="cards" style="--n:2">
       <div class="stat"><small>Board 1 · host tests</small><b>31 / 31</b><span>Card and finger identity, enrolment and reader status.</span></div>
-      <div class="stat"><small>Board 2 · host tests</small><b>42 / 42</b><span>Gate selection, timing, prompts and LOG handling.</span></div>
+      <div class="stat"><small>Board 2 · host tests</small><b>43 / 43</b><span>Gate selection, timing, prompts and LOG handling.</span></div>
     </div>
-    <p class="note">XC8 v4.00 program images use 3,606 words on PIC1 and 7,163 on PIC2.</p>
+    <p class="note">XC8 v4.00 program images use 3,606 words on PIC1 and 7,155 on PIC2.</p>
   </div>
-  <div class="baseline"><span>CHANGES.md · 6 December 2026 · recorded suite and build results</span><span class="page">19 / 41</span></div>
+  <div class="baseline"><span>CHANGES.md · 8 December 2026 · XC8 suite and build results</span><span class="page">28 / 49</span></div>
 </section>
 <section class="slide dark" id="flash" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -460,7 +817,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Tanta Burners · program PIC1 and PIC2 with their respective new production HEX files</span><span class="page">20 / 41</span></div>
+  <div class="baseline"><span>Tanta Burners · program PIC1 and PIC2 with their respective new production HEX files</span><span class="page">29 / 49</span></div>
 </section>
 <section class="slide dark " id="wiring" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -484,7 +841,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       <figure class="model-panel instrument-panel"><div class="viewport" data-scene="wiring" ><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="SCK connection through the real translator channel"></div><div class="net-readout"></div></figure>
     </div>
   </div>
-  <div class="baseline"><span>Parking-final-v4 circuit audit · two physical jumpers per translated signal</span><span class="page">21 / 41</span></div>
+  <div class="baseline"><span>Parking-final-v4 circuit audit · two physical jumpers per translated signal</span><span class="page">30 / 49</span></div>
 </section>
 <section class="slide " id="printed-garage" data-section="Work steps and code" hidden>
   <div class="mast">
@@ -510,32 +867,7 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Garage CAD · 1:64 scale · individual parts fit a 200 × 200 mm print bed</span><span class="page">22 / 41</span></div>
-</section>
-<section class="slide " id="integration" data-section="Work steps and code" hidden>
-  <div class="mast">
-    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
-    <div class="meta">Smart Parking<span>Work steps and code</span></div>
-  </div>
-  <h1 tabindex="-1">Integration exposed two bench faults</h1>
-  <div class="body">
-    <div class="cards" style="--n:3">
-      <article class="panel"><span class="tag">SimulIDE · passed</span>
-        <h2>End-to-end run</h2>
-        <p class="">Boot screen, both RFID cards, fingerprint, entry arm and LOG viewer.</p>
-      </article>
-      <article class="panel" data-step="1"><span class="tag">PIC1 · open</span>
-        <h2>RFID reader</h2>
-        <p class="">Power off. Check continuity from pins 18, 23 and 24 to their shifter headers and from the other headers to the RC522.</p>
-      </article>
-      <article class="panel" data-step="2"><span class="tag">PIC2 · open</span>
-        <h2>No AT24C256</h2>
-        <p class="">Test the EEPROM separately with the Arduino. Compare its address response with the PIC2 bus.</p>
-      </article>
-    </div>
-    <p class="note">The simulated pass gives the team a reference for testing wiring, rails and individual parts.</p>
-  </div>
-  <div class="baseline"><span>Owner’s current test report · bench diagnosis in progress</span><span class="page">23 / 41</span></div>
+  <div class="baseline"><span>Garage CAD · 1:64 scale · individual parts fit a 200 × 200 mm print bed</span><span class="page">31 / 49</span></div>
 </section>
 <section class="slide chapter dark" id="hard-problems" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -546,12 +878,12 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
     <div class="copy">
       <div class="part">Part 04 / 04</div>
       <h1 tabindex="-1">Hard problems and solutions</h1>
-      <p class="deckline">What failed, what changed, and which faults still need a bench test?</p>
+      <p class="deckline">What failed during bring-up, and how did we get both boards working?</p>
       <p class="credits">Presenter: ____</p>
     </div>
     <figure class="plate model-panel"><div class="viewport" data-scene="hard-problems" ><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="Four-channel BSS138 translator"></div><figcaption class="instrument-caption"><i></i>BSS138 · four bidirectional channels</figcaption></figure>
   </div>
-  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">24 / 41</span></div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">32 / 49</span></div>
 </section>
 <section class="slide dark " id="logic-levels" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -572,13 +904,13 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
         </div>
         <div class="row" data-step="2"><span class="tag">Final v4 design</span>
           <h3>Two four-channel BSS138 modules</h3>
-          <p class="">Seven channels translate SPI and UART. SimulIDE passes. Bench RFID is open.</p>
+          <p class="">Seven translated channels now carry card and fingerprint traffic on the working boards.</p>
         </div>
       </div>
       <figure class="model-panel instrument-panel"><div class="viewport" data-scene="logic-levels" ><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="BSS138 macro model"></div><div class="scope"><div class="scope-caption">Return signal · illustrative waveform<span class="scope-state"></span></div><svg viewBox="0 0 426 104" role="img" aria-label="Return signal · illustrative waveform"><path class="scope-grid" d="M20 19H359 M20 43H359 M20 67H359 M20 91H359 M20 16V95 M88 16V95 M156 16V95 M224 16V95 M292 16V95"/><path class="threshold" d="M20 36.4H357"/><text x="367" y="39.7">≈4 V</text><text x="367" y="27">5 V</text><text x="367" y="50.2">3.3 V</text><text x="367" y="93">0 V</text><path class="trace low" pathLength="1" d="M20 90H50Q52 46 61 46H112V90H157Q160 46 170 46H221V90H266Q271 46 282 46H332V90H356"/><path class="trace high" pathLength="1" d="M20 90H50Q54 23 68 23H112V90H157Q161 23 176 23H221V90H266Q271 23 286 23H332V90H356"/></svg></div></figure>
     </div>
   </div>
-  <div class="baseline"><span>RC522 uses 3.3 V · R307 uses 5 V main power and 3.3 V signal levels</span><span class="page">25 / 41</span></div>
+  <div class="baseline"><span>RC522 uses 3.3 V · R307 uses 5 V main power and 3.3 V signal levels</span><span class="page">33 / 49</span></div>
 </section>
 <section class="slide dark" id="reader-retry" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -598,8 +930,8 @@ FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../p
           <p class="">Every few seconds PIC1 tries again. A blinking red LED and MSG_VERSION expose the reader status.</p>
         </div>
         <div class="row" data-step="2"><span class="tag">Bench result</span>
-          <h3>RFID remains open</h3>
-          <p class="">Production SPI uses mode 0 at 312.5 kHz. Next, check the three SPI jumpers.</p>
+          <h3>PIC1 reads guest cards</h3>
+          <p class="">The RC522 reads cards through the shifters using SPI mode 0 at 312.5 kHz.</p>
         </div>
       </div>
       <div class="stack tight"><span class="tag">PIC2 LCD · version examples</span>
@@ -610,7 +942,7 @@ Card reader  00</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>PIC1 SPI continuity · 18 SCK / 23 MISO / 24 MOSI</span><span class="page">26 / 41</span></div>
+  <div class="baseline"><span>PIC1 SPI continuity · 18 SCK / 23 MISO / 24 MOSI</span><span class="page">34 / 49</span></div>
 </section>
 <section class="slide " id="seven-byte-uid" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -637,7 +969,7 @@ Card reader  00</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>The RC522 model now accepts 14 hex digits · both card lengths passed in SimulIDE</span><span class="page">27 / 41</span></div>
+  <div class="baseline"><span>The RC522 model now accepts 14 hex digits · both card lengths passed in SimulIDE</span><span class="page">35 / 49</span></div>
 </section>
 <section class="slide " id="fingerprint" data-section="Hard problems and solutions" hidden>
   <!-- CONFIRM: Which bench fault, if any, specifically caused the reported R307 lag? The driver handling and simulated pass are documented. -->
@@ -662,12 +994,12 @@ Card reader  00</div>
         </div>
         <div class="row" data-step="2"><span class="tag">Result</span>
           <h3>PIC1 can reconnect</h3>
-          <p class="">PIC1 retries initialization about every 10 s while missing. Fingerprint identification passed in SimulIDE.</p>
+          <p class="">PIC1 retries initialization about every 10 s while missing. Identification works on the real reader and in SimulIDE.</p>
         </div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>board1/main.c:88–105 and 204–207 · separate UART from the PIC-to-PIC link</span><span class="page">28 / 41</span></div>
+  <div class="baseline"><span>board1/main.c:88–105 and 204–207 · separate UART from the PIC-to-PIC link</span><span class="page">36 / 49</span></div>
 </section>
 <section class="slide dark" id="servo-power" data-builds="2" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -687,7 +1019,7 @@ Card reader  00</div>
       <figure class="model-panel instrument-panel"><div class="viewport" data-scene="servo-power" ><img loading="lazy" class="scene-still" src="assets/images/servo.webp" alt="SG90 gearbox and horn"></div><div class="scope"><div class="scope-caption">Logic supply · illustrative trace<span class="scope-state"></span></div><svg viewBox="0 0 426 104" role="img" aria-label="Logic supply · illustrative trace"><path class="scope-grid" d="M20 19H359 M20 43H359 M20 67H359 M20 91H359 M20 16V95 M88 16V95 M156 16V95 M224 16V95 M292 16V95"/><path class="trace rail-nominal" pathLength="1" d="M20 28H357"/><path class="trace rail-droop" pathLength="1" d="M20 28H110 Q130 28 141 54 T168 73 H207 Q220 73 234 53 T268 28 H357"/><text x="369" y="32">5 V</text><text x="369" y="77">≈4.1 V</text></svg></div></figure>
     </div>
   </div>
-  <div class="baseline"><span>Bench fix · separate positive rails, common signal reference</span><span class="page">29 / 41</span></div>
+  <div class="baseline"><span>Bench fix · separate positive rails, common signal reference</span><span class="page">37 / 49</span></div>
 </section>
 <section class="slide " id="mclr" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -712,7 +1044,7 @@ Card reader  00</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Bench wiring correction · schematic sheets 10–13</span><span class="page">30 / 41</span></div>
+  <div class="baseline"><span>Bench wiring correction · schematic sheets 10–13</span><span class="page">38 / 49</span></div>
 </section>
 <section class="slide " id="eeprom" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -722,27 +1054,28 @@ Card reader  00</div>
   <h1 tabindex="-1">Two faults can look like one missing log</h1>
   <div class="body">
     <div class="split ">
-      <div class="stack tight"><span class="mark ok"><i class="orb"></i>Simulator read fixed</span>
-        <div class="row"><span class="tag">Read completion</span>
-          <h3>The byte arrived, but BF stayed clear</h3>
-          <p class="">The simulator raised SSPIF alone. Accept either flag in I2C1_Rd. The LOG viewer now reads events in the model.</p>
+      <div class="stack tight">
+        <div class="row"><span class="tag">Simulator fault and fix</span>
+          <h3>The byte arrived with SSPIF set</h3>
+          <p>BF stayed clear. Accepting either flag in I2C1_Rd let the LOG viewer finish the read.</p>
         </div>
-        <div data-step="1">
-          <div class="stack tight"><span class="mark fault"><i class="orb"></i>Physical device detection open</span>
-            <div class="lcd" aria-label="LCD display">LOG
-No AT24C256</div>
-          </div>
+        <div class="row" data-step="1"><span class="tag">Hardware fault</span>
+          <h3>The original EEPROM gave no ACK</h3>
+          <p>The AT24C256 PU18 (1.8–3.6 V) stayed silent even at 3.3 V through a BSS138.</p>
         </div>
       </div>
       <div class="stack tight">
-        <figure class="figure gridpaper "><img loading="lazy" class="" src="assets/images/memory.webp" alt="AT24C256 EEPROM module">
-          <figcaption class="figlabel">AT24C256 · I²C address 0x50</figcaption>
+        <figure class="figure gridpaper"><img loading="lazy" src="assets/images/memory.webp" alt="Original EEPROM module used during diagnosis">
+          <figcaption class="figlabel">Original module · failed bench test</figcaption>
         </figure>
-        <p class="muted">Test for an ACK at 0x50 with an Arduino. Verify 4.7 kΩ pull-ups, A0–A2 at GND and WP low for writes.</p>
+        <div class="row" data-step="2"><span class="tag">Hardware fix</span>
+          <h3>A 5 V 24C04 restored the log</h3>
+          <p>PIC2 drives I²C directly. The driver selects the block in the device address and sends one offset byte.</p>
+        </div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>PIC2 RC3 = SCL · RC4 = SDA · external event log is separate from the PIC’s saved-side EEPROM</span><span class="page">31 / 41</span></div>
+  <div class="baseline"><span>PIC2 RC3 = SCL · RC4 = SDA · the PIC’s internal EEPROM keeps the next log index</span><span class="page">39 / 49</span></div>
 </section>
 <section class="slide dark" id="blank-lcd" data-section="Hard problems and solutions" hidden>
   <!-- CONFIRM: Which action restored characters on the physical LCD? Contrast, pin mapping and initialization are documented checks; the bench repair is unrecorded. -->
@@ -764,17 +1097,17 @@ No AT24C256</div>
         </div>
         <div class="row" data-step="2"><span class="tag">Check initialization</span>
           <h3>Wait 50 ms, then enter 4-bit mode</h3>
-          <p class="">EasyPIC sends 0x03 three times, then 0x02. The boot screen passed in SimulIDE.</p>
+          <p class="">EasyPIC sends 0x03 three times, then 0x02. The boot screen appears on both systems.</p>
         </div>
       </div>
-      <div class="stack"><span class="tag">Expected boot screen</span>
+      <div class="stack"><span class="tag">Working boot screen</span>
         <div class="lcd" aria-label="LCD display">SMART PARKING
 Starting...</div>
-        <p class="note">The bench record does not identify which change restored the display.</p>
+        <p class="note">The physical LCD now shows the boot message, driver prompts and saved events.</p>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>HD44780 · docs/PROJECT_BRIEF.md and EasyPIC-XC8 lcd.h:117–122</span><span class="page">32 / 41</span></div>
+  <div class="baseline"><span>HD44780 · docs/PROJECT_BRIEF.md and EasyPIC-XC8 lcd.h:117–122</span><span class="page">40 / 49</span></div>
 </section>
 <section class="slide " id="compiler-limit" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -787,14 +1120,14 @@ Starting...</div>
       <p class="lead">The demo limit was 2K program words. Both final board images exceed it.</p>
       <div class="stats" style="--n:2">
         <div class="stat"><small>PIC1 · XC8 program words</small><b>3,606</b><span>Credential readers and local user records.</span></div>
-        <div class="stat"><small>PIC2 · XC8 program words</small><b>7,163</b><span>Gates, display, audio and logbook.</span></div>
+        <div class="stat"><small>PIC2 · XC8 program words</small><b>7,155</b><span>Gates, display, audio and logbook.</span></div>
       </div>
       <div data-step="1">
         <p class="note">We built EasyPIC-XC8 so the team could keep mikroC-style calls, compile with XC8 and check the library on the host and in gpsim.</p>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>CHANGES.md · mikroC demo limit and XC8 v4.00 outputs</span><span class="page">33 / 41</span></div>
+  <div class="baseline"><span>CHANGES.md · mikroC demo limit and XC8 v4.00 outputs</span><span class="page">41 / 49</span></div>
 </section>
 <section class="slide dark" id="k150" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -824,7 +1157,7 @@ Starting...</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Tanta Burners · native Qt on macOS and Windows · P18A protocol</span><span class="page">34 / 41</span></div>
+  <div class="baseline"><span>Tanta Burners · native Qt on macOS and Windows · P18A protocol</span><span class="page">42 / 49</span></div>
 </section>
 <section class="slide " id="gate-conflict" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -854,7 +1187,7 @@ Starting...</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Simulation regression · also covered by Board 2 host tests</span><span class="page">35 / 41</span></div>
+  <div class="baseline"><span>Simulation regression · also covered by Board 2 host tests</span><span class="page">43 / 49</span></div>
 </section>
 <section class="slide dark" id="queue-overflow" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -884,7 +1217,7 @@ Starting...</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>Simulation regression · board1/link_tx.h:13–16</span><span class="page">36 / 41</span></div>
+  <div class="baseline"><span>Simulation regression · board1/link_tx.h:13–16</span><span class="page">44 / 49</span></div>
 </section>
 <section class="slide " id="startup-prompts" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -907,7 +1240,7 @@ Starting...</div>
       <p class="note">Startup messages can arrive during the audio delay. A car arriving during enrolment leaves the active prompt visible.</p>
     </div>
   </div>
-  <div class="baseline"><span>Simulation regressions · DF_BOOT_MS 2000 and ADMIN_HOLD</span><span class="page">37 / 41</span></div>
+  <div class="baseline"><span>Simulation regressions · DF_BOOT_MS 2000 and ADMIN_HOLD</span><span class="page">45 / 49</span></div>
 </section>
 <section class="slide dark" id="stack-depth" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -933,7 +1266,7 @@ Starting...</div>
       </div>
     </div>
   </div>
-  <div class="baseline"><span>SmartParking-XC8/README.md §8b · linked-listing call paths</span><span class="page">38 / 41</span></div>
+  <div class="baseline"><span>SmartParking-XC8/README.md §8b · linked-listing call paths</span><span class="page">46 / 49</span></div>
 </section>
 <section class="slide dark " id="coordination" data-section="Hard problems and solutions" hidden>
   <div class="mast">
@@ -960,7 +1293,7 @@ Starting...</div>
       <figure class="model-panel instrument-panel"><div class="viewport" data-scene="coordination" tabindex="0" data-interactive role="group" aria-label="Inspect translator. Drag or use left and right arrow keys to orbit."><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="Interactive BSS138 model"></div><div class="net-controls" aria-label="Select a signal"><button data-net="0">SCK</button><button data-net="1">MISO</button><button data-net="2">MOSI</button><span class="part-readout">Drag to orbit · click a part</span></div><div class="net-readout"></div></figure>
     </div>
   </div>
-  <div class="baseline"><span>v4 audit · 136 logical wires · 0 PIC conflicts · rails OK</span><span class="page">39 / 41</span></div>
+  <div class="baseline"><span>v4 audit · 136 logical wires · 0 PIC conflicts · rails OK</span><span class="page">47 / 49</span></div>
 </section>
 <section class="slide " id="team" data-section="Closing" hidden>
   <div class="mast">
@@ -984,7 +1317,7 @@ Starting...</div>
       <div class="member"><small>11</small><span><b>Rafah</b><em>MP3 player</em></span></div>
     </div>
   </div>
-  <div class="baseline"><span>Team credits · who built which part</span><span class="page">40 / 41</span></div>
+  <div class="baseline"><span>Team credits · who built which part</span><span class="page">48 / 49</span></div>
 </section>
 <section class="slide dark" id="questions" data-section="Closing" hidden>
   <div class="mast">
@@ -997,7 +1330,7 @@ Starting...</div>
       <div class="stack"><span class="tag">Tanta University · Tanta Burners</span>
         <p class="lead">Which path would you like to trace?</p>
         <div class="actions"><a class="action primary" href="../wiring-3d/index.html" target="_blank" rel="noopener">Interactive wiring <span aria-hidden="true">↗</span></a><a class="action" href="../presentation/guide.html" target="_blank" rel="noopener">Build guide <span aria-hidden="true">↗</span></a><a class="action" href="../presentation/index.html" target="_blank" rel="noopener">Technical deck <span aria-hidden="true">↗</span></a></div>
-        <div class="actions"><a class="action" href="assets/smart-parking-schematics.pdf" target="_blank" rel="noopener">Garage drawings <span aria-hidden="true">↗</span></a><a class="action" href="assets/Parking-SimulIDE-Windows.zip" target="_blank" rel="noopener">V4 simulator kit <span aria-hidden="true">↗</span></a></div>
+        <div class="actions"><a class="action" href="assets/smart-parking-schematics.pdf" target="_blank" rel="noopener">Garage drawings <span aria-hidden="true">↗</span></a><a class="action" href="assets/Parking-SimulIDE-Windows.zip" target="_blank" rel="noopener">Earlier v4 simulator kit <span aria-hidden="true">↗</span></a></div>
       </div>
       <div class="stack tight">
         <div class="row"><span class="tag">Firmware</span>
@@ -1008,10 +1341,10 @@ Starting...</div>
           <h3>Tanta Burners · K150 · CAD</h3>
           <p class="">One application for flashing, one shared model for tracing the wiring.</p>
         </div>
-        <span class="mark search"><i class="orb"></i>Open on the bench · RFID and EEPROM</span></div>
+        <span class="mark ok"><i class="orb"></i>Full system working · real boards and SimulIDE</span></div>
     </div>
   </div>
-  <div class="baseline"><span>Use the slide picker to return directly to a circuit, code excerpt or fault</span><span class="page">41 / 41</span></div>
+  <div class="baseline"><span>Use the slide picker to return directly to a circuit, code excerpt or fault</span><span class="page">49 / 49</span></div>
 </section>
 </div></main>
 <footer id="controls" aria-label="Presentation controls">

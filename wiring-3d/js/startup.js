@@ -149,7 +149,7 @@
       botRailColor: '#9333ea',
       botRailDashed: true,
       topEdgeTag: '+5 V LOGIC RAIL  ·  COMMON GND',
-      topEdgeSub: 'PIC2, LCD, AT24C256, DFPlayer, 8×FC-51, 2×HC-SR04 · 31↔33 bridge',
+      topEdgeSub: 'PIC2, LCD, 24C04, DFPlayer, 8×FC-51, 2×HC-SR04 · 31↔33 bridge',
       topEdgeColor: '#dc2626',
       botEdgeTag: '+5 V SERVO ONLY (cols 33–61)  ·  COMMON GND',
       botEdgeSub: 'Separate Servo PSU (col 60 + 1000µF) · ONLY SG90 ×2 on +rail',

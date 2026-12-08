@@ -50,7 +50,6 @@
     r307: ["04 - R307 Fingerprint/R307 Fingerprint Module User Manual v1.2 - Hangzhou Grow.pdf", "Grow R307"],
     lcd: ["09 - LCD 16x2 (HD44780)/1602A 16x2 LCD Module - TC1602A Datasheet (Adafruit).pdf", "TC1602A pinout"],
     audio: ["10 - DFPlayer Mini/DFPlayer Mini Manual - DFRobot DFR0299.pdf", "DFRobot DFR0299"],
-    eeprom: ["05 - AT24C256 EEPROM/AT24C256C - Microchip Datasheet (DS20006042).pdf", "Microchip AT24C256C"],
     sonar: ["06 - HC-SR04 Ultrasonic/HC-SR04 - Datasheet (ElecFreaks, via SparkFun).pdf", "ElecFreaks HC-SR04"],
     slots: ["07 - FC-51 IR Sensor/FC-51 - Module Guide (Italian).pdf", "FC-51 module guide"],
     servos: ["08 - SG90 Servo/SG90 - Datasheet (TowerPro).pdf", "TowerPro SG90"],
@@ -63,7 +62,7 @@
     const src = ParkingSource[slide.source];
     const block = el("section", "source-block");
     const link = el("a", "source-file", `${src.file}:${src.line}`);
-    link.href = `https://github.com/elsamadony345/tanta-smart-parking/blob/4d32515710ed0c91465fd0205d64fe79e28dc338/SmartParking-XC8/${src.file}#L${src.line}`;
+    link.href = src.local || `https://github.com/elsamadony345/tanta-smart-parking/blob/4d32515710ed0c91465fd0205d64fe79e28dc338/SmartParking-XC8/${src.file}#L${src.line}`;
     link.target = "_blank";
     link.rel = "noopener";
     const pre = el("pre", "code");
@@ -75,8 +74,8 @@
   function systemDetails() {
     details.append(el("h2", "detail-head", "Installed electronics"));
     for (const [title, copy] of [
-      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. Two BSS138 breakouts translate all seven SPI, reset and UART signals between PIC1 at 5 V and the readers at 3.3 V. RFID detection is still open on the bench."],
-      ["PIC2 · Parking control", "Counts eight bays and operates both gates. The LCD shows the user’s name or Guest 1–4. The speaker plays tracks 0011–0018 for fingerprint users and 0001 for guests. AT24C256 detection is still open on the bench."]
+      ["PIC1 · Authentication", "R307 fingerprints use IDs 1–8. RC522 guest cards use IDs 9–12. Two BSS138 breakouts translate all seven SPI, reset and UART signals between PIC1 at 5 V and the readers at 3.3 V. Both readers identify enrolled credentials on hardware."],
+      ["PIC2 · Parking control", "Counts eight bays and operates both gates. The LCD shows the user’s name or Guest 1–4. The speaker plays tracks 0011–0018 for fingerprint users and 0001 for guests. The 24C04 stores the access log. The full system works on both physical boards and in SimulIDE."]
     ]) {
       const board = el("div", "board-card");
       board.append(el("strong", "", title), line(copy));

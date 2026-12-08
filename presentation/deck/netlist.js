@@ -103,7 +103,7 @@
       step: 5,
       briefStep: 5,
       title: 'Step 5 · SG90 Barrier Servos (×2)',
-      desc: 'Wire Entry servo (RC2) and Exit servo (RC1) signals down the gate unit shafts; power red VCC from Board 2 isolated Servo 5 V rail + 1000 µF cap. Calibrate CLOSED_US (~1443) / OPEN_US (~2000).'
+      desc: 'Wire Entry servo (RC2) and Exit servo (RC1) signals down the gate unit shafts; power red VCC from Board 2 isolated Servo 5 V rail + 1000 µF cap. Calibrated pulses are 1,693 µs closed and 893 µs open.'
     },
     {
       step: 6,
@@ -133,13 +133,13 @@
       step: 10,
       briefStep: 10,
       title: 'Step 10 · DFPlayer Mini & Speaker',
-      desc: 'Wire DFPlayer Mini on Board 2 (RC6/TX → 1 kΩ series → RX pin 2, 5 V/GND) and speaker on SPK_1/SPK_2 beside Board 2. Verify audio clips play (note cmd 0x12 /MP3/0001.mp3 fix).'
+      desc: 'Wire DFPlayer Mini on Board 2 (RC6/TX → 1 kΩ series → RX pin 2, 5 V/GND) and speaker on SPK_1/SPK_2 beside Board 2. Command 0x12 plays numbered clips in /MP3.'
     },
     {
       step: 11,
       briefStep: 11,
-      title: 'Step 11 · AT24C256 EEPROM & Log Button',
-      desc: 'Wire AT24C256 I2C EEPROM on RC3/SCL & RC4/SDA with 4.7 kΩ pull-ups (addr 0x50) and RB4 Log scroll button to GND. Pass: log button shows entries with timestamps on LCD.'
+      title: 'Step 11 · 24C04 EEPROM & Log Button',
+      desc: 'Wire 24C04 I2C EEPROM on RC3/SCL & RC4/SDA with 4.7 kΩ pull-ups (blocks 0x50/0x51) and RB4 Log scroll button to GND. Pass: log button shows entries with timestamps on LCD.'
     },
     {
       step: 12,
@@ -188,7 +188,7 @@
       board: 'Board 2',
       step: 3,
       size: '52.0 × 15.24 mm (40-pin DIP)',
-      desc: 'Lot & gate controller running at 20 MHz on the Front-Right breadboard (BB2, right under the LCD wall). Reads 8× FC-51 spot sensors (PORTD) and 2× HC-SR04 gate sensors (RB0–RB3), drives 2× SG90 servos (RC1/RC2), 16×2 LCD (4-bit), DFPlayer Mini (RC6/TX), AT24C256 EEPROM (I2C), and receives auth frames on RC7/RX.',
+      desc: 'Lot & gate controller running at 20 MHz on the Front-Right breadboard (BB2, right under the LCD wall). Reads 8× FC-51 spot sensors (PORTD) and 2× HC-SR04 gate sensors (RB0–RB3), drives 2× SG90 servos (RC1/RC2), 16×2 LCD (4-bit), DFPlayer Mini (RC6/TX), 24C04 EEPROM (I2C), and receives auth frames on RC7/RX.',
       assumptions: [
         'ASSUMPTION (Brief Sec 7): All Board 2 logic & sensor distribution fits on ONE 830-point breadboard (top rail = Logic +5V / GND; bottom rail = Separate Servo +5V / Common GND).',
         'ASSUMPTION: PIC2 placed in BB2 cols 14–33 across rows d & h.'
@@ -278,7 +278,7 @@
       id, name: `BSS138 #${number} (${role})`, shortName: `BSS138 #${number}`, board: 'Board 1', step: 8,
       size: '4 channels · 2 × 6 headers',
       desc: 'HV to logic +5 V, LV to AMS1117 +3.3 V and both GND pins to common ground. Eight onboard 10 kΩ pull-ups.',
-      assumptions: ['Designed / not yet measured. Check the actual header order.']
+      assumptions: ['The assembled reader link works with the two shifters.']
     }])),
     B1_UI: {
       id: 'B1_UI',
@@ -303,15 +303,19 @@
         { pin: '7–10 (D0–D3)', target: 'Not connected', note: 'Unused in 4-bit mode (TC1602A datasheet)' }
       ]
     },
-    AT24C256: {
-      id: 'AT24C256',
-      name: 'AT24C256 I2C EEPROM Module',
-      shortName: 'AT24C256 EEPROM',
+    '24C04': {
+      id: '24C04',
+      name: '24C04 I2C EEPROM (512 bytes · DIP-8)',
+      shortName: '24C04 DIP-8',
       board: 'Board 2',
       step: 11,
-      size: '17.5 × 12.2 mm (32 KB I2C)',
-      desc: 'I2C EEPROM on BB2 storing entry/exit log. Address 0x50 (A0–A2=GND, WP=GND). Wired to PIC2 RC3/SCL & RC4/SDA with 4.7 kΩ pull-ups to 5 V.',
-      assumptions: ['ASSUMPTION: Standard 4-pin breakout order (VCC, GND, SCL, SDA); VCC/GND to 5 V/GND inferred alongside brief address/WP settings.']
+      size: '9.8 × 6.4 mm (8-pin 0.300" DIP · BB2 cols 36–39) + 100 nF ceramic',
+      desc: 'PIC2 stores 64 timestamped records of 8 bytes in the 512-byte 24C04. The next record index lives in PIC2’s internal EEPROM. LOG reads saved events on the real boards and in SimulIDE. The DIP-8 straddles BB2 rows e and f at columns 36–39.',
+      assumptions: [],
+      extraPins: [
+        { pin: '100 nF Ceramic (Non-Polarized)', target: 'Pin 8 VCC (BB2 g36) ↔ Pin 4 GND (BB2 d39)', note: 'Local high-frequency decoupling right beside the DIP-8 chip' },
+        { pin: 'Block selection', target: '0x50 / 0x51 (7-bit)', note: 'Address bit 8 selects one of two 256-byte blocks. A single word-address byte selects the offset. Write with 0xA0/0xA2 and read with 0xA1/0xA3. Each 8-byte record sits inside one 16-byte page.' }
+      ]
     },
     DFPLAYER: {
       id: 'DFPLAYER',
@@ -384,7 +388,7 @@
       board: 'Board 2',
       step: 11,
       size: '6 × 6 mm tactile switch on BB2',
-      desc: 'Scrolls the AT24C256 entry/exit log on the 16×2 LCD. Connects PIC2 RB4 (37) to GND with a 10 kΩ pull-up to +5 V.',
+      desc: 'Scrolls the 24C04 entry/exit log on the 16×2 LCD. Connects PIC2 RB4 (37) to GND with a 10 kΩ pull-up to +5 V.',
       assumptions: []
     },
     LINK: {
@@ -947,7 +951,7 @@
       id: 'B2-SERVO-ENTRY-SIG', section: 'sec5', board: 'Board 2', category: 'signal', step: 5,
       module: 'SERVO_ENTRY', moduleLabel: 'SG90 Entry Servo', modulePin: 'Signal (orange)',
       via: '—', picBoard: 'PIC2', picPinName: 'RC2/CCP1', picPinNum: 17,
-      color: 'purple', note: 'Entry barrier PWM (~1443 µs closed / ~2000 µs open) routed via Entry pillar shaft.',
+      color: 'purple', note: 'Entry barrier PWM (1,693 µs closed / 893 µs open) routed via Entry pillar shaft.',
       assumption: false,
       segments: [[mpin('SERVO_ENTRY', 'SIG'), hole('BB2', 'b', 30), 18, ROUTE_ENTRY_SERVO]]
     },
@@ -1037,37 +1041,69 @@
       segments: [[hole('BB2', 'a', 59), mpin('SPEAKER', 'SPK-'), 20]]
     },
 
-    // --- AT24C256 I2C EEPROM (Step 11) ---
+    // --- 24C04 DIP-8 I2C EEPROM (Step 11 · BB2 cols 36–39, rows e & f) ---
     {
       id: 'B2-EEP-SCL', section: 'sec5', board: 'Board 2', category: 'signal', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'SCL',
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'SCL (pin 6)',
       via: '4.7 kΩ pull-up to 5 V', picBoard: 'PIC2', picPinName: 'RC3/SCL', picPinNum: 18,
-      color: 'blue', note: 'I2C clock, addr 0x50 (A0–A2=GND, WP=GND). 4.7 kΩ pull-up on col 38.',
+      color: 'blue', note: 'I2C clock to DIP-8 pin 6 (BB2 f38). 4.7 kΩ pull-up to +5 V on col 38 (i38 → top+ 38).',
       assumption: false,
       segments: [[hole('BB2', 'b', 31), hole('BB2', 'h', 38), 18]]
     },
     {
       id: 'B2-EEP-SDA', section: 'sec5', board: 'Board 2', category: 'signal', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'SDA',
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'SDA (pin 5)',
       via: '4.7 kΩ pull-up to 5 V', picBoard: 'PIC2', picPinName: 'RC4/SDA', picPinNum: 23,
-      color: 'blue', note: 'I2C data (many modules already have pull-ups). 4.7 kΩ pull-up on col 39.',
+      color: 'blue', note: 'I2C data to DIP-8 pin 5 (BB2 f39). 4.7 kΩ pull-up to +5 V on col 39 (i39 → top+ 39).',
       assumption: false,
       segments: [[hole('BB2', 'j', 31), hole('BB2', 'h', 39), 15]]
     },
     {
       id: 'B2-EEP-VCC', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'VCC',
-      via: '—', picBoard: null, picPinName: '5 V rail', picPinNum: null,
-      color: 'red', note: 'ASSUMPTION: AT24C256 breakout module VCC to BB2 Logic 5 V rail.',
-      assumption: true,
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'VCC (pin 8)',
+      via: '100 nF ceramic to pin 4 (g36↔d39)', picBoard: null, picPinName: 'BB2 +5V Logic rail', picPinNum: null,
+      color: 'red', note: '24C04 DIP-8 pin 8 VCC (BB2 f36 → top+ col 36) with 100 nF ceramic (non-polarized) to pin 4 GND right beside the chip.',
+      assumption: false,
       segments: [[hole('BB2', 'j', 36), rail('BB2', 'top+', 36), 10]]
     },
     {
       id: 'B2-EEP-GND', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
-      module: 'AT24C256', moduleLabel: 'AT24C256 EEPROM', modulePin: 'GND',
-      via: '—', picBoard: null, picPinName: 'GND', picPinNum: null,
-      color: 'black', note: 'ASSUMPTION: AT24C256 breakout module GND to BB2 GND rail.',
-      assumption: true,
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'GND (pin 4)',
+      via: '100 nF ceramic to pin 8 (d39↔g36)', picBoard: null, picPinName: 'GND', picPinNum: null,
+      color: 'black', note: '24C04 DIP-8 pin 4 GND (BB2 e39, a39 → bot- col 39) with 100 nF ceramic (non-polarized) to pin 8 VCC.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 39), rail('BB2', 'bot-', 39), 10]]
+    },
+    {
+      id: 'B2-EEP-A0', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'A0/NC (pin 1)',
+      via: '—', picBoard: null, picPinName: 'GND (blocks 0x50/0x51)', picPinNum: null,
+      color: 'black', note: 'DIP-8 pin 1 at BB2 e36 is tied to GND. The firmware supplies the block-select bit in the I2C device address.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 36), rail('BB2', 'bot-', 35), 10]]
+    },
+    {
+      id: 'B2-EEP-A1', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'A1 (pin 2)',
+      via: '—', picBoard: null, picPinName: 'GND (blocks 0x50/0x51)', picPinNum: null,
+      color: 'black', note: 'A1 (pin 2 at BB2 e37) is strapped to GND for the 0x50/0x51 address pair.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 37), rail('BB2', 'bot-', 36), 10]]
+    },
+    {
+      id: 'B2-EEP-A2', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'A2 (pin 3)',
+      via: '—', picBoard: null, picPinName: 'GND (blocks 0x50/0x51)', picPinNum: null,
+      color: 'black', note: 'A2 (pin 3 at BB2 e38) is strapped to GND for the 0x50/0x51 address pair.',
+      assumption: false,
+      segments: [[hole('BB2', 'a', 38), rail('BB2', 'bot-', 37), 10]]
+    },
+    {
+      id: 'B2-EEP-WP', section: 'sec5', board: 'Board 2', category: 'power', step: 11,
+      module: '24C04', moduleLabel: '24C04 DIP-8', modulePin: 'WP (pin 7)',
+      via: '—', picBoard: null, picPinName: 'GND (write enabled)', picPinNum: null,
+      color: 'black', note: 'Write-Protect pin 7 (DIP-8 at BB2 f37, j37 → top- col 37) tied to GND so PIC2 can write log entries.',
+      assumption: false,
       segments: [[hole('BB2', 'j', 37), rail('BB2', 'top-', 37), 10]]
     },
 
@@ -1270,11 +1306,11 @@
 
   const EXPECTED_COUNTS = {
     sec4Total: 27,       // 25 Board-1 + 2 Inter-Board (Link TX + Common GND)
-    sec5Total: 64,       // 62 Board-2 + 2 Inter-Board (Link RX + Common GND)
-    sec4And5Unique: 89,  // 25 + 62 + 2 shared inter-board = 89 unique nets
+    sec5Total: 68,       // 66 Board-2 + 2 Inter-Board (Link RX + Common GND)
+    sec4And5Unique: 93,  // 25 + 66 + 2 shared inter-board = 93 unique nets
     sec2MinSys: 24,      // 12 per PIC × 2 boards
     sec3Power: 12,       // Power supply feeds, rail bridges, AMS1117, Servo PSU (2-breadboard plan)
-    totalWires: 125      // 89 + 24 + 12
+    totalWires: 129      // 93 + 24 + 12
   };
 
   function runNetlistSelfCheck(renderedCount) {

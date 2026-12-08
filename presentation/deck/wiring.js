@@ -11,7 +11,7 @@
     r307: ["R307"],
     lcd: ["LCD1602"],
     audio: ["DFPLAYER"],
-    eeprom: ["AT24C256"],
+    eeprom: ["24C04"],
     sonar: ["HCSR04_ENTRY", "HCSR04_EXIT"],
     slots: ["FC51_ARRAY"],
     servos: ["SERVO_ENTRY", "SERVO_EXIT"],
@@ -36,7 +36,7 @@
   };
   const titles = {
     RC522: "RC522", R307: "R307", LCD1602: "16×2 LCD", DFPLAYER: "DFPlayer Mini",
-    AT24C256: "AT24C256", HCSR04_ENTRY: "Entry sonar", HCSR04_EXIT: "Exit sonar",
+    '24C04': "24C04", HCSR04_ENTRY: "Entry sonar", HCSR04_EXIT: "Exit sonar",
     SERVO_ENTRY: "Entry SG90", SERVO_EXIT: "Exit SG90", ICSP1: "ICSP", ICSP2: "ICSP"
   };
   const directNames = {
@@ -51,7 +51,7 @@
   ];
   const busProfiles = {
     RC522: ["lv", "ground"], R307: ["logic", "ground", "lv"], LCD1602: ["logic", "ground"],
-    DFPLAYER: ["logic", "ground"], AT24C256: ["logic", "ground"],
+    DFPLAYER: ["logic", "ground"], '24C04': ["logic", "ground"],
     HCSR04_ENTRY: ["logic", "ground"], HCSR04_EXIT: ["logic", "ground"],
     SERVO_ENTRY: ["servo", "ground"], SERVO_EXIT: ["servo", "ground"],
     ICSP1: ["logic", "ground"], ICSP2: ["logic", "ground"],

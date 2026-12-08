@@ -1165,7 +1165,7 @@
     return { group, anchor: bb.localToWorldVec(pMid.x, y0 + 12, pMid.z) };
   }
 
-  function buildAT24C256(bb, startCol, moduleId) {
+  function build24C04(bb, startCol, moduleId) {
     const group = makeBBAttachedGroup(bb, moduleId);
     const p1 = bb.getHoleLocal('e', startCol);
     const p4 = bb.getHoleLocal('e', startCol + 3);
@@ -1192,27 +1192,27 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Pin 1 circular indent near bottom-left (pin 1 A0)
+      // Pin 1 circular indent near bottom-left (pin 1, grounded NC)
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.arc(38, H - 48, 8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Laser-etched marking: ATMEL AT24C256 PU18
+      // Identify the log memory used by the working board.
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 26px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('ATMEL', W / 2 + 8, H / 2 - 34);
+      ctx.fillText('EEPROM', W / 2 + 8, H / 2 - 34);
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 30px monospace';
-      ctx.fillText('AT24C256', W / 2 + 8, H / 2);
+      ctx.fillText('24C04', W / 2 + 8, H / 2);
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 24px monospace';
-      ctx.fillText('PU18', W / 2 + 8, H / 2 + 34);
+      ctx.fillText('4 Kbit', W / 2 + 8, H / 2 + 34);
 
       // Subtle pin labels along top (8..5) & bottom (1..4)
-      const botNames = ['1:A0', '2:A1', '3:A2', '4:GND'];
+      const botNames = ['1:NC', '2:A1', '3:A2', '4:GND'];
       const topNames = ['8:VCC', '7:WP', '6:SCL', '5:SDA'];
       ctx.font = 'bold 17px monospace';
       for (let i = 0; i < 4; i++) {
@@ -1249,9 +1249,9 @@
     return { group, anchor: bb.localToWorldVec(cx, y0 + 10, cz) };
   }
 
-  // 100 nF ceramic decoupling cap right beside AT24C256 DIP-8, directly connecting pin 8 VCC (g36) ↔ pin 4 GND (d39)
-  function buildAT24C256BypassCap(bb, startCol, moduleId) {
-    const group = makeBBAttachedGroup(bb, 'AT24C256_100nF_Cap');
+  // 100 nF ceramic decoupling cap right beside 24C04 DIP-8, directly connecting pin 8 VCC (g36) ↔ pin 4 GND (d39)
+  function build24C04BypassCap(bb, startCol, moduleId) {
+    const group = makeBBAttachedGroup(bb, '24C04_100nF_Cap');
     const pVcc = bb.getHoleLocal('g', startCol);      // pin 8 VCC strip (col 36)
     const pGnd = bb.getHoleLocal('d', startCol + 3);  // pin 4 GND strip (col 39)
     const y0 = bb.topY;
@@ -1303,8 +1303,8 @@
     tagModule(group, moduleId);
     setCustomTooltip(
       group,
-      '100 nF Ceramic (Non-Polarized) · AT24C256 Decoupling Cap',
-      'Directly across AT24C256 DIP-8 pin 8 (VCC, BB2 g36) and pin 4 (GND, BB2 d39), right beside the chip. Filters high-frequency I2C switching spikes.',
+      '100 nF Ceramic (Non-Polarized) · 24C04 Decoupling Cap',
+      'Directly across 24C04 DIP-8 pin 8 (VCC, BB2 g36) and pin 4 (GND, BB2 d39), right beside the chip. Filters high-frequency I2C switching spikes.',
       { hoverWireId: 'B2-EEP-VCC' }
     );
     return group;
@@ -2160,31 +2160,31 @@
     const spk = buildSpeaker(198, 134, registry.pins, 'DFPLAYER');
     register('DFPLAYER', spk.group, 10, 'Board 2', null);
 
-    // --- Step 11: AT24C256 DIP-8 EEPROM + 100 nF Ceramic Cap + 2× 4.7 kΩ Pull-Ups + Log Button ---
-    const eep = buildAT24C256(BB2, 36, 'AT24C256');
-    register('AT24C256', eep.group, 11, 'Board 2', eep.anchor);
+    // --- Step 11: 24C04 DIP-8 EEPROM + 100 nF Ceramic Cap + 2× 4.7 kΩ Pull-Ups + Log Button ---
+    const eep = build24C04(BB2, 36, '24C04');
+    register('24C04', eep.group, 11, 'Board 2', eep.anchor);
 
-    const eepCap = buildAT24C256BypassCap(BB2, 36, 'AT24C256');
-    register('AT24C256', eepCap, 11, 'Board 2', null);
+    const eepCap = build24C04BypassCap(BB2, 36, '24C04');
+    register('24C04', eepCap, 11, 'Board 2', null);
 
     const pullupWrap = makeBBAttachedGroup(BB2, 'I2C_Pullups');
-    const puScl = buildResistor(BB2.getHoleLocal('i', 38), BB2.getRailLocal('top+', 38), ['yellow', 'violet', 'red', 'gold'], 'AT24C256', 4.5);
+    const puScl = buildResistor(BB2.getHoleLocal('i', 38), BB2.getRailLocal('top+', 38), ['yellow', 'violet', 'red', 'gold'], '24C04', 4.5);
     setCustomTooltip(
       puScl,
-      '4.7 kΩ I2C Pull-Up (Yellow-Violet-Red) · AT24C256 Pin 6 (SCL)',
+      '4.7 kΩ I2C Pull-Up (Yellow-Violet-Red) · 24C04 Pin 6 (SCL)',
       'Pulls I2C clock (BB2 col 38, PIC2 RC3/SCL #18) up to +5 V logic rail.',
       { hoverWireId: 'B2-EEP-SCL' }
     );
     pullupWrap.add(puScl);
-    const puSda = buildResistor(BB2.getHoleLocal('i', 39), BB2.getRailLocal('top+', 39), ['yellow', 'violet', 'red', 'gold'], 'AT24C256', 6.5);
+    const puSda = buildResistor(BB2.getHoleLocal('i', 39), BB2.getRailLocal('top+', 39), ['yellow', 'violet', 'red', 'gold'], '24C04', 6.5);
     setCustomTooltip(
       puSda,
-      '4.7 kΩ I2C Pull-Up (Yellow-Violet-Red) · AT24C256 Pin 5 (SDA)',
+      '4.7 kΩ I2C Pull-Up (Yellow-Violet-Red) · 24C04 Pin 5 (SDA)',
       'Pulls I2C data (BB2 col 39, PIC2 RC4/SDA #23) up to +5 V logic rail.',
       { hoverWireId: 'B2-EEP-SDA' }
     );
     pullupWrap.add(puSda);
-    register('AT24C256', pullupWrap, 11, 'Board 2', null);
+    register('24C04', pullupWrap, 11, 'Board 2', null);
 
     const logBtn = buildPushButton(BB2, 7, 9, '#2563eb', 'LOG', 'B2_LOG_BTN', 'B2-BTN-LOG');
     register('B2_LOG_BTN', logBtn.group, 11, 'Board 2', logBtn.anchor);

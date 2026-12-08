@@ -180,7 +180,7 @@
       "kit": "Two SG90s, actual arms and separate servo supply.",
       "actions": [
         "Turn both supplies off. Connect entry signal RC2 pin 17 with the purple jumper to the servo’s orange lead. Connect red to servo 5 V and brown to its GND. Verify the logic and servo grounds are common.",
-        "Use the installed 470–1000 µF cap. Check steady motion unloaded, then fit the actual arm and calibrate CLOSED_US and OPEN_US in board2/servo.h. The supplied defaults are 1443 and 2000 µs. Assumption – confirm: use a temporary servo test image to check both endpoints before the link is available.",
+        "Use the installed 470–1000 µF capacitor. The calibrated gate pulses are 1,693 µs closed and 893 µs open.",
         "Repeat for the exit servo on RC1 pin 16. Check both endpoints without forcing the mechanism."
       ],
       "summary": [
@@ -309,8 +309,8 @@
       "kit": "DFPlayer Mini, FAT32 microSD, speaker and 1 kΩ UART series resistor.",
       "actions": [
         "Confirm DFPlayer VCC pin 1 and GND pin 7. Connect PIC2 RC6/TX to RX pin 2 through 1 kΩ and leave module TX open. Wire the speaker across physical pins 6 and 8.",
-        "The firmware uses 0x03, which plays by copy order. For current-code testing use sequential copy positions and check the played clip. Without enough positions, track 100/101 cannot work as numbered.",
-        "The handoff recommends switching to 0x12 and /MP3/0001.mp3-style paths. This change is open. Test the actual SD card and module combination before signing off."
+        "Create the MP3 folder in the card root. Command 0x12 selects each file by its four-digit number.",
+        "The working build plays 0001 for a guest, 0100 for a full lot and 0101 for goodbye."
       ],
       "summary": [
         [
@@ -326,17 +326,17 @@
           "Across pins 6 and 8 · 4–8 Ω, ≤3 W"
         ]
       ],
-      "test": "Command a known clip and check the full/goodbye indices using the chosen SD plan.",
-      "pass": "Each command plays its intended clip. Any 0x03 index issue remains open until it passes.",
-      "mistakes": "Grounding a speaker output or assuming filenames control 0x03."
+      "test": "Play the guest, full-lot and goodbye tracks by number.",
+      "pass": "Each command plays its intended clip on the garage speaker.",
+      "mistakes": "Grounding a speaker output or placing numbered tracks outside the MP3 folder."
     },
     {
       "n": 11,
       "title": "Add the log memory",
-      "goal": "Write and read timestamped events via the AT24C256.",
-      "kit": "AT24C256, two 4.7 kΩ pull-ups if absent and the log button.",
+      "goal": "Write and read timestamped events via the 24C04.",
+      "kit": "24C04 DIP-8, two 4.7 kΩ pull-ups, a 100 nF ceramic capacitor and the log button.",
       "actions": [
-        "Identify the module pins. Ground A0–A2 and WP. Connect VCC and GND, SCL to RC3 and SDA to RC4. Check for existing pull-ups before adding 4.7 kΩ to 5 V on each line.",
+        "Place the DIP-8 across the breadboard gap. Ground pins 1–4 and 7 (WP). Connect pin 8 to 5 V and fit 100 nF across pins 8 and 4. Wire pin 6 (SCL) directly to RC3 and pin 5 (SDA) directly to RC4. Pull each line up to 5 V through 4.7 kΩ.",
         "Wire the log switch from PIC2 RB4 pin 37 to GND. Fit 10 kΩ from RB4 to +5 V. Check that LOG reads low when pressed.",
         "Trigger a logged event. Press RB4 repeatedly to move to older entries and wait five seconds to check the return to idle."
       ],
@@ -347,7 +347,7 @@
         ],
         [
           "Address / straps",
-          "0x50 · A0–A2 and WP at GND"
+          "0x50/0x51 · pins 1–4 and WP at GND"
         ],
         [
           "Log button",
@@ -356,7 +356,7 @@
       ],
       "test": "Press the log button after one accepted or denied scan.",
       "pass": "The newest event and time appear. Subsequent presses go back in time.",
-      "mistakes": "Double-fitting pull-ups, leaving WP high or confusing the 7-bit address with wire bytes 0xA0/0xA1."
+      "mistakes": "Omitting the bus pull-ups, leaving WP high or confusing the 7-bit address with wire bytes 0xA0/0xA1 and 0xA2/0xA3."
     },
     {
       "n": 12,
@@ -366,7 +366,7 @@
       "actions": [
         "Set the eight names in Board 2 users_table.h in fingerprint enrolment order. The first finger gets ID 1. Leave IDs 9–12 as Guest 1–4. To seed guest cards, optionally copy verified UIDs into Board 1 users_seed.h.",
         "Record personal clips 0011–0018 (track 10 + ID) for fingerprint users. Prepare 0001 for all guests, plus denial, full and goodbye clips.",
-        "Build and flash the updated images, then check a known ID maps to the right person. Validate track numbers according to the resolved SD command."
+        "Build and flash the updated images, then check a known ID maps to the right person. Play the four-digit file numbers with command 0x12."
       ],
       "summary": [
         [
@@ -384,7 +384,7 @@
       ],
       "test": "Scan a known fingerprint and guest card separately. Check each LCD name and voice track.",
       "pass": "The fingerprint plays its personal greeting. The guest displays Guest 1–4 and plays 0001.",
-      "mistakes": "Enrolling fingers in an order different from users_table.h or assuming 0x03 plays by filename."
+      "mistakes": "Enrolling fingers in an order different from users_table.h or placing numbered files outside the MP3 folder."
     },
     {
       "n": 13,
@@ -484,17 +484,17 @@
     ['PIC2', '16×2 LCD · 10 kΩ contrast pot · 220 Ω', '1 of each'],
     ['PIC2', 'HC-SR04 sensors · FC-51 sensors · SG90 servos', '2 / 8 / 2'],
     ['PIC2', 'DFPlayer Mini · microSD · 4–8 Ω speaker ≤3 W · 1 kΩ', '1 of each'],
-    ['PIC2', 'AT24C256 · 4.7 kΩ pull-ups · log button', '1 EEPROM · 2 pull-ups if absent · 1 button'],
+    ['PIC2', '24C04 DIP-8 · 4.7 kΩ pull-ups · 100 nF ceramic · log button', '1 EEPROM · 2 pull-ups · 1 capacitor · 1 button'],
     ['Bench', 'Jumpers, mating connectors and labelled adapters · multimeter', 'As needed · Assumption – confirm connector and adapter fit'],
     ['Model', 'Left hall · right hall · gate tile · RFID kiosk · R307 tower', '1 of each'],
     ['Model', 'Gate units · barrier arms', '2 of each']
   ];
   const issues = [
-    ['Build and simulation results','PIC1 uses 3,606 XC8 words and passed 31/31 host tests. PIC2 uses 7,163 words and passed 42/42. The full Parking-final-v4 test passed in SimulIDE.'],
-    ['Open bench checks','RFID detection on PIC1 and AT24C256 detection on PIC2 remain open. Trace the RC522 SPI connections and check for an EEPROM ACK at 0x50.'],
-    ['DFPlayer file addressing','The firmware uses 0x03, which indexes the copy order. The handoff recommends 0x12 with /MP3/0001.mp3-style numeric filenames. This has not been applied. Tracks 0100 and 0101 only work with the current command if those copy positions exist.'],
+    ['Build and simulation results','PIC1 uses 3,606 XC8 words and passed 31/31 host tests. PIC2 uses 7,155 words and passed 43/43. The full Parking-final-v4 test passed in SimulIDE.'],
+    ['Physical boards and SimulIDE','The full system works on both physical boards and in SimulIDE. The RC522 reads enrolled cards, and LOG retrieves events from the 24C04.'],
+    ['DFPlayer file addressing','Command 0x12 plays the numbered files in /MP3. Tracks 0100 and 0101 play the full-lot and goodbye messages.'],
     ['DFPlayer speaker labels','The Flyron drawing agrees with the brief but its pin table swaps the speaker labels. Connect the speaker across physical pins 6 and 8 and check the actual silk.'],
-    ['Power and level shifting','Two four-channel BSS138 modules translate the reader signals. Record the released levels and SPI edges during bring-up.'],
+    ['Power and level shifting','Two four-channel BSS138 modules translate the reader signals. Card and fingerprint reads work with the translated signals.'],
     ['Demo schedule','The original deadline was 29 Nov 2026 and has passed. A replacement demo date has not been set.']
   ];
   const modelParts = [
@@ -806,17 +806,17 @@
   wire(audio['Pin 8 (speaker)'],speaker['Terminal 2'],'green','Speaker pair · Assumption – confirm jumper colour');
 
   step = 11;
-  const ee = part('a','AT24C256','eeprom',
-    { SCL:'F45', SDA:'F46', VCC:'F47', GND:'F48', A0:'F49', A1:'F50', A2:'F51', WP:'F52' },
-    { note: 'Assumption – confirm: these are labelled adapter contacts. If the module straps A0–A2/WP, verify them to ground.' });
-  for (const [label,pin,strip,feed] of [['SCL',18,45,43],['SDA',23,46,44]]) {
-    wire(pic('a',pin),ee[label],'blue','I²C bus · 4.7 kΩ pull-up if absent');
-    part('a',label+' 4.7 kΩ pull-up','resistor',{ [label]:'I'+strip, '+5 V':'I'+feed },
-      { note: 'Fit only if an equivalent pull-up is absent.' });
-    wire(rail('a','L+'), { ...point('a','J'+feed), name:label+' pull-up 5 V side' }, 'red', 'Fit with external pull-up only');
+  const ee = part('a','24C04','eeprom',
+    { 'A0/NC':'F45', A1:'F46', A2:'F47', GND:'F48', SDA:'E48', SCL:'E47', WP:'E46', VCC:'E45' },
+    { note: 'DIP-8, notch left. Pins 1–4 and 7 go to GND. Pin 8 takes logic +5 V.' });
+  capacitor('a','24C04 bypass 100 nF','D45','G48');
+  for (const [label,pin,strip,feed] of [['SCL',18,47,43],['SDA',23,48,44]]) {
+    wire(pic('a',pin),ee[label],'blue','Direct I²C bus to PIC2');
+    part('a',label+' 4.7 kΩ pull-up','resistor',{ [label]:'B'+strip, '+5 V':'B'+feed });
+    wire(rail('a','L+'), { ...point('a','A'+feed), name:label+' pull-up 5 V side' }, 'red');
   }
   wire(rail('a','L+'),ee.VCC,'red');
-  for (const label of ['GND','A0','A1','A2','WP']) wire(rail('a','L−'),ee[label],'black',label === 'GND' ? 'Direct jumper' : 'Direct jumper if not grounded on module');
+  for (const label of ['GND','A0/NC','A1','A2','WP']) wire(rail('a','L−'),ee[label],'black');
 
   const logButton = part('a','Log button','button',{ Signal:'H58', GND:'H60' },
     { note: 'Assumption – confirm: adapt the two terminal strips to the physical switch.' });
@@ -838,9 +838,9 @@
       35:'ENROL button · pull-up', 37:'DELETE button · pull-up'
     } : {
       2:'LCD D4', 3:'LCD D5', 4:'LCD D6', 5:'LCD D7', 8:'LCD RS', 9:'LCD E',
-      16:'Exit SG90 signal', 17:'Entry SG90 signal', 18:'AT24C256 SCL · pull-up',
+      16:'Exit SG90 signal', 17:'Entry SG90 signal', 18:'24C04 SCL · pull-up',
       19:'FC-51 #1 OUT', 20:'FC-51 #2 OUT', 21:'FC-51 #3 OUT', 22:'FC-51 #4 OUT',
-      23:'AT24C256 SDA · pull-up', 25:'DFPlayer RX · 1 kΩ series', 26:'Link RX from PIC1 RD7 (30)',
+      23:'24C04 SDA · pull-up', 25:'DFPlayer RX · 1 kΩ series', 26:'Link RX from PIC1 RD7 (30)',
       27:'FC-51 #5 OUT', 28:'FC-51 #6 OUT', 29:'FC-51 #7 OUT', 30:'FC-51 #8 OUT',
       33:'Entry HC-SR04 TRIG', 34:'Entry HC-SR04 ECHO', 35:'Exit HC-SR04 TRIG',
       36:'Exit HC-SR04 ECHO · LVP off', 37:'Log button · pull-up'

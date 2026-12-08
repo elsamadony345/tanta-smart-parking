@@ -34,7 +34,7 @@
     r307: [1, "R307", "BSS1", "AMS1117"],
     lcd: [2, "LCD1602"],
     audio: [2, "DFPLAYER"],
-    eeprom: [2, "AT24C256"],
+    eeprom: [2, "24C04"],
     sonar: [2, "HCSR04_ENTRY", "HCSR04_EXIT"],
     slots: [2, "FC51_ARRAY"],
     servos: [2, "SERVO_ENTRY", "SERVO_EXIT"],
@@ -87,7 +87,7 @@
     if (layout.modules.includes("PSU_SERVO")) {
       for (const side of ["bot+", "bot-"]) usedRails.add(`BB2${side}56`);
     }
-    if (layout.modules.includes("AT24C256")) {
+    if (layout.modules.includes("24C04")) {
       for (const col of [38, 39]) usedRails.add(`BB2top+${B.nearestRailCol(col)}`);
     }
 
@@ -130,10 +130,7 @@
       const segments = crystal ? [[{ type: "hole", bb, row: "b", col }, { type: "hole", bb, row: "c", col }]] : wire.segments;
       const ports = segments
         .filter(pair => pair.slice(0, 2).every(desc => desc.type === "pin" || boards[desc.bb]))
-        .map(([a, b]) => [a, b].map(desc => {
-          if (wire.module === "AT24C256" && desc.row === "h") desc = { ...desc, row: "j" };
-          return { desc, point: resolve(desc) };
-        }));
+        .map(([a, b]) => [a, b].map(desc => ({ desc, point: resolve(desc) })));
       if (wire.number && !ports.length) throw new Error(`No 3D endpoints for ${wire.id}`);
       const terminals = wire.number ? picTerminals(wire, ports) : [];
       const taggedPath = wire.id.includes("-BTN-") ? ports.at(-1) : ports[0];

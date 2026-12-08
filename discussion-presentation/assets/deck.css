@@ -57,3 +57,23 @@ p,li{font-size:1.78cqw;line-height:1.37;letter-spacing:-.012em}p{max-width:50em}
 #coordination .row,#k150 .row{padding:.75cqw 0}
 #demo .plate img{height:70%}
 #project-idea .plate img{border-radius:1.4cqw}
+
+/* Firmware parts share one pin table and one source excerpt at projector scale. */
+.part-heading p { display:flex; align-items:baseline; gap:1.2cqw; margin-top:.72cqw; font-size:1.53cqw; color:var(--muted); }
+.part-heading b { font:600 1.28cqw JetBrains,monospace; color:var(--accent); }
+.part-layout { display:grid; grid-template-columns:minmax(0,var(--wire-share,.82fr)) minmax(0,var(--code-share,1.18fr)); gap:3cqw; align-items:start; }
+.part-wiring, .part-driver { display:grid; gap:1.25cqw; min-width:0; }
+.part-wiring table { border-collapse:collapse; width:100%; text-align:left; line-height:1.4; }
+.part-wiring thead th { font:1.07cqw JetBrains,monospace; text-transform:uppercase; letter-spacing:.06em; color:var(--cool); padding:0 0 .7cqw; }
+.part-wiring tbody :is(th,td) { padding:.57cqw 0; border-top:1px solid var(--edge); font-size:1.38cqw; font-weight:450; vertical-align:top; }
+.part-wiring tbody th { font-weight:620; }
+.part-wiring th:first-child { padding-right:1.1cqw; }
+.part-slide .part-wiring p, .part-slide .part-driver > p { font-size:1.52cqw; line-height:1.42; }
+.part-wiring p { color:var(--muted); }
+.part-slide .part-driver .part-protocol { color:var(--accent); font-weight:600; }
+.part-driver .codebox pre { font:1.50cqw/1.40 JetBrains,monospace; padding:1.05cqw 1.2cqw; white-space:pre; tab-size:4; }
+.part-driver .codehead { color:var(--cool); font-size:1.24cqw; }
+#firmware-map .node a { color:var(--cool); text-underline-offset:.2em; }
+#part-rfid, #part-users, #part-sensors, #part-servos, #part-lcd, #part-mp3 { --wire-share:.7fr; --code-share:1.3fr; }
+
+pre,code,.codebox{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
