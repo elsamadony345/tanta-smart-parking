@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Parking · Tanta Burners</title>
+<meta name="description" content="Tanta University Smart Parking presentation, simulator demo, firmware walkthrough and bench findings.">
+<link rel="icon" href="assets/images/burners.png">
+<link rel="stylesheet" href="assets/deck.css">
+<link rel="stylesheet" href="assets/cinema.css">
+</head>
+<body>
+<main aria-label="Presentation"><div id="stage">
+<section class="slide dark" id="opening-film" data-section="Opening">
+  <h1 class="film-title" tabindex="-1">Opening film</h1>
+  <canvas class="film-ambient" aria-hidden="true"></canvas>
+  <video id="opening-video" src="assets/video/journey.mp4" poster="assets/video/journey-poster.jpg" muted playsinline preload="auto" aria-label="Garage journey film. Click to pause or play."></video>
+  <img class="film-mark" src="assets/images/burners.png" alt="Tanta Burners">
+  <div class="film-hint">Space to continue</div>
+  <a class="film-skip action" href="#smart-parking" hidden>Continue to title →</a>
+</section>
+<section class="slide cover dark" id="smart-parking" data-section="Opening" hidden>
+  <div class="mast">
+    <div class="brand"><img class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Opening</span></div>
+  </div>
+  <div class="chbody">
+    <div class="copy">
+      <div class="part">Tanta University · Computer Engineering</div>
+      <h1 tabindex="-1">Smart <em>Parking</em></h1>
+      <p class="dek">One kiosk serves two gates. Two PICs track who can enter an eight-bay garage.</p>
+    </div>
+    <figure class="plate model-panel"><div class="viewport" data-scene="smart-parking" ><img class="scene-still" src="assets/images/cover.webp" alt="Assembled garage with twin portals and eight parking bays"></div><figcaption class="instrument-caption"><i></i>Garage assembly · 1:64 scale</figcaption></figure>
+  </div>
+  <div class="baseline"><span>Embedded Systems · TA project presentation</span><span class="page">02 / 41</span></div>
+</section>
+<section class="slide dark chapter " id="project-idea" data-section="Project idea" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Project idea</span></div>
+  </div>
+  <div class="chbody">
+    <div class="copy">
+      <div class="part">Part 01 / 04</div>
+      <h1 tabindex="-1">Project idea</h1>
+      <p class="deckline">Can one kiosk serve drivers on both sides of a barrier?</p>
+      <p class="credits">Presenter: ____</p>
+    </div>
+    <figure class="plate model-panel"><div class="viewport" data-scene="project-idea" ><img loading="lazy" class="scene-still" src="assets/images/entry.webp" alt="Two portal assemblies beside the shared median"></div><figcaption class="instrument-caption"><i></i>Entry and exit · shared median</figcaption></figure>
+  </div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">03 / 41</span></div>
+</section>
+<section class="slide " id="shared-kiosk" data-section="Project idea" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Project idea</span></div>
+  </div>
+  <h1 tabindex="-1">One kiosk serves both lanes</h1>
+  <div class="body">
+    <div class="split ">
+      <figure class="figure gridpaper photo"><img loading="lazy" class="" src="assets/images/entry.webp" alt="Entry lane beside the shared credential kiosk"></figure>
+      <div class="stack tight">
+        <div class="row"><span class="tag">R307 · Fingerprint</span>
+          <h3>Residents use IDs 1–8</h3>
+          <p class="">A matched template identifies a named user.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">RC522 · RFID</span>
+          <h3>Guests use IDs 9–12</h3>
+          <p class="">A registered card identifies one guest.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">At either gate</span>
+          <h3>One scan sends one user ID</h3>
+          <p class="">Board 2 remembers which side that user is on.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Shared median · R307 + RC522</span><span class="page">04 / 41</span></div>
+</section>
+<section class="slide " id="last-bay" data-section="Project idea" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Project idea</span></div>
+  </div>
+  <h1 tabindex="-1">Who gets the last free bay?</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack">
+        <p class="lead">Seven cars are parked. One more driver scans at the entrance.</p>
+        <div data-step="1">
+          <div class="row"><span class="tag">When the gate opens</span>
+            <h3>Reserve the last place</h3>
+            <p class="">The next driver sees a full lot while the first car is still moving.</p>
+          </div>
+        </div>
+        <div data-step="2">
+          <p class="note">When the bay sensor detects the car, the reservation clears.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="bays">
+          <div class="bay">01<small>Occupied</small></div>
+          <div class="bay">02<small>Occupied</small></div>
+          <div class="bay">03<small>Occupied</small></div>
+          <div class="bay">04<small>Occupied</small></div>
+          <div class="bay">05<small>Occupied</small></div>
+          <div class="bay">06<small>Occupied</small></div>
+          <div class="bay">07<small>Occupied</small></div>
+          <div class="bay open">08<small>Free</small></div>
+        </div>
+        <span class="tag">Illustrated eight-bay example</span></div>
+    </div>
+  </div>
+  <div class="baseline"><span>Board 2 · FC-51 sensors and the in-transit count</span><span class="page">05 / 41</span></div>
+</section>
+<section class="slide chapter dark" id="demo" data-section="Demo" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Demo</span></div>
+  </div>
+  <div class="chbody">
+    <div class="copy">
+      <div class="part">Part 02 / 04</div>
+      <h1 tabindex="-1">Demo</h1>
+      <p class="deckline">Start at the breadboards, then follow the same trip in the simulator and garage model.</p>
+      <p class="credits">Presenter: ____</p>
+    </div>
+    <figure class="film-panel">
+      <div class="film-frame"><img loading="lazy" src="assets/images/car.webp" alt="The garage model at the entry portal"></div>
+      <figcaption>Garage journey <a class="action" href="#opening-film">Replay opening film</a></figcaption>
+    </figure>
+  </div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">06 / 41</span></div>
+</section>
+<section class="slide dark" id="live-hardware" data-section="Demo" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Demo</span></div>
+  </div>
+  <h1 tabindex="-1">Switch to live hardware</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack"><span class="mark search"><i class="orb"></i>Bench demo · diagnosis in progress</span>
+        <p class="lead">Show the gate, scan a finger and press LOG. Read the actual LCD response aloud.</p>
+        <div class="lcd" aria-label="LCD display">LOG
+No AT24C256</div>
+        <div class="actions"><a class="action primary" href="#simulator-demo">Backup video slot <span aria-hidden="true">→</span></a></div>
+      </div>
+      <div class="stack tight">
+        <div class="row"><span class="tag">Demo checklist · SimulIDE</span>
+          <h3>Guest card entry + fingerprint</h3>
+          <p class="">Use an enrolled card for admission. Point out the arm movement.</p>
+        </div>
+        <div class="row"><span class="tag">Then try</span>
+          <h3>Wrong gate + full lot</h3>
+          <p class="">Start with the user on the opposite side. Fill the bays and try entry again.</p>
+        </div>
+        <div class="row"><span class="tag">Finish with LOG</span>
+          <h3>Read the newest event</h3>
+          <p class="">On the bench, RFID and EEPROM detection are still open.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Live handoff · return with the slide picker</span><span class="page">07 / 41</span></div>
+</section>
+<section class="slide dark" id="simulator-demo" data-section="Demo" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Demo</span></div>
+  </div>
+  <h1 tabindex="-1">What passed in SimulIDE?</h1>
+  <div class="body">
+    <div class="split mediawide">
+      <div class="stack"><span class="mark ok"><i class="orb"></i>Full-system test passed</span>
+        <div class="row"><span class="tag">Team-observed run</span>
+          <h3>Boot → both cards → finger</h3>
+          <p class="">The card tests covered a four-byte UID and a seven-byte NTAG215.</p>
+        </div>
+        <div class="row"><span class="tag">Then</span>
+          <h3>Entry arm opened. LOG displayed.</h3>
+          <p class="">The remaining bench tests target the two physical connections.</p>
+        </div>
+        <div class="actions"><a class="action" href="assets/Parking-SimulIDE-Windows.zip" target="_blank" rel="noopener">Open v4 simulator kit <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <div class="stack">
+        <div class="mediashell">
+          <video playsinline preload="metadata" aria-label="SimulIDE backup video slot" src="assets/video/simulide-demo.mp4"></video>
+        </div>
+        <p class="muted">SimulIDE backup · Parking-final-v4.sim1</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Simulator images use the simulator HEX pair · physical PICs use the production HEX pair</span><span class="page">08 / 41</span></div>
+</section>
+<section class="slide dark" id="garage-journey" data-builds="6" data-section="Demo" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Demo</span></div>
+  </div>
+  <h1 tabindex="-1">Follow one car through the garage</h1>
+  <div class="body">
+    <div class="split mediawide">
+      <div class="stack"><span class="tag"><span class="journey-phase">Approach the portal</span></span>
+        <p class="lead">Watch User 01 scan, pass the arm, park in Bay 2 and scan again to leave.</p>
+        <p class="note">Use the deck arrows to follow User 01.</p>
+        <div class="journey-instrument"><span class="tag">PIC2 · LCD1602</span><output class="journey-lcd">SMART PARKING
+FREE: 05   14:32</output></div><div class="actions"><a class="action" href="../presentation/index.html#arrive" target="_blank" rel="noopener">Open full journey <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <figure class="journey-panel model-panel"><div class="viewport" data-scene="garage-journey" ><img loading="lazy" class="scene-still" src="assets/images/journey.webp" alt="Car moving through the garage"></div><figcaption class="instrument-caption journey-count">3 occupied · 0 in transit · 5 available</figcaption></figure>
+    </div>
+  </div>
+  <div class="baseline"><span>Original garage animation · illustrative occupancy and clock</span><span class="page">09 / 41</span></div>
+</section>
+<section class="slide dark chapter " id="work-and-code" data-builds="1" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <div class="chbody">
+    <div class="copy">
+      <div class="part">Part 03 / 04</div>
+      <h1 tabindex="-1">Work steps and code</h1>
+      <p class="deckline">Follow one user ID from a requirement to a programmed pair of PICs.</p>
+      <p class="credits">Presenter: ____</p>
+    </div>
+    <figure class="plate model-panel"><div class="viewport" data-scene="work-and-code" ><img loading="lazy" class="scene-still" src="assets/images/exploded.webp" alt="Exploded print assembly and electronics"></div><figcaption class="instrument-caption"><i></i>Placed CAD · exploded assembly</figcaption></figure>
+  </div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">10 / 41</span></div>
+</section>
+<section class="slide " id="requirements" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Turn driver actions into checks</h1>
+  <div class="body">
+    <div class="flow" style="--n:3">
+      <div class="node"><span class="tag">Identify</span><img loading="lazy" class="" src="assets/images/finger.webp" alt="Known credential">
+        <h2>Known credential</h2>
+        <p class="">A guest card or a finger resolves to a user ID.</p>
+      </div>
+      <div class="node" data-step="1"><span class="tag">Admit</span><img loading="lazy" class="" src="assets/images/sonar.webp" alt="Correct lane + room">
+        <h2>Correct lane + room</h2>
+        <p class="">The driver’s saved side picks a lane. Entry also needs a free bay.</p>
+      </div>
+      <div class="node" data-step="2"><span class="tag">Remember</span><img loading="lazy" class="" src="assets/images/memory.webp" alt="Record the outcome">
+        <h2>Record the outcome</h2>
+        <p class="">The screen, sound and event log explain what the gate did.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Acceptance criteria · authentication, capacity and history</span><span class="page">11 / 41</span></div>
+</section>
+<section class="slide dark " id="architecture" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Two PICs share one user ID</h1>
+  <div class="body">
+    <figure class="model-panel board-panel"><div class="viewport" data-scene="architecture" ><img loading="lazy" class="scene-still" src="assets/images/wiring.webp" alt="PIC1 and PIC2 with a signal wire and shared ground"></div><figcaption class="instrument-caption"><i></i>RD7 · pin 30 <span class="link-state">PIC1 transmitting</span> RC7/RX · pin 26</figcaption></figure>
+    <div class="flow" style="--n:3">
+      <div class="node"><span class="tag">PIC1 · 20 MHz</span><img loading="lazy" class="" src="assets/images/pic.webp" alt="Authentication">
+        <h2>Authentication</h2>
+        <p class="">RC522 via SPI, R307 via UART. ENROL and DELETE buttons plus status LEDs.</p>
+      </div>
+      <div class="node" data-step="1"><span class="tag">One-way link</span>
+        <h2>9,600 baud</h2>
+        <p class="">RD7 software TX → RC7 hardware RX, with a shared ground.</p>
+      </div>
+      <div class="node" data-step="2"><span class="tag">PIC2 · 20 MHz</span><img loading="lazy" class="" src="assets/images/pic.webp" alt="Parking control">
+        <h2>Parking control</h2>
+        <p class="">Two sonars, two servos, eight IR bays, LCD, DFPlayer, EEPROM and LOG.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>PIC16F877A on both boards · local oscillator on each board</span><span class="page">12 / 41</span></div>
+</section>
+<section class="slide dark" id="link-frame" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">What crosses the wire?</h1>
+  <div class="body">
+    <p class="lead">User 01 scans a finger. PIC1 sends four bytes, shown here in hexadecimal.</p>
+    <div class="bytes">
+      <div class="byte"><small>SYNC</small><b>AA</b><span>Frame start</span></div>
+      <div class="byte" data-step="1"><small>TYPE</small><b>41</b><span>ASCII A · authenticated</span></div>
+      <div class="byte" data-step="1"><small>ARG</small><b>01</b><span>User ID</span></div>
+      <div class="byte" data-step="2"><small>CHECK</small><b>15</b><span>41 XOR 01 XOR 55</span></div>
+    </div>
+    <div data-step="2">
+      <p class="note">The receiver uses the sync byte to find the start of the next frame.</p>
+    </div>
+  </div>
+  <div class="baseline"><span>SmartParking-XC8/common/link_protocol.h · PIC1 → PIC2</span><span class="page">13 / 41</span></div>
+</section>
+<section class="slide " id="simulate-v4" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Build a simulator that knows the parts</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack tight"><span class="tag">Parking-final-v4.sim1</span>
+        <p class="lead">The circuit needs the same voltage crossings and credentials as the garage.</p>
+        <div class="row" data-step="1"><span class="tag">Custom BSS138</span>
+          <h3>Repair the simulated shifter</h3>
+          <p class="">A bug in the first model blocked the RC522 signal.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Custom RC522</span>
+          <h3>Accept seven-byte card UIDs</h3>
+          <p class="">UID2 now exercises an NTAG215 alongside the four-byte card.</p>
+        </div>
+      </div>
+      <figure class="figure gridpaper "><img loading="lazy" class="" src="assets/images/shifter.webp" alt="Model of the custom BSS138 breakout">
+        <figcaption class="figlabel">BSS138 · four translated channels</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="baseline"><span>Windows handoff v4 · circuit, custom parts and paired simulator HEX files</span><span class="page">14 / 41</span></div>
+</section>
+<section class="slide " id="firmware-map" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Where does a scan go in the code?</h1>
+  <div class="body">
+    <div class="flow" style="--n:3">
+      <div class="node"><span class="tag">board1/</span>
+        <h2>Read the credential</h2>
+        <p class="">main.c calls the reader driver. user_records.h maps the credential to an ID.</p>
+      </div>
+      <div class="node" data-step="1"><span class="tag">common/</span>
+        <h2>Agree on a frame</h2>
+        <p class="">link_protocol.h defines the message types and user-ID ranges.</p>
+      </div>
+      <div class="node" data-step="2"><span class="tag">board2/</span>
+        <h2>Act on the ID</h2>
+        <p class="">main.c receives AUTH. on_auth checks the lane, then calls the gate, LCD and log drivers.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>SmartParking-XC8 · board1/ → common/ → board2/</span><span class="page">15 / 41</span></div>
+</section>
+<section class="slide dark" id="gate-code" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">A saved bit selects the gate</h1>
+  <div class="body">
+    <div class="stack tight">
+      <div class="codebox">
+        <div class="codehead">board2/main.c:150–153</div>
+        <pre><span class="hi"><i>150</i>    unsigned char lane = User_IsInside(id) ? LANE_EXIT : LANE_ENTRY;</span><span class=""><i>151</i></span><span class=""><i>152</i>    if (gState[lane] != G_WAIT_AUTH) {</span><span class=""><i>153</i>        if (gState[lane ^ 1u] == G_WAIT_AUTH) {</span></pre>
+      </div>
+      <div class="flow" style="--n:3">
+        <div class="node"><span class="tag">Outside</span>
+          <h2>Pick entry</h2>
+          <p class="">Entry also checks freeAvailable().</p>
+        </div>
+        <div class="node" data-step="1"><span class="tag">Inside</span>
+          <h2>Pick exit</h2>
+          <p class="">A full lot can still let a car leave.</p>
+        </div>
+        <div class="node" data-step="2"><span class="tag">Other lane waiting</span>
+          <h2>WRONG GATE</h2>
+          <p class="">Keep both arms down and log W.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>XC8 source · on_auth()</span><span class="page">16 / 41</span></div>
+</section>
+<section class="slide dark" id="pacing-code" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Let the receiver finish DENIED</h1>
+  <div class="body">
+    <div class="stack">
+      <div class="codebox">
+        <div class="codehead">board1/main.c:78–83</div>
+        <pre><span class=""><i>78</i>        Link_SendDenied(DENY_CARD);</span><span class="hi"><i>79</i>        Delay_ms(LINK_GAP_DENY_MS);</span><span class=""><i>80</i>        for (i = 0; i &lt; 4u; i++) {</span><span class=""><i>81</i>            LINK_SEND((unsigned char)(MSG_UID_BASE + i), uid[i]);</span><span class="hi"><i>82</i>            Delay_ms(LINK_GAP_UID_MS);</span><span class=""><i>83</i>        }</span></pre>
+      </div>
+      <div data-step="1">
+        <p class="note">link_tx.h:15–16 sets 60 ms after DENIED and 5 ms after each UID frame.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>XC8 source · unknown-card path in handle_card()</span><span class="page">17 / 41</span></div>
+</section>
+<section class="slide dark" id="i2c-code" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">When has an I²C byte arrived?</h1>
+  <div class="body">
+    <div class="stack">
+      <div class="codebox">
+        <div class="codehead">EasyPIC-XC8/include/easypic/i2c.h:127–130</div>
+        <pre><span class="hi"><i>127</i>    while (!EP_SSPSTAT.F0 &amp;&amp; !EP_PIR1.F3) {</span><span class=""><i>128</i>        if (--t == 0u) { ep_i2c_error = 1; return 0xFFu; }</span><span class=""><i>129</i>    }</span><span class="hi"><i>130</i>    value = EP_SSPBUF.value;</span></pre>
+      </div>
+      <div data-step="1">
+        <p class="note">The loop ends when BF or SSPIF is set. In SimulIDE, SSPIF alone signals completion.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>EasyPIC-XC8 · I2C1_Rd()</span><span class="page">18 / 41</span></div>
+</section>
+<section class="slide " id="host-tests" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Test decisions before flashing</h1>
+  <div class="body">
+    <div class="cards" style="--n:2">
+      <div class="stat"><small>Board 1 · host tests</small><b>31 / 31</b><span>Card and finger identity, enrolment and reader status.</span></div>
+      <div class="stat"><small>Board 2 · host tests</small><b>42 / 42</b><span>Gate selection, timing, prompts and LOG handling.</span></div>
+    </div>
+    <p class="note">XC8 v4.00 program images use 3,606 words on PIC1 and 7,163 on PIC2.</p>
+  </div>
+  <div class="baseline"><span>CHANGES.md · 6 December 2026 · recorded suite and build results</span><span class="page">19 / 41</span></div>
+</section>
+<section class="slide dark" id="flash" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Program and verify each PIC</h1>
+  <div class="body">
+    <div class="split mediawide">
+      <div class="stack tight">
+        <div class="row"><span class="tag">1 · Detect</span>
+          <h3>Connect the K150</h3>
+          <p class="">Confirm P18A and select PIC16F877A.</p>
+        </div>
+        <div class="row"><span class="tag">2 · Inspect</span>
+          <h3>Load the board’s production HEX</h3>
+          <p class="">Check 0x3F72, HS clock, WDT off, PWRTE on, BOR on and LVP off.</p>
+        </div>
+        <div class="row"><span class="tag">3 · Write</span>
+          <h3>Choose Program + Verify</h3>
+          <p class="">The app checks the target ID and reads back the fuses.</p>
+        </div>
+      </div>
+      <div class="stack tight">
+        <div class="mediashell">
+          <video playsinline preload="none" src="assets/video/demo-program.webm" poster="assets/images/dark-programming.png" aria-label="Tanta Burners simulated servo-test flashing walkthrough"></video>
+        </div>
+        <p class="muted">App walkthrough · servo-test demo image</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Tanta Burners · program PIC1 and PIC2 with their respective new production HEX files</span><span class="page">20 / 41</span></div>
+</section>
+<section class="slide dark " id="wiring" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Trace one wire before adding the next</h1>
+  <div class="body">
+    <div class="split mediawide">
+      <div class="stack">
+        <div class="row"><span class="tag">3D wiring model</span>
+          <h3>Start at PIC1 pin 18</h3>
+          <p class="">Trace SCK through channel 1 of BSS138 #2 to the RC522.</p>
+        </div>
+        <div class="row"><span class="tag">At the bench</span>
+          <h3>Check each endpoint</h3>
+          <p class="">Use the step-by-step guide and its printable checklists.</p>
+        </div>
+        <div class="actions"><a class="action primary" href="../wiring-3d/index.html" target="_blank" rel="noopener">Open 3D wiring <span aria-hidden="true">↗</span></a><a class="action" href="../presentation/index.html#rc522" target="_blank" rel="noopener">Trace schematic <span aria-hidden="true">↗</span></a><a class="action" href="../presentation/guide.html#bom" target="_blank" rel="noopener">Print checklists <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <figure class="model-panel instrument-panel"><div class="viewport" data-scene="wiring" ><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="SCK connection through the real translator channel"></div><div class="net-readout"></div></figure>
+    </div>
+  </div>
+  <div class="baseline"><span>Parking-final-v4 circuit audit · two physical jumpers per translated signal</span><span class="page">21 / 41</span></div>
+</section>
+<section class="slide " id="printed-garage" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Fit the electronics to the garage</h1>
+  <div class="body">
+    <div class="split wide">
+      <figure class="figure gridpaper photo contain"><img loading="lazy" class="" src="assets/images/drawing.webp" alt="Top layout from the team’s garage schematic drawing set">
+        <figcaption class="figlabel">Drawing 1 of 13 · garage top view</figcaption>
+      </figure>
+      <div class="stack">
+        <div class="row"><span class="tag">Measured parts</span>
+          <h3>Design the openings first</h3>
+          <p class="">The R307 slides into the median tower. The LCD sits above the car in Bay 5.</p>
+        </div>
+        <div class="row"><span class="tag">Fit checks</span>
+          <h3>Check clearance before printing</h3>
+          <p class="">Test the sensor cutouts, LCD holes and cable exits against the part geometry.</p>
+        </div>
+        <div class="actions"><a class="action" href="assets/smart-parking-schematics.pdf" target="_blank" rel="noopener">Open the 13 drawings <span aria-hidden="true">↗</span></a></div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Garage CAD · 1:64 scale · individual parts fit a 200 × 200 mm print bed</span><span class="page">22 / 41</span></div>
+</section>
+<section class="slide " id="integration" data-section="Work steps and code" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Work steps and code</span></div>
+  </div>
+  <h1 tabindex="-1">Integration exposed two bench faults</h1>
+  <div class="body">
+    <div class="cards" style="--n:3">
+      <article class="panel"><span class="tag">SimulIDE · passed</span>
+        <h2>End-to-end run</h2>
+        <p class="">Boot screen, both RFID cards, fingerprint, entry arm and LOG viewer.</p>
+      </article>
+      <article class="panel" data-step="1"><span class="tag">PIC1 · open</span>
+        <h2>RFID reader</h2>
+        <p class="">Power off. Check continuity from pins 18, 23 and 24 to their shifter headers and from the other headers to the RC522.</p>
+      </article>
+      <article class="panel" data-step="2"><span class="tag">PIC2 · open</span>
+        <h2>No AT24C256</h2>
+        <p class="">Test the EEPROM separately with the Arduino. Compare its address response with the PIC2 bus.</p>
+      </article>
+    </div>
+    <p class="note">The simulated pass gives the team a reference for testing wiring, rails and individual parts.</p>
+  </div>
+  <div class="baseline"><span>Owner’s current test report · bench diagnosis in progress</span><span class="page">23 / 41</span></div>
+</section>
+<section class="slide chapter dark" id="hard-problems" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <div class="chbody">
+    <div class="copy">
+      <div class="part">Part 04 / 04</div>
+      <h1 tabindex="-1">Hard problems and solutions</h1>
+      <p class="deckline">What failed, what changed, and which faults still need a bench test?</p>
+      <p class="credits">Presenter: ____</p>
+    </div>
+    <figure class="plate model-panel"><div class="viewport" data-scene="hard-problems" ><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="Four-channel BSS138 translator"></div><figcaption class="instrument-caption"><i></i>BSS138 · four bidirectional channels</figcaption></figure>
+  </div>
+  <div class="baseline"><span>Tanta University · Computer Engineering</span><span class="page">24 / 41</span></div>
+</section>
+<section class="slide dark " id="logic-levels" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">A 3.3 V high can miss the PIC threshold</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack tight">
+        <div class="row"><span class="tag">Symptom</span>
+          <h3>The reader signals were unreliable</h3>
+          <p class="">PIC1 runs at 5 V. Its RC4 and RC7 Schmitt inputs need about 4 V for a guaranteed high.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">First design</span>
+          <h3>LS245 up, dividers down</h3>
+          <p class="">The buffer lifted signals returning to the PIC. Dividers reduced signals going to the sensors.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Final v4 design</span>
+          <h3>Two BSS138 modules</h3>
+          <p class="">Seven channels translate SPI and UART. SimulIDE passes. Bench RFID is open.</p>
+        </div>
+      </div>
+      <figure class="model-panel instrument-panel"><div class="viewport" data-scene="logic-levels" ><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="BSS138 macro model"></div><div class="scope"><div class="scope-caption">Return signal · illustrative waveform<span class="scope-state"></span></div><svg viewBox="0 0 426 104" role="img" aria-label="Return signal · illustrative waveform"><path class="scope-grid" d="M20 19H359 M20 43H359 M20 67H359 M20 91H359 M20 16V95 M88 16V95 M156 16V95 M224 16V95 M292 16V95"/><path class="threshold" d="M20 36.4H357"/><text x="367" y="39.7">≈4 V</text><text x="367" y="27">5 V</text><text x="367" y="50.2">3.3 V</text><text x="367" y="93">0 V</text><path class="trace low" pathLength="1" d="M20 90H50Q52 46 61 46H112V90H157Q160 46 170 46H221V90H266Q271 46 282 46H332V90H356"/><path class="trace high" pathLength="1" d="M20 90H50Q54 23 68 23H112V90H157Q161 23 176 23H221V90H266Q271 23 286 23H332V90H356"/></svg></div></figure>
+    </div>
+  </div>
+  <div class="baseline"><span>RC522 uses 3.3 V · R307 uses 5 V main power and 3.3 V signal levels</span><span class="page">25 / 41</span></div>
+</section>
+<section class="slide dark" id="reader-retry" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">Make a missing reader visible</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack tight">
+        <div class="row"><span class="tag">Symptom</span>
+          <h3>One bad boot disabled RFID</h3>
+          <p class="">The original firmware probed the RC522 once, then waited for a reset.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">Firmware change</span>
+          <h3>Retry every 50 loop passes</h3>
+          <p class="">Every few seconds PIC1 tries again. A blinking red LED and MSG_VERSION expose the reader status.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Bench result</span>
+          <h3>RFID remains open</h3>
+          <p class="">Production SPI uses mode 0 at 312.5 kHz. Next, check the three SPI jumpers.</p>
+        </div>
+      </div>
+      <div class="stack tight"><span class="tag">PIC2 LCD · version examples</span>
+        <div class="lcd" aria-label="LCD display">BOARD 1 READY
+Users 01  RC 92</div>
+        <div class="lcd" aria-label="LCD display">BOARD 1 ERROR
+Card reader  00</div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>PIC1 SPI continuity · 18 SCK / 23 MISO / 24 MOSI</span><span class="page">26 / 41</span></div>
+</section>
+<section class="slide " id="seven-byte-uid" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">The second card had seven UID bytes</h1>
+  <div class="body">
+    <div class="stack tight"><span class="tag">NTAG215 · raw UID</span>
+      <div class="uid"><span class="">04</span><span class="">33</span><span class="">8A</span><span class="kept">AA</span><span class="kept">41</span><span class="kept">02</span><span class="kept">89</span></div>
+      <div class="flow" style="--n:3">
+        <div class="node"><span class="tag">Symptom</span>
+          <h2>Four bytes expected</h2>
+          <p class="">A driver that stopped at cascade level 1 missed the complete UID.</p>
+        </div>
+        <div class="node" data-step="1"><span class="tag">EasyPIC rc522.h</span>
+          <h2>SELECT and continue</h2>
+          <p class="">Select the card, then read cascade level 2.</p>
+        </div>
+        <div class="node" data-step="2"><span class="tag">Stored key</span>
+          <h2>AA 41 02 89</h2>
+          <p class="">Keep the final four bytes. Existing guest records and link frames still fit.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>The RC522 model now accepts 14 hex digits · both card lengths passed in SimulIDE</span><span class="page">27 / 41</span></div>
+</section>
+<section class="slide " id="fingerprint" data-section="Hard problems and solutions" hidden>
+  <!-- CONFIRM: Which bench fault, if any, specifically caused the reported R307 lag? The driver handling and simulated pass are documented. -->
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">Give the fingerprint reader a way back</h1>
+  <div class="body">
+    <div class="split ">
+      <figure class="figure gridpaper "><img loading="lazy" class="" src="assets/images/finger.webp" alt="R307 fingerprint module in its slide-in housing">
+        <figcaption class="figlabel">R307 · UART at 57,600 baud</figcaption>
+      </figure>
+      <div class="stack tight">
+        <div class="row"><span class="tag">Reported symptom</span>
+          <h3>Fingerprint scans lagged or stalled</h3>
+          <p class="">A missing sensor and an empty reader need different responses.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">Driver behavior</span>
+          <h3>Distinguish timeout from no finger</h3>
+          <p class="">No finger returns to polling. A timeout or bad reply flags the link for reinitialization.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Result</span>
+          <h3>PIC1 can reconnect</h3>
+          <p class="">PIC1 retries initialization about every 10 s while missing. Fingerprint identification passed in SimulIDE.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>board1/main.c:88–105 and 204–207 · separate UART from the PIC-to-PIC link</span><span class="page">28 / 41</span></div>
+</section>
+<section class="slide dark" id="servo-power" data-builds="2" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">A stalled servo reset PIC2</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack"><span class="tag">Team observation · shared 5 V rail</span>
+        <div class="hero-readout" data-step="1"><span class="num">≈4.1</span><span class="unit">V</span></div>
+        <p class="lead">The stalled motor pulled the logic rail low enough for the controller to reset.</p>
+        <div data-step="2">
+          <p class="note">Fix the mechanical stall. Give the servos their own supply, join the grounds and add 470–1000 µF at the servo rail.</p>
+        </div>
+      </div>
+      <figure class="model-panel instrument-panel"><div class="viewport" data-scene="servo-power" ><img loading="lazy" class="scene-still" src="assets/images/servo.webp" alt="SG90 gearbox and horn"></div><div class="scope"><div class="scope-caption">Logic supply · illustrative trace<span class="scope-state"></span></div><svg viewBox="0 0 426 104" role="img" aria-label="Logic supply · illustrative trace"><path class="scope-grid" d="M20 19H359 M20 43H359 M20 67H359 M20 91H359 M20 16V95 M88 16V95 M156 16V95 M224 16V95 M292 16V95"/><path class="trace rail-nominal" pathLength="1" d="M20 28H357"/><path class="trace rail-droop" pathLength="1" d="M20 28H110 Q130 28 141 54 T168 73 H207 Q220 73 234 53 T268 28 H357"/><text x="369" y="32">5 V</text><text x="369" y="77">≈4.1 V</text></svg></div></figure>
+    </div>
+  </div>
+  <div class="baseline"><span>Bench fix · separate positive rails, common signal reference</span><span class="page">29 / 41</span></div>
+</section>
+<section class="slide " id="mclr" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">Give MCLR a direct pull-up</h1>
+  <div class="body">
+    <p class="lead">When a board resets, the reset pin is a second place to look after the supply.</p>
+    <div class="flow" style="--n:3">
+      <div class="node"><span class="tag">Run circuit</span>
+        <h2>+5 V logic</h2>
+        <p class="">Both boards need a defined high on MCLR.</p>
+      </div>
+      <div class="node" data-step="1"><span class="tag">Team correction</span>
+        <h2>10 kΩ pull-up</h2>
+        <p class="">Remove the MCLR diodes. Connect the pull-up directly to pin 1.</p>
+      </div>
+      <div class="node" data-step="2"><span class="tag">PIC16F877A</span>
+        <h2>Pin 1 · MCLR</h2>
+        <p class="">The run circuit now matches the v4 reset net.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Bench wiring correction · schematic sheets 10–13</span><span class="page">30 / 41</span></div>
+</section>
+<section class="slide " id="eeprom" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">Two faults can look like one missing log</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack tight"><span class="mark ok"><i class="orb"></i>Simulator read fixed</span>
+        <div class="row"><span class="tag">Read completion</span>
+          <h3>The byte arrived, but BF stayed clear</h3>
+          <p class="">The simulator raised SSPIF alone. Accept either flag in I2C1_Rd. The LOG viewer now reads events in the model.</p>
+        </div>
+        <div data-step="1">
+          <div class="stack tight"><span class="mark fault"><i class="orb"></i>Physical device detection open</span>
+            <div class="lcd" aria-label="LCD display">LOG
+No AT24C256</div>
+          </div>
+        </div>
+      </div>
+      <div class="stack tight">
+        <figure class="figure gridpaper "><img loading="lazy" class="" src="assets/images/memory.webp" alt="AT24C256 EEPROM module">
+          <figcaption class="figlabel">AT24C256 · I²C address 0x50</figcaption>
+        </figure>
+        <p class="muted">Test for an ACK at 0x50 with an Arduino. Verify 4.7 kΩ pull-ups, A0–A2 at GND and WP low for writes.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>PIC2 RC3 = SCL · RC4 = SDA · external event log is separate from the PIC’s saved-side EEPROM</span><span class="page">31 / 41</span></div>
+</section>
+<section class="slide dark" id="blank-lcd" data-section="Hard problems and solutions" hidden>
+  <!-- CONFIRM: Which action restored characters on the physical LCD? Contrast, pin mapping and initialization are documented checks; the bench repair is unrecorded. -->
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">A lit LCD can still show no characters</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack tight">
+        <div class="row"><span class="tag">Reported symptom</span>
+          <h3>The display looked blank</h3>
+          <p class="">Use the first boot message as a repeatable check.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">Check the hardware</span>
+          <h3>Adjust V0 on the 10 kΩ pot</h3>
+          <p class="">Ground R/W. Trace RS and E, then D4–D7 to RA0–RA3.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Check initialization</span>
+          <h3>Wait 50 ms, then enter 4-bit mode</h3>
+          <p class="">EasyPIC sends 0x03 three times, then 0x02. The boot screen passed in SimulIDE.</p>
+        </div>
+      </div>
+      <div class="stack"><span class="tag">Expected boot screen</span>
+        <div class="lcd" aria-label="LCD display">SMART PARKING
+Starting...</div>
+        <p class="note">The bench record does not identify which change restored the display.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>HD44780 · docs/PROJECT_BRIEF.md and EasyPIC-XC8 lcd.h:117–122</span><span class="page">32 / 41</span></div>
+</section>
+<section class="slide " id="compiler-limit" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">The mikroC demo could not fit the firmware</h1>
+  <div class="body">
+    <div class="stack">
+      <p class="lead">The demo limit was 2K program words. Both final board images exceed it.</p>
+      <div class="stats" style="--n:2">
+        <div class="stat"><small>PIC1 · XC8 program words</small><b>3,606</b><span>Credential readers and local user records.</span></div>
+        <div class="stat"><small>PIC2 · XC8 program words</small><b>7,163</b><span>Gates, display, audio and logbook.</span></div>
+      </div>
+      <div data-step="1">
+        <p class="note">We built EasyPIC-XC8 so the team could keep mikroC-style calls, compile with XC8 and check the library on the host and in gpsim.</p>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>CHANGES.md · mikroC demo limit and XC8 v4.00 outputs</span><span class="page">33 / 41</span></div>
+</section>
+<section class="slide dark" id="k150" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">The K150 needed a modern desktop app</h1>
+  <div class="body">
+    <div class="split mediawide">
+      <div class="stack tight">
+        <div class="row"><span class="tag">Problem</span>
+          <h3>Same programmer, different laptops</h3>
+          <p class="">We needed K150 software for both macOS and Windows.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">Our Qt app</span>
+          <h3>Detect P18A and check the PIC ID</h3>
+          <p class="">Decode the HEX config bits. Verify ROM, EEPROM and fuses.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Result</span>
+          <h3>Stop a wrong-chip write</h3>
+          <p class="">An ID mismatch stops the operation before erase.</p>
+        </div>
+      </div>
+      <div class="stack tight">
+        <div class="mediashell"><img loading="lazy" class="model" src="assets/images/dark-connected.png" alt="Tanta Burners connected to a K150 programmer"></div>
+        <div class="strip"><img loading="lazy" class="" src="assets/images/dark-hex.png" alt="Firmware HEX loaded"><img loading="lazy" class="" src="assets/images/dark-programming.png" alt="Program and verify in progress"><img loading="lazy" class="" src="assets/images/dark-success.png" alt="Verification complete"></div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Tanta Burners · native Qt on macOS and Windows · P18A protocol</span><span class="page">34 / 41</span></div>
+</section>
+<section class="slide " id="gate-conflict" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">First arrival was the wrong gate rule</h1>
+  <div class="body">
+    <div class="stack tight">
+      <p class="lead">A guest is already inside. With both lanes occupied and the lot full, which arm should open?</p>
+      <div class="timeline" style="--n:3">
+        <div class="tick">
+          <div class="time">Old rule</div>
+          <h3>First arrival wins</h3>
+          <p class="">A waiting entry car could block exit. A repeat scan could produce a second GOODBYE.</p>
+        </div>
+        <div class="tick" data-step="1">
+          <div class="time">New rule</div>
+          <h3>Saved side picks the lane</h3>
+          <p class="">Inside chooses exit. Outside chooses entry. Update the saved flag after the accepted move.</p>
+        </div>
+        <div class="tick" data-step="2">
+          <div class="time">Result</div>
+          <h3>Exit can still open</h3>
+          <p class="">A car at only the other gate gets WRONG GATE, a denial sound and a W record.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Simulation regression · also covered by Board 2 host tests</span><span class="page">35 / 41</span></div>
+</section>
+<section class="slide dark" id="queue-overflow" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">The UID vanished after ACCESS DENIED</h1>
+  <div class="body">
+    <div class="stack tight">
+      <p class="lead">PIC2 was busy with the denial screen, sound and log. Four UID frames need 16 bytes. Its receive queue holds 15.</p>
+      <div class="timeline" style="--n:3">
+        <div class="tick">
+          <div class="time">DENIED</div>
+          <h3>Send the reason</h3>
+          <p class="">PIC2 starts handling the denial.</p>
+        </div>
+        <div class="tick" data-step="1">
+          <div class="time">+60 ms</div>
+          <h3>Send UID byte 0</h3>
+          <p class="">PIC1 gives the receiver time to finish the first message.</p>
+        </div>
+        <div class="tick" data-step="2">
+          <div class="time">+5 ms each</div>
+          <h3>Send bytes 1, 2 and 3</h3>
+          <p class="">Paced frames let PIC2 assemble and display all four UID bytes.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>Simulation regression · board1/link_tx.h:13–16</span><span class="page">36 / 41</span></div>
+</section>
+<section class="slide " id="startup-prompts" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">Two timeouts hid different messages</h1>
+  <div class="body">
+    <div class="cards" style="--n:2">
+      <article class="panel"><span class="tag">At power-up</span>
+        <h2>DFPlayer missed volume</h2>
+        <p class="">One second was too early for the player. Wait 2 s before configuration and enable the PIC2 link receiver first.</p>
+      </article>
+      <article class="panel" data-step="1"><span class="tag">During enrolment</span>
+        <h2>Admin prompts disappeared</h2>
+        <p class="">The 3 s normal hold expired while a user was still following the prompt. Hold until PIC1 replies, up to 20 s.</p>
+      </article>
+    </div>
+    <div data-step="2">
+      <p class="note">Startup messages can arrive during the audio delay. A car arriving during enrolment leaves the active prompt visible.</p>
+    </div>
+  </div>
+  <div class="baseline"><span>Simulation regressions · DF_BOOT_MS 2000 and ADMIN_HOLD</span><span class="page">37 / 41</span></div>
+</section>
+<section class="slide dark" id="stack-depth" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">Only eight calls fit on the hardware stack</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack"><span class="tag">PIC16F877A · hardware return stack</span>
+        <div class="hero-readout"><span class="num">8</span><span class="unit">levels</span></div>
+        <p class="lead">A deep foreground call chain can collide with an interrupt on PIC2.</p>
+      </div>
+      <div class="stack tight">
+        <div class="row" data-step="1"><span class="tag">Flatten the hot paths</span>
+          <h3>Inline the ISR work</h3>
+          <p class="">Servo, clock and RX interrupt code is inlined with macros. main calls on_auth directly.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Check the build</span>
+          <h3>Treat warning 1393 as an error</h3>
+          <p class="">The documented PIC2 path uses six foreground levels plus one for interrupt entry.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="baseline"><span>SmartParking-XC8/README.md §8b · linked-listing call paths</span><span class="page">38 / 41</span></div>
+</section>
+<section class="slide dark " id="coordination" data-section="Hard problems and solutions" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Hard problems and solutions</span></div>
+  </div>
+  <h1 tabindex="-1">How do eleven people wire the same circuit?</h1>
+  <div class="body">
+    <div class="split mediawide">
+      <div class="stack tight">
+        <div class="row"><span class="tag">Problem</span>
+          <h3>Different drawings drifted apart</h3>
+          <p class="">The same wire label could lead to a different header hole.</p>
+        </div>
+        <div class="row" data-step="1"><span class="tag">Shared check</span>
+          <h3>One netlist drives the 3D model</h3>
+          <p class="">Self-check the rails and pin conflicts. Audit each PIC pin against the v4 circuit.</p>
+        </div>
+        <div class="row" data-step="2"><span class="tag">Result</span>
+          <h3>Both PICs match 40/40 pins</h3>
+          <p class="">Staged loading, traced schematics and printable checklists keep the model usable at the bench.</p>
+        </div>
+      </div>
+      <figure class="model-panel instrument-panel"><div class="viewport" data-scene="coordination" tabindex="0" data-interactive role="group" aria-label="Inspect translator. Drag or use left and right arrow keys to orbit."><img loading="lazy" class="scene-still" src="assets/images/shifter.webp" alt="Interactive BSS138 model"></div><div class="net-controls" aria-label="Select a signal"><button data-net="0">SCK</button><button data-net="1">MISO</button><button data-net="2">MOSI</button><span class="part-readout">Drag to orbit · click a part</span></div><div class="net-readout"></div></figure>
+    </div>
+  </div>
+  <div class="baseline"><span>v4 audit · 136 logical wires · 0 PIC conflicts · rails OK</span><span class="page">39 / 41</span></div>
+</section>
+<section class="slide " id="team" data-section="Closing" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Closing</span></div>
+  </div>
+  <h1 tabindex="-1">Meet Tanta Burners</h1>
+  <div class="body">
+    <p class="lead">Eleven Computer Engineering students at Tanta University.</p>
+    <div class="roles">
+      <div class="member"><small>01</small><b>Name ____</b></div>
+      <div class="member"><small>02</small><b>Name ____</b></div>
+      <div class="member"><small>03</small><b>Name ____</b></div>
+      <div class="member"><small>04</small><b>Name ____</b></div>
+      <div class="member"><small>05</small><b>Name ____</b></div>
+      <div class="member"><small>06</small><b>Name ____</b></div>
+      <div class="member"><small>07</small><b>Name ____</b></div>
+      <div class="member"><small>08</small><b>Name ____</b></div>
+      <div class="member"><small>09</small><b>Name ____</b></div>
+      <div class="member"><small>10</small><b>Name ____</b></div>
+      <div class="member"><small>11</small><b>Name ____</b></div>
+    </div>
+  </div>
+  <div class="baseline"><span>Team credits · fill in all eleven names before presenting</span><span class="page">40 / 41</span></div>
+</section>
+<section class="slide dark" id="questions" data-section="Closing" hidden>
+  <div class="mast">
+    <div class="brand"><img loading="lazy" class="" src="assets/images/burners.png" alt="">Tanta Burners</div>
+    <div class="meta">Smart Parking<span>Closing</span></div>
+  </div>
+  <h1 tabindex="-1">Questions?</h1>
+  <div class="body">
+    <div class="split ">
+      <div class="stack"><span class="tag">Tanta University · Tanta Burners</span>
+        <p class="lead">Which path would you like to trace?</p>
+        <div class="actions"><a class="action primary" href="../wiring-3d/index.html" target="_blank" rel="noopener">Interactive wiring <span aria-hidden="true">↗</span></a><a class="action" href="../presentation/guide.html" target="_blank" rel="noopener">Build guide <span aria-hidden="true">↗</span></a><a class="action" href="../presentation/index.html" target="_blank" rel="noopener">Technical deck <span aria-hidden="true">↗</span></a></div>
+        <div class="actions"><a class="action" href="assets/smart-parking-schematics.pdf" target="_blank" rel="noopener">Garage drawings <span aria-hidden="true">↗</span></a><a class="action" href="assets/Parking-SimulIDE-Windows.zip" target="_blank" rel="noopener">V4 simulator kit <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <div class="stack tight">
+        <div class="row"><span class="tag">Firmware</span>
+          <h3>MPLAB X · XC8 · EasyPIC-XC8</h3>
+          <p class="">Host tests and gpsim for the library. SimulIDE for the garage.</p>
+        </div>
+        <div class="row"><span class="tag">Bench and build</span>
+          <h3>Tanta Burners · K150 · CAD</h3>
+          <p class="">One application for flashing, one shared model for tracing the wiring.</p>
+        </div>
+        <span class="mark search"><i class="orb"></i>Open on the bench · RFID and EEPROM</span></div>
+    </div>
+  </div>
+  <div class="baseline"><span>Use the slide picker to return directly to a circuit, code excerpt or fault</span><span class="page">41 / 41</span></div>
+</section>
+</div></main>
+<footer id="controls" aria-label="Presentation controls">
+  <div class="deck-progress" aria-hidden="true"></div>
+  <button id="back" aria-label="Previous step">←</button>
+  <span id="position" aria-live="polite"></span>
+  <button id="forward" aria-label="Next step">→</button>
+  <select id="picker" aria-label="Go to slide"></select>
+  <button id="fullscreen">Fullscreen</button>
+</footer>
+<script src="js/scene-manager.js"></script>
+<script src="js/builds.js"></script>
+<script>
+const stage = document.querySelector('#stage');
+const slides = [...stage.querySelectorAll('.slide')];
+const back = document.querySelector('#back');
+const forward = document.querySelector('#forward');
+const picker = document.querySelector('#picker');
+const position = document.querySelector('#position');
+const fullscreen = document.querySelector('#fullscreen');
+const interactive = 'a,button,iframe,input,textarea,select,label,video,audio,summary,[contenteditable]:not([contenteditable="false"]),[role="button"],[data-interactive]';
+let index = -1;
+let step = 0;
+const filmSlide = document.getElementById('opening-film');
+const film = document.getElementById('opening-video');
+const ambient = filmSlide.querySelector('.film-ambient');
+const ambientContext = ambient.getContext('2d');
+function paintFilmAmbient() {
+  if (filmSlide.hidden || document.hidden || film.readyState < 2) return;
+  const width = film.clientWidth, height = film.clientHeight;
+  if (!width || !height || width * film.videoHeight === height * film.videoWidth) return;
+
+  // Each thumbnail pixel spans roughly 60 CSS pixels, softening the margins on enlargement.
+  const cols = Math.max(1, Math.round(width / 60)), rows = Math.max(1, Math.round(height / 60));
+  if (ambient.width !== cols) ambient.width = cols;
+  if (ambient.height !== rows) ambient.height = rows;
+  const scale = Math.max(width / film.videoWidth, height / film.videoHeight);
+  const cropWidth = width / scale, cropHeight = height / scale;
+  ambientContext.imageSmoothingQuality = 'high';
+  ambientContext.drawImage(film, (film.videoWidth - cropWidth) / 2, (film.videoHeight - cropHeight) / 2,
+    cropWidth, cropHeight, 0, 0, cols, rows);
+  ambientContext.fillStyle = 'rgba(12, 13, 15, .24)';
+  ambientContext.fillRect(0, 0, cols, rows);
+}
+if (film.requestVideoFrameCallback) {
+  film.requestVideoFrameCallback(function nextFilmFrame() {
+    paintFilmAmbient();
+    film.requestVideoFrameCallback(nextFilmFrame);
+  });
+} else {
+  film.addEventListener('timeupdate', paintFilmAmbient);
+}
+film.addEventListener('seeked', paintFilmAmbient);
+window.addEventListener('resize',paintFilmAmbient);
+const playFilm = () => film.play().catch(() => {
+  if (film.error) filmSlide.querySelector('.film-skip').hidden = false;
+});
+let firstFilmGesture, hideControls, filmTransition;
+function filmFullscreen() {
+  if (navigator.userActivation.isActive && document.fullscreenEnabled && !document.fullscreenElement)
+    document.documentElement.requestFullscreen().catch(() => {});
+}
+function fadeFilm() {
+  if (film.readyState<2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const image = document.createElement('canvas');
+  image.width=film.clientWidth;image.height=film.clientHeight;
+  const ctx=image.getContext('2d');
+  const scale=Math.min(image.width/film.videoWidth,image.height/film.videoHeight);
+  const w=film.videoWidth*scale,h=film.videoHeight*scale;
+  ctx.drawImage(ambient,0,0,image.width,image.height);
+  ctx.drawImage(film,(image.width-w)/2,(image.height-h)/2,w,h);
+  image.className='film-transition';image.setAttribute('aria-hidden','true');
+  image.addEventListener('animationend',()=>{
+    image.remove();
+    if(filmTransition===image)filmTransition=null;
+  },{once:true});
+  document.body.append(image);
+  filmTransition=image;
+}
+film.onclick=()=>{
+  if(film.paused){filmFullscreen();playFilm();}
+  else film.pause();
+};
+film.addEventListener('ended',()=>{if(!filmSlide.hidden)jump(1);});
+film.addEventListener('error',()=>{filmSlide.querySelector('.film-skip').hidden=false;});
+document.addEventListener('pointermove',()=>{
+  if(filmSlide.hidden)return;
+  document.body.classList.add('film-controls-visible');
+  clearTimeout(hideControls);
+  hideControls=setTimeout(()=>document.body.classList.remove('film-controls-visible'),1400);
+});
+function firstGesture(event) {
+  if (filmSlide.hidden || !firstFilmGesture || !event.isTrusted || event.target===fullscreen ||
+      (event.type==='keydown' && ['escape','tab','shift','control','alt','meta','f'].includes(event.key.toLowerCase()))) return;
+  firstFilmGesture=false;
+  // A click on the paused film requests fullscreen in its play handler.
+  if(event.type!=='click' || event.target!==film || !film.paused)filmFullscreen();
+}
+document.addEventListener('click',firstGesture,true);
+document.addEventListener('keydown',firstGesture,true);
+
+EmberBuilds.prepare(slides);
+const fragments = slides.map(slide => [...slide.querySelectorAll('[data-step]')]);
+const last = fragments.map((items,i) => Math.max(Number(slides[i].dataset.builds || 0),...items.map(item => Number(item.dataset.step))));
+slides.forEach((slide,i) => picker.add(new Option(slide.querySelector('h1').textContent, i)));
+
+function show(next, build, focus = false) {
+  const previous = index;
+  const slide = slides[next];
+  if (previous !== next) {
+    filmTransition?.remove();
+    filmTransition=null;
+    if(slides[previous]===filmSlide && slide.id==='smart-parking')fadeFilm();
+    if (previous >= 0) {
+      slides[previous].querySelectorAll('video').forEach(media => media.pause());
+      slides[previous].classList.remove('enter');
+    }
+    for (const page of slides) page.hidden = page !== slide;
+    if(slide===filmSlide){
+      firstFilmGesture=true;
+      if(previous>=0)filmFullscreen();
+      film.currentTime=0;playFilm();
+    }
+    clearTimeout(hideControls);
+    document.body.classList.remove('film-controls-visible');
+    slide.style.setProperty('--offset', previous > next ? '-1cqw' : '1cqw');
+    slide.classList.add('enter');
+  }
+  for (const item of fragments[next]) {
+    const order = Number(item.dataset.step);
+    const pending = order > build;
+    item.classList.toggle('reveal', previous === next && order === build && build > step);
+    item.classList.toggle('pending', pending);
+    item.inert = pending;
+    item.setAttribute('aria-hidden', String(pending));
+  }
+  const changed = previous !== next || step !== build;
+  index = next;
+  step = build;
+  slide.dataset.build = String(build);
+  if (changed) EmberBuilds.show(slide,build);
+  EmberScenes.setSlide(slide,build);
+  document.documentElement.style.setProperty('--progress', (100*(index+1)/slides.length)+'%');
+  picker.value = String(index);
+  position.textContent = (index+1) + ' / ' + slides.length + (last[index] ? ' · ' + step + '/' + last[index] : '');
+  back.disabled = index === 0 && step === 0;
+  forward.disabled = index === slides.length-1 && step === last[index];
+  if (focus) slide.querySelector('h1').focus({preventScroll:true});
+}
+
+function jump(next, build = 0) {
+  if (next < 0 || next >= slides.length) return;
+  if (next !== index) history.pushState(null,'','#'+slides[next].id);
+  show(next,build,true);
+}
+
+function move(direction) {
+  const next = step + direction;
+  if (next >= 0 && next <= last[index]) show(index,next);
+  else if (direction > 0) jump(index+1);
+  else if (index > 0) jump(index-1,last[index-1]);
+}
+
+function restore() {
+  const next = slides.findIndex(slide => '#'+slide.id === location.hash);
+  show(Math.max(next,0),0,index >= 0);
+}
+function footerMove(direction) {
+  move(direction);
+  slides[index].querySelector('h1').focus({preventScroll:true});
+}
+back.onclick = () => footerMove(-1);
+forward.onclick = () => footerMove(1);
+picker.onchange = () => jump(Number(picker.value));
+stage.onclick = event => {
+  const localLink = event.target.closest('a[href^="#"]');
+  if (localLink && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    const destination = slides.findIndex(slide => '#' + slide.id === localLink.hash);
+    if (destination >= 0) {
+      event.preventDefault();
+      jump(destination);
+      return;
+    }
+  }
+  if (event.detail <= 1 && !event.target.closest(interactive) && !window.getSelection()?.toString()) move(1);
+};
+document.addEventListener('keydown', event => {
+  if (event.key==='Escape' && !filmSlide.hidden && document.fullscreenElement) {
+    event.preventDefault();
+    document.exitFullscreen().catch(()=>{});
+    return;
+  }
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || (event.target!==film && event.target.closest(interactive))) return;
+  if (event.key.toLowerCase() === 'f') { event.preventDefault(); if (!event.repeat && !fullscreen.hidden) fullscreen.click(); return; }
+  const direction = {ArrowRight:1, ArrowLeft:-1, ' ':event.shiftKey ? -1 : 1}[event.key];
+  if (direction) { event.preventDefault(); if (!event.repeat) move(direction); }
+});
+fullscreen.hidden = !document.fullscreenEnabled;
+fullscreen.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch { fullscreen.hidden = true; }
+};
+document.addEventListener('fullscreenchange', () => {
+  fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+});
+window.addEventListener('hashchange',restore);
+restore();
+performance.mark('deck-interactive');
+// Let Chrome paint the title and install keyboard controls before opening the GPU.
+const sceneSources = ['vendor/three-0.149.0.min.js', 'assets/journey/scene.js', 'assets/journey/content.js', 'vendor/garage-car.js', 'vendor/wiring-breadboard.js', 'vendor/wiring-netlist.js', 'vendor/wiring-modules.js', 'js/garage-geometry.js', 'js/garage-scenes.js', 'js/electronics-scenes.js'];
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const scripts = sceneSources.map(src => {
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = src;
+    return script;
+  });
+  scripts.at(-1).onload = () => {
+    EmberScenes.setSlide(slides[index], step);
+    performance.mark('deck-models-loaded');
+  };
+  document.head.append(...scripts);
+}));
+</script>
+</body>
+</html>

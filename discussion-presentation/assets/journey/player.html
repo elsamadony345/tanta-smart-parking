@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Parking garage animation</title>
+<style>
+@font-face{font-family:Inter;src:url('../fonts/Inter.ttf')}@font-face{font-family:JB;src:url('../fonts/JetBrainsMono.ttf')}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#18191b;color:#f3eee8;font-family:Inter,sans-serif}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto}#host{position:relative;overflow:hidden}canvas{width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}.scene-label{position:absolute;left:0;top:0;background:#18191be6;color:#f3eee8;border:1px solid var(--tag);padding:3px 7px;border-radius:5px;font:12px JB,monospace}
+footer{display:flex;gap:.65em;align-items:center;padding:.5em .8em;background:#202124}button,select{font:600 clamp(12px,2.1vw,21px) Inter,sans-serif;color:inherit;background:#303135;border:1px solid #68666b;border-radius:7px;padding:.4em .6em}output{font:clamp(12px,2vw,19px) JB,monospace;margin-left:auto;color:#73dba5;white-space:pre-line}#fallback{width:100%;height:100%;object-fit:contain}#help{font-size:16px;position:absolute;left:1em;bottom:.3em;background:#18191b;padding:.3em .6em}
+</style>
+<div id="host"><img src="../images/journey.webp" id="fallback" alt="Garage CAD with entry and exit lanes" hidden><div id="labels"></div><p hidden id="help">WebGL is unavailable. Select a phase to read its LCD.</p></div>
+<footer><select id="phase" aria-label="Car journey phase"></select><button id="next">Next phase</button><button id="replay">Replay</button><output aria-label="Model LCD"></output></footer>
+<script src="three-0.149.0.min.js"></script><script src="scene.js"></script><script src="garage-assembly.js"></script><script src="bss138.js"></script><script src="netlist.js"></script><script src="breadboard.js"></script><script src="models.js"></script><script src="content.js"></script><script src="hardware.js"></script><script src="garage.js"></script>
+<script>
+(() => {
+  const phases = ParkingDeck.slides.filter(s => s.kind === 'journey');
+  const phase = document.querySelector('#phase');
+  phases.forEach((s, i) => phase.add(new Option(s.title, i)));
+  const lcd = document.querySelector('output');
+  const next = document.querySelector('#next');
+  let viewer, garage;
+  function advance() { phase.selectedIndex = Math.min(phase.selectedIndex + 1, phases.length - 1); select(); }
+  function select() {
+    const s = phases[phase.selectedIndex];
+    next.disabled = phase.selectedIndex === phases.length - 1;
+    if (viewer) viewer.load(garage, s, true);
+    else lcd.textContent = ParkingDeck.journeyState(s, 60).lcd.join('\n');
+  }
+  try {
+    viewer = new ParkingScene.Viewer(document.querySelector('#host'), document.querySelector('#labels'), {
+      advance, inset: document.createElement('span'), status: state => { if (state) lcd.textContent = state.lcd.join('\n'); }
+    });
+    garage = new ParkingGarage(viewer.env);
+  } catch {
+    viewer?.dispose(); viewer = null;
+    document.querySelector('#fallback').hidden = false;
+    document.querySelector('#help').hidden = false;
+  }
+  next.onclick = advance;
+  phase.onchange = select;
+  document.querySelector('#replay').onclick = select;
+  window.addEventListener('pagehide', () => { if (viewer) { viewer.dispose(); ParkingScene.disposeTree(garage.scene); } }, {once:true});
+  select();
+})();
+</script></html>
